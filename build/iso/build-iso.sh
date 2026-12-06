@@ -221,5 +221,52 @@ if [[ "${EUID}" -ne 0 ]]; then
     exit 1
 fi
 
-echo "Error: Live ISO build execution requires Pop!_OS live-build/distinst chroot tooling configured in Phase 4." >&2
-exit 1
+if ! command -v lb >/dev/null 2>&1; then
+    echo "Error: 'lb' (live-build) is required for --execute mode on Pop!_OS 24.04." >&2
+    exit 1
+fi
+
+LIVE_BUILD_WORK_DIR="${PREPARE_TREE_DIR:-${OUT_DIR}/live-build-${FLAVOR_ID}}"
+if [[ -z "${PREPARE_TREE_DIR}" ]]; then
+    "${BASH_SOURCE[0]}" --flavor "${FLAVOR}" --arch "${ARCH}" --prepare-tree "${LIVE_BUILD_WORK_DIR}" --dry-run
+fi
+
+case "${ARCH}" in
+    amd64|amd64-nvidia) LB_ARCH="amd64" ;;
+    arm64) LB_ARCH="arm64" ;;
+esac
+
+mkdir -p "${OUT_DIR}"
+echo "Running live-build (lb config + lb build) in ${LIVE_BUILD_WORK_DIR} (arch=${LB_ARCH})..."
+(
+    cd "${LIVE_BUILD_WORK_DIR}"
+    lb config \
+        --distribution noble \
+        --architectures "${LB_ARCH}" \
+        --archive-areas "main restricted universe multiverse" \
+        --bootloaders "systemd-boot" \
+        --debian-installer none \
+        --iso-application "Hack the Planet OS" \
+        --iso-publisher "Hack the Planet OS (${VERSION})" \
+        --iso-volume "HTP-OS-${VERSION}"
+    lb build
+)
+
+BUILT_ISO=""
+for candidate in \
+    "${LIVE_BUILD_WORK_DIR}/live-image-${LB_ARCH}.hybrid.iso" \
+    "${LIVE_BUILD_WORK_DIR}/binary.hybrid.iso"; do
+    if [[ -f "${candidate}" ]]; then
+        BUILT_ISO="${candidate}"
+        break
+    fi
+done
+
+if [[ -z "${BUILT_ISO}" ]]; then
+    echo "Error: lb build completed without producing a hybrid ISO in ${LIVE_BUILD_WORK_DIR}" >&2
+    exit 1
+fi
+
+mv -f "${BUILT_ISO}" "${OUT_DIR}/${ISO_NAME}"
+(cd "${OUT_DIR}" && sha256sum "${ISO_NAME}" > "${ISO_NAME}.sha256")
+echo "Built ISO: ${OUT_DIR}/${ISO_NAME}"

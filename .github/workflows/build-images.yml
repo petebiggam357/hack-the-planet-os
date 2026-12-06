@@ -1,0 +1,168 @@
+name: Hack the Planet OS Image & Toolbox Builds (v0.0.1-alpha)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_oci_toolboxes:
+        description: "Build multi-arch OCI toolboxes (linux/amd64,linux/arm64)"
+        required: false
+        default: true
+        type: boolean
+      validate_iso_and_packer:
+        description: "Stage Pop!_OS 24.04 live-build ISO tree and validate Packer HCL"
+        required: false
+        default: true
+        type: boolean
+      verify_arm64_staging:
+        description: "Verify ARM64 Raspberry Pi 5 and Jetson staging trees"
+        required: false
+        default: true
+        type: boolean
+      iso_flavor:
+        description: "ISO flavor tier for live-build staging"
+        required: false
+        default: "core"
+        type: choice
+        options:
+          - core
+          - full
+      iso_arch:
+        description: "Target architecture for live-build staging"
+        required: false
+        default: "amd64"
+        type: choice
+        options:
+          - amd64
+          - amd64-nvidia
+          - arm64
+
+permissions:
+  contents: read
+
+env:
+  HTP_VERSION: "0.0.1-alpha"
+
+jobs:
+  oci-toolboxes:
+    name: Multi-Arch OCI Toolboxes (${{ matrix.toolbox }})
+    if: ${{ inputs.build_oci_toolboxes != false }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        toolbox:
+          - htp-box-net
+          - htp-box-web
+          - htp-box-ad
+          - htp-box-re
+          - htp-box-ai
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU for multi-arch builds
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build multi-arch OCI toolbox (${{ matrix.toolbox }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: containers/${{ matrix.toolbox }}/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: false
+          tags: localhost/htp/${{ matrix.toolbox }}:0.0.1-alpha
+          cache-from: type=gha,scope=${{ matrix.toolbox }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.toolbox }}
+
+  iso-and-packer:
+    name: Pop!_OS 24.04 live-build ISO Tree & Packer HCL Validation
+    if: ${{ inputs.validate_iso_and_packer != false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python manifest dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Set up HashiCorp Packer
+        uses: hashicorp/setup-packer@main
+
+      - name: Validate Packer HCL template
+        run: packer validate -syntax-only build/ova/htp-vbox.pkr.hcl
+
+      - name: Stage Pop!_OS 24.04 live-build ISO workspace
+        run: |
+          FLAVOR="${{ inputs.iso_flavor || 'core' }}"
+          ARCH="${{ inputs.iso_arch || 'amd64' }}"
+          TREE_DIR="build/out/live-build-${FLAVOR}-${ARCH}"
+          ./build/iso/build-iso.sh --flavor "${FLAVOR}" --arch "${ARCH}" --prepare-tree "${TREE_DIR}"
+          test -f "${TREE_DIR}/htp-flavor.env"
+          test -f "${TREE_DIR}/config/bootloaders/systemd-boot/loader.conf"
+          ./build/scripts/qemu-smoke-test.sh --arch amd64 --format iso --dry-run
+
+      - name: Upload staged live-build ISO workspace
+        uses: actions/upload-artifact@v4
+        with:
+          name: htp-os-0.0.1-alpha-live-build-tree
+          path: build/out/live-build-*
+          if-no-files-found: error
+
+  arm64-staging:
+    name: ARM64 Raspberry Pi 5 & Jetson Staging Verification
+    if: ${{ inputs.verify_arm64_staging != false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python manifest dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Verify shell syntax on image build scripts
+        run: bash -n build/iso/build-iso.sh build/arm64/build-rpi5.sh build/arm64/setup-jetson.sh
+
+      - name: Stage and verify Raspberry Pi 5 arm64 workspace
+        run: |
+          RPI5_DIR="build/out/rpi5-arm64"
+          ./build/arm64/build-rpi5.sh --prepare-tree "${RPI5_DIR}"
+          test -f "${RPI5_DIR}/htp-flavor.env"
+          test -f "${RPI5_DIR}/boot/firmware/config.txt"
+          test -f "${RPI5_DIR}/boot/uboot/extlinux/extlinux.conf"
+          test -f "${RPI5_DIR}/toolboxes/htp-box-net.yaml"
+          test -f "${RPI5_DIR}/toolboxes/htp-box-web.yaml"
+
+      - name: Stage and verify NVIDIA Jetson arm64 overlay target root
+        run: |
+          JETSON_DIR="build/out/jetson-arm64"
+          ./build/arm64/setup-jetson.sh --target-root "${JETSON_DIR}"
+          test -f "${JETSON_DIR}/etc/systemd/system/htp-ollama-jetson.service"
+          test -f "${JETSON_DIR}/etc/systemd/system/htp-jetson-ai-init.service"
+          test -f "${JETSON_DIR}/etc/htp-os/ollama-jetson.env"
+          test -f "${JETSON_DIR}/etc/htp-os/toolboxes/htp-box-ai.yaml"
+
+      - name: Upload ARM64 staging artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: htp-os-0.0.1-alpha-arm64-staging
+          path: |
+            build/out/rpi5-arm64
+            build/out/jetson-arm64
+          if-no-files-found: error

@@ -1,0 +1,79 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Hack the Planet OS (htp-os)
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug in **Hack the Planet OS (`htp-os`)**.
+        If this is a **security vulnerability** (e.g., `scope.yaml` bypass, MCP traversal, or unsafe execution), please **stop** and submit a private report via [GitHub Security Advisories](https://github.com/petebiggam357/hack-the-planet-os/security/advisories/new) instead.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which subsystem is affected?
+      options:
+        - "CLI (`htp`, `htp-setup`, `htp-eng`, `htp-kb`, `htp-lab`, `htp-ai`, `htp-audit`, `htp-report`, `htp-toolbox`)"
+        - "Scope Enforcer / MCP Hub (`src/htp/scope.py`, `htp-mcp`)"
+        - "COSMIC Applets / Theme / Packaging (`cosmic/`)"
+        - "Image Builders / SBOM / CI (`build/`, `.github/workflows/`)"
+        - "GitHub Pages Showcase (`site/`)"
+        - "Documentation (`README.md`, `docs/`)"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / Commit
+      description: Output of `./bin/htp version` or git commit SHA
+      placeholder: "0.0.1-alpha"
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: Host OS & Architecture
+      description: Operating system, Pop!_OS release, and architecture
+      placeholder: "Pop!_OS 24.04 LTS (amd64)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the bug, expected behavior, and actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Exact commands or steps to reproduce the issue.
+      placeholder: |
+        1. Run `./bin/htp-setup validate`
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics Output (`./bin/htp doctor`)
+      description: Paste `./bin/htp doctor` or test output (scrub any local paths, usernames, or secrets first).
+      render: text
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-Submission Checks
+      options:
+        - label: I confirmed this is not a security vulnerability requiring private disclosure.
+          required: true
+        - label: I scrubbed all local host paths, private keys, and credentials from logs.
+          required: true

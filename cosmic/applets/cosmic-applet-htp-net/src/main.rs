@@ -12,6 +12,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
 
+#[cfg(feature = "cosmic-gui")]
+pub mod cosmic_gui;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const DEFAULT_SYSFS_NET: &str = "/sys/class/net";
 const DEFAULT_PROC_NET_TCP: &str = "/proc/net/tcp";
@@ -403,6 +406,8 @@ struct CliConfig {
     sysfs_dir: PathBuf,
     panel: bool,
     json: bool,
+    #[cfg(feature = "cosmic-gui")]
+    gui: bool,
     iface: Option<String>,
     action: Option<AnonAction>,
     execute: bool,
@@ -416,6 +421,8 @@ impl Default for CliConfig {
             sysfs_dir: PathBuf::from(DEFAULT_SYSFS_NET),
             panel: false,
             json: false,
+            #[cfg(feature = "cosmic-gui")]
+            gui: false,
             iface: None,
             action: None,
             execute: false,
@@ -453,6 +460,8 @@ where
             }
             "--panel" => cfg.panel = true,
             "--json" => cfg.json = true,
+            #[cfg(feature = "cosmic-gui")]
+            "--gui" => cfg.gui = true,
             "--execute" => cfg.execute = true,
             "-h" | "--help" => cfg.show_help = true,
             "-V" | "--version" => cfg.show_version = true,
@@ -507,6 +516,23 @@ fn main() {
             .or(Some("wlan0"));
         let cmd = build_htp_anon_command(action, iface, cfg.execute, None);
         println!("{}", format_command_line(&cmd));
+        return;
+    }
+
+    #[cfg(feature = "cosmic-gui")]
+    if cfg.gui {
+        let env_info = cosmic_gui::discover_wayland_panel_env();
+        match cosmic_gui::dispatch_panel_ipc(&state, &env_info, cfg.iface.as_deref(), cfg.execute) {
+            cosmic_gui::PanelDispatchOutcome::SentToSocket { socket, .. } => {
+                println!(
+                    "Dispatched COSMIC panel IPC frame to {}",
+                    socket.display()
+                );
+            }
+            cosmic_gui::PanelDispatchOutcome::OfflineFallback { frame } => {
+                println!("{frame}");
+            }
+        }
         return;
     }
 

@@ -5,5 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "COSMIC panel applet for WireGuard/Tor status, MAC randomization, and nftables killswitch"
 
+[features]
+default = []
+cosmic-gui = []
+
 [dependencies]
-# Phase 3 will link libcosmic (cosmic::app, cosmic::applet, cosmic::iced)
+# Pure-stdlib Wayland/panel IPC adapter enabled via `--features cosmic-gui` (zero crates.io downloads)

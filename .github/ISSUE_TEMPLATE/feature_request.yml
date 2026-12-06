@@ -1,0 +1,52 @@
+name: Feature Request
+description: Propose a new capability, toolbox, or improvement for Hack the Planet OS (htp-os)
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggest an enhancement for **Hack the Planet OS (`htp-os`)**.
+        All proposals must keep 100% first-party Pop!_OS 24.04 COSMIC branding (zero repo pollution, no Snap, no legacy third-party distro references).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - "Operator CLIs & MCP Hub (`bin/`, `src/htp/`)"
+        - "AI-Native Runtime / AI Red-Team Suite (`htp-ai`, `htp-audit`, `htp-lab`)"
+        - "COSMIC Desktop / Rust Applets / OpSec (`cosmic/`)"
+        - "Multi-Arch OCI Toolboxes (`containers/`, `manifests/`)"
+        - "ISO / OVA / QCOW2 / ARM64 Builders (`build/`)"
+        - "Docs / GitHub Pages Showcase (`docs/`, `site/`)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workflow gap, security need, or operator friction does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Describe the proposed CLI flags, manifest changes, or architecture.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: alignment
+    attributes:
+      label: Architecture & Safety Alignment
+      options:
+        - label: "Mutating actions default safely to `--dry-run`."
+          required: true
+        - label: "Active security probing respects fail-closed `scope.yaml` and `air_gap_default: true`."
+          required: true
+        - label: "Proposal preserves 100% first-party Pop!_OS 24.04 COSMIC branding with zero external CDNs."
+          required: true

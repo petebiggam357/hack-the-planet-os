@@ -80,7 +80,7 @@ See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry
 
 `bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **11 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_check_scope`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_verify_audit`, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`).
 
-Replace `/path/to/hack-the-planet-os` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
+Replace `<repo-root>` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
 
 ### Antigravity / Claude Desktop / Generic MCP JSON (`mcpServers`)
 
@@ -88,10 +88,10 @@ Replace `/path/to/hack-the-planet-os` with your checkout path (or use `"command"
 {
   "mcpServers": {
     "htp-os": {
-      "command": "/path/to/hack-the-planet-os/bin/htp-mcp",
+      "command": "<repo-root>/bin/htp-mcp",
       "args": [],
       "env": {
-        "HTP_ENGAGEMENTS_DIR": "/home/YOUR_USER/.local/share/htp-os/engagements"
+        "HTP_ENGAGEMENTS_DIR": "<your-home>/.local/share/htp-os/engagements"
       }
     }
   }
@@ -105,18 +105,18 @@ Use the exact `mcpServers` JSON above in project `.mcp.json`, or register via CL
 ```bash
 claude mcp add htp-os \
   -e HTP_ENGAGEMENTS_DIR="$HOME/.local/share/htp-os/engagements" \
-  -- /path/to/hack-the-planet-os/bin/htp-mcp
+  -- <repo-root>/bin/htp-mcp
 ```
 
 ### OpenAI Codex CLI (`~/.codex/config.toml` & JSON Equivalent)
 
 ```toml
 [mcp_servers.htp_os]
-command = "/path/to/hack-the-planet-os/bin/htp-mcp"
+command = "<repo-root>/bin/htp-mcp"
 args = []
 
 [mcp_servers.htp_os.env]
-HTP_ENGAGEMENTS_DIR = "/home/YOUR_USER/.local/share/htp-os/engagements"
+HTP_ENGAGEMENTS_DIR = "<your-home>/.local/share/htp-os/engagements"
 ```
 
 Verify the server handshake offline before connecting a client:

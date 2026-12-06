@@ -5,5 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "COSMIC panel applet for active engagement scope mode, local GPU VRAM telemetry, and Air-Gap status"
 
+[features]
+default = []
+cosmic-gui = []
+
 [dependencies]
-# Phase 3 will link libcosmic (cosmic::app, cosmic::applet, cosmic::iced)
+# Pure-stdlib Wayland/panel IPC adapter enabled via `--features cosmic-gui` (zero crates.io downloads)

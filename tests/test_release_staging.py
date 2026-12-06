@@ -167,10 +167,15 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
     assert "v0.0.1-alpha" in html
     assert 'const VERSION = "0.0.1-alpha"' in js
 
-    # Ensure zero external CDNs or external asset URLs (allow loopback 127.0.0.1 and RFC 2606 .example placeholders)
-    external_asset_refs = re.findall(r"""(?:src|href)\s*=\s*["']\s*(?:https?:)?//[^"']+""", html, re.IGNORECASE)
+    # Ensure zero external CDNs or external asset URLs (allow loopback 127.0.0.1, RFC 2606 .example, and first-party repo CTA links)
+    external_asset_refs = re.findall(
+        r"""<(?:script|link|img|source|iframe)[^>]+?(?:src|href)\s*=\s*["']\s*(?:https?:)?//[^"']+""",
+        html,
+        re.IGNORECASE,
+    )
     assert external_asset_refs == [], f"External CDN/asset refs not permitted in site/index.html: {external_asset_refs}"
 
+    allowed_repo_prefix = "https://github.com/petebiggam357/hack-the-planet-os"
     for filename, content in (("site/index.html", html), ("site/app.js", js)):
         urls = re.findall(r"https?://[^\s\"'<>`]+", content)
         external = [
@@ -178,8 +183,13 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
             for u in urls
             if not u.startswith(("http://127.0.0.1", "https://127.0.0.1"))
             and not u.rstrip("/").endswith(".example")
+            and not (filename == "site/index.html" and (u == allowed_repo_prefix or u.startswith(allowed_repo_prefix + "/")))
         ]
         assert external == [], f"External URLs/CDNs not permitted in {filename}: {external}"
+
+    assert allowed_repo_prefix in html
+    assert f"{allowed_repo_prefix}/blob/main/docs/INSTALLATION.md" in html
+    assert f"{allowed_repo_prefix}/blob/main/SECURITY.md" in html
 
     expected_tabs = [
         ("htp-doctor", "htp doctor"),

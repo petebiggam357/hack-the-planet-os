@@ -1,0 +1,82 @@
+# Security Policy — Hack the Planet OS (`htp-os`)
+
+**Current Version:** `0.0.1-alpha`  
+**Repository:** [petebiggam357/hack-the-planet-os](https://github.com/petebiggam357/hack-the-planet-os)
+
+---
+
+## 1. Authorized-Use Rules
+
+Hack the Planet OS (`htp-os`) is engineered strictly for:
+
+- **Authorized penetration testing** and red-team engagements governed by a signed statement of work or written authorization.
+- **Capture The Flag (CTF)** competitions and isolated training ranges (including the offline loopback/stdio labs in `labs/`).
+- **Defensive security engineering**, blue-team validation, and supply-chain verification.
+- **Authorized AI red-teaming** and LLM guardrail evaluation against local or explicitly authorized model endpoints.
+
+**Prohibited use:** Using `htp-os`, `htp-mcp`, or any bundled toolbox against systems, networks, or AI endpoints without explicit authorization is strictly prohibited. Operators are solely responsible for complying with applicable laws and engagement contracts.
+
+---
+
+## 2. Fail-Closed `scope.yaml` & Air-Gap Controls
+
+`htp-os` enforces technical guardrails by default in `src/htp/scope.py`, `src/htp/mcp_server.py`, and `src/htp/ai.py`:
+
+- **Fail-Closed Scope Enforcement (`scope.yaml`):**
+  - Every engagement workspace validates against [`schemas/scope.schema.json`](schemas/scope.schema.json). Missing, unreadable, or schema-invalid `scope.yaml` files deny all active actions.
+  - `scope.exclude` rules are always evaluated **before** `scope.include` rules across IPs, CIDRs, domains, `*.wildcard` domains, and URLs.
+  - **`client` mode** requires an explicit deterministic Human-in-the-Loop (HITL) `approval_token` bound to `(engagement, action, normalized_target, scope.yaml SHA-256)` via `htp_plan_scan` before `htp_run_scoped_probe` will permit execution.
+  - **`lab` mode** hard-blocks any active probe targeting non-RFC1918 / non-local public hosts via `is_lab_safe_target()`.
+- **Tamper-Evident Audit Chain (`audit.jsonl`):** Every scope evaluation and execution decision is appended to a SHA-256 hash-chained `audit.jsonl` file (`prev_hash` -> `hash`), verifiable with `./bin/htp-eng verify-audit` or `htp_audit_verify`.
+- **Local-First AI Air-Gap Default:** `air_gap_default: true` binds local Ollama (`127.0.0.1:11434`) and `llama.cpp` (`127.0.0.1:11435`) endpoints strictly to loopback, backed by `nftables` egress policy (`table inet htp_ai_airgap`).
+- **Safe `--dry-run` Defaults:** All host-mutating scripts and CLIs (`htp-setup apply`, `htp-ai apply`, `htp-anon.sh`, `build-iso.sh`, `build-rpi5.sh`, `setup-jetson.sh`, `build-debs.sh`) default to `--dry-run` unless explicitly confirmed.
+
+---
+
+## 3. Supported Versions
+
+| Version | Security Support |
+| :--- | :--- |
+| `0.0.1-alpha` | Active development & security fixes on `main` |
+
+---
+
+## 4. Responsible Vulnerability Disclosure
+
+**Please do NOT report security vulnerabilities in public GitHub issues or pull requests.**
+
+If you discover a vulnerability in `htp-os` (such as a `scope.yaml` bypass, MCP path traversal, `audit.jsonl` verification flaw, unsafe command construction, privilege escalation in chroot hooks/packaging, or secret-redaction bypass):
+
+1. **Report Privately:** Open a private report via **GitHub Security Advisories** at:
+   `https://github.com/petebiggam357/hack-the-planet-os/security/advisories/new`
+2. **Include Actionable Details:**
+   - Affected file(s), subsystem (`htp-mcp`, `scope.py`, `audit.py`, `build/`, `cosmic/`), and commit SHA or tag (`v0.0.1-alpha`).
+   - Minimal offline reproduction steps or proof-of-concept.
+   - Expected fail-closed behavior vs. observed behavior and potential impact.
+3. **Response Expectations:**
+   - Initial acknowledgment targeted within **72 hours**.
+   - Triage and remediation plan targeted within **7 days** for confirmed high/critical issues.
+   - Coordinated disclosure credit (unless anonymity is requested) once a fix is landed and verified.
+
+---
+
+## 5. Artifact Verification (SHA-256 & CycloneDX 1.5 SBOM)
+
+Every CI/release-staging artifact set can be verified deterministically offline:
+
+```bash
+# 1. Regenerate deterministic CycloneDX 1.5 SBOM & SHA256SUMS (supports SOURCE_DATE_EPOCH)
+python3 build/scripts/generate-sbom.py \
+  --output build/out/htp-os-0.0.1-alpha.cdx.json \
+  --sha256sums build/out/SHA256SUMS \
+  --artifacts-dir build/out
+
+# 2. Verify SHA-256 checksums for generated artifacts (.deb, live-build tarballs, SBOM)
+(cd build/out && sha256sum -c SHA256SUMS)
+
+# 3. Inspect .deb package metadata and contents before installation
+dpkg-deb --info build/out/htp-cosmic-applets_0.0.1-alpha_*.deb
+dpkg-deb --contents build/out/htp-cosmic-applets_0.0.1-alpha_*.deb
+```
+
+For full pre-release and UEFI QEMU verification steps, see [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).

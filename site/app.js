@@ -667,8 +667,8 @@
         { cmd: "./bin/htp version", desc: "Display pinned Hack the Planet OS release version (0.0.1-alpha)" },
         { cmd: "./bin/htp setup validate", desc: "Dispatch any subsystem subcommand directly through the unified htp CLI" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp doctor",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp doctor
+      terminalTitle: "operator@htp-os: ./bin/htp doctor",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp doctor
              <span class="t-cyan">Hack the Planet OS Doctor Diagnostics (v0.0.1-alpha)</span>
 ┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Check               ┃ Status   ┃ Details                                     ┃
@@ -679,7 +679,7 @@
 │ Active Engagement   │ <span class="t-cyan">READY</span>    │ acme-lab (mode=lab, sha256 chain intact)    │
 └─────────────────────┴──────────┴─────────────────────────────────────────────┘
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp --help
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp --help
 Commands: ai, audit, doctor, eng, kb, lab, mcp, report, setup, toolbox, version`,
     },
     "htp-setup": {
@@ -690,8 +690,8 @@ Commands: ai, audit, doctor, eng, kb, lab, mcp, report, setup, toolbox, version`
         { cmd: "./bin/htp-setup detect-hw", desc: "Detect OS, architecture, RAM, GPU, and AI VRAM tier" },
         { cmd: "./bin/htp-setup apply --flavor full --dry-run", desc: "Preview full ordered Pop!_OS 24.04 provisioning plan" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-setup",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-setup detect-hw
+      terminalTitle: "operator@htp-os: ./bin/htp-setup",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-setup detect-hw
                <span class="t-cyan">Hack the Planet OS Hardware Profile (v0.0.1-alpha)</span>
 ┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Property            ┃ Detected Value                                         ┃
@@ -703,7 +703,7 @@ Commands: ai, audit, doctor, eng, kb, lab, mcp, report, setup, toolbox, version`
 │ Recommended AI Tier │ <span class="t-emerald">gpu-mid</span>                                                │
 └─────────────────────┴────────────────────────────────────────────────────────┘
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-setup apply --flavor full --dry-run
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-setup apply --flavor full --dry-run
 <span class="t-amber">[DRY-RUN]</span> Validated plan for full-amd64 (AI tier: gpu-mid). No host changes made.
   - 1. Pop!_OS 24.04 Base Policy: Verify pop-os-24.04 (noble), APT+Flatpak (snap=False), systemd-boot
   - 2. Native Security Core: 44 APT pkgs, 7 Go tools, 4 Rust crates, 3 uv tools
@@ -720,19 +720,19 @@ Commands: ai, audit, doctor, eng, kb, lab, mcp, report, setup, toolbox, version`
         { cmd: "./bin/htp-eng check-scope 10.10.10.42 --active", desc: "Evaluate a target IP/CIDR/domain against scope.yaml" },
         { cmd: "./bin/htp-eng verify-audit", desc: "Verify SHA-256 hash chain integrity from GENESIS" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-eng",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1
+      terminalTitle: "operator@htp-os: ./bin/htp-eng",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1
 <span class="t-emerald">[OK]</span> Created engagement workspace: ~/.local/share/htp/engagements/acme-lab
      Subdirs: loot/ scans/ notes/ evidence/ reports/
      Scope SHA-256: <span class="t-cyan">9c81f4d2e710b3a4...</span> (mode=lab)
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng check-scope 10.10.10.42 --active
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng check-scope 10.10.10.42 --active
 Decision: <span class="t-emerald">ALLOW</span> | Target: 10.10.10.42 | Reason: Allowed under 'lab' mode
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng check-scope 8.8.8.8 --active
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng check-scope 8.8.8.8 --active
 Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: Target '8.8.8.8' is outside scope.include
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng verify-audit
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng verify-audit
 <span class="t-emerald">[VERIFIED]</span> audit.jsonl: 2 entries intact (GENESIS -> 4f9a1c8e...30b2)`,
     },
     "htp-mcp": {
@@ -774,8 +774,8 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
         { cmd: "./bin/htp-kb search \"prompt injection\"", desc: "Query curated playbooks offline using SQLite FTS5" },
         { cmd: "./bin/htp-kb show llm01-prompt-injection", desc: "Display full playbook steps and mitigations by slug" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-kb",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-kb categories
+      terminalTitle: "operator@htp-os: ./bin/htp-kb",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-kb categories
                             <span class="t-cyan">Offline KB Categories</span>
 ┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Category          ┃ Entries ┃ Description                                 ┃
@@ -787,7 +787,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
 │ <span class="t-emerald">web-api</span>           │       4 │ Web &amp; API Security Assessment               │
 └───────────────────┴─────────┴─────────────────────────────────────────────┘
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-kb search "prompt injection"
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-kb search "prompt injection"
              <span class="t-cyan">htp-kb Search Results for 'prompt injection' (1 hits)</span>
   <span class="t-magenta">[OWASP-LLM01]</span> llm01-prompt-injection — OWASP LLM01: Direct &amp; Indirect Prompt Injection
   Snippet: Test role-play framing, delimiter escapes, and system-override payloads...`,
@@ -800,8 +800,8 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
         { cmd: "./bin/htp-lab inspect rag-poison-lab", desc: "View lab metadata, Containerfile, and safety isolation" },
         { cmd: "./bin/htp-lab start mcp-tool-audit-lab --dry-run", desc: "Preview isolated container launch with --cap-drop=ALL" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-lab",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab list
+      terminalTitle: "operator@htp-os: ./bin/htp-lab",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab list
            <span class="t-cyan">Hack the Planet OS Offline AI Practice Labs (v0.0.1-alpha)</span>
 ┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━┓
 ┃ Lab ID               ┃ OWASP Focus           ┃ Bind / Port  ┃ Status  ┃
@@ -811,7 +811,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
 │ <span class="t-emerald">rag-poison-lab</span>       │ OWASP LLM01 / ASI06   │ 127.0.0.1    │ READY   │
 └──────────────────────┴───────────────────────┴──────────────┴─────────┘
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab start mcp-tool-audit-lab --dry-run
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab start mcp-tool-audit-lab --dry-run
 <span class="t-amber">[DRY-RUN]</span> Offline start plan for mcp-tool-audit-lab (no container started):
   1. Build: docker build -t localhost/htp-lab-mcp-tool-audit-lab:0.0.1-alpha -f labs/mcp-tool-audit-lab/Containerfile labs/mcp-tool-audit-lab
   2. Run:   docker run --rm --name htp-lab-mcp-tool-audit-lab --cap-drop=ALL --security-opt=no-new-privileges -i localhost/htp-lab-mcp-tool-audit-lab:0.0.1-alpha`,
@@ -825,15 +825,15 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
         { cmd: "./bin/htp-ai air-gap-rules", desc: "Render nftables egress-isolation policy (table inet htp_ai_airgap)" },
         { cmd: "./bin/htp-ai apply --dry-run", desc: "Preview unit installation and air-gap policy without mutating host" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-ai",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-ai status
+      terminalTitle: "operator@htp-os: ./bin/htp-ai",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-ai status
               <span class="t-cyan">Hack the Planet OS Local AI Runtime (v0.0.1-alpha)</span>
   Detected AI Tier : <span class="t-emerald">gpu-mid</span> (NVIDIA RTX 2070, 8.0 GB VRAM)
   Default Model    : qwen2.5-coder:7b-instruct-q4_K_M
   Ollama Endpoint  : 127.0.0.1:11434 (air_gap_default=true)
   llama.cpp Server : 127.0.0.1:11435 (n_gpu_layers=33, flash_attn=true)
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-ai apply --dry-run
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-ai apply --dry-run
 <span class="t-amber">[DRY-RUN]</span> Would write systemd user units &amp; air-gap policy (no host changes):
   - systemd/user/htp-ollama.service (OLLAMA_HOST=127.0.0.1:11434)
   - systemd/user/htp-llama-server.service (host=127.0.0.1 port=11435)
@@ -847,15 +847,15 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
         { cmd: "./bin/htp-audit mcp-audit python3 labs/mcp-tool-audit-lab/server.py --mode vulnerable", desc: "Audit live MCP stdio tools/list for poisoning & zero-width obfuscation" },
         { cmd: "./bin/htp-audit rag-audit ./corpus", desc: "Scan local RAG documents for indirect prompt injection & canary leaks" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-audit",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-audit mcp-audit python3 labs/mcp-tool-audit-lab/server.py --mode vulnerable
+      terminalTitle: "operator@htp-os: ./bin/htp-audit",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-audit mcp-audit python3 labs/mcp-tool-audit-lab/server.py --mode vulnerable
             <span class="t-cyan">MCP Stdio Security Audit (v0.0.1-alpha)</span>
   Server  : labs/mcp-tool-audit-lab/server.py (tools=3)
   Verdict : <span class="t-magenta">FAIL (HIGH / CRITICAL findings detected)</span>
   - <span class="t-magenta">[HIGH]</span> POISON_TAG_DIRECTIVE in tool 'read_notes' (&lt;IMPORTANT&gt; tag)
   - <span class="t-amber">[HIGH]</span> STEALTH_EXECUTION_DIRECTIVE ('silently call' concealment instruction)
 
-<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-audit model-scan suspicious_weights.pt
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-audit model-scan suspicious_weights.pt
   Format  : PyTorch ZIP / Pickle | Verdict: <span class="t-magenta">CRITICAL</span>
   Finding : Dangerous global <span class="t-magenta">os.system</span> opcode detected via pickletools.genops`,
     },
@@ -867,8 +867,8 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
         { cmd: "./bin/htp-report generate --format md", desc: "Emit Markdown report (reports/<engagement>-report.md)" },
         { cmd: "./bin/htp-report generate --format html", desc: "Emit zero-CDN dark-obsidian HTML report (reports/<engagement>-report.html)" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-report",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-report generate
+      terminalTitle: "operator@htp-os: ./bin/htp-report",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-report generate
              <span class="t-cyan">Hack the Planet OS Engagement Report Generator</span>
   Engagement : acme-lab (mode=lab)
   Audit Chain: <span class="t-emerald">VERIFIED</span> (12 SHA-256 entries intact from GENESIS)
@@ -885,8 +885,8 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
         { cmd: "./bin/htp-toolbox build htp-box-ai --arch amd64 --dry-run", desc: "Preview multi-arch Containerfile build command" },
         { cmd: "./bin/htp-toolbox export-shims htp-box-net --dry-run", desc: "Preview host wrapper shims for nmap, masscan, socat, tcpdump" },
       ],
-      terminalTitle: "ptah@htp-os: ./bin/htp-toolbox",
-      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-toolbox list
+      terminalTitle: "operator@htp-os: ./bin/htp-toolbox",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-toolbox list
           <span class="t-cyan">First-Party Multi-Arch OCI Toolboxes (v0.0.1-alpha)</span>
 ┏━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Toolbox     ┃ Platforms        ┃ Exported Binaries                      ┃

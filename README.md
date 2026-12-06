@@ -4,9 +4,11 @@
 
 <p align="center">
   <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/Version-0.0.1--alpha-22D3EE?style=for-the-badge" alt="Version 0.0.1-alpha" /></a>
-  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Base-Pop!__OS_24.04_COSMIC-10B981?style=for-the-badge" alt="Pop!_OS 24.04 COSMIC" /></a>
-  <a href="manifests/flavors.yaml"><img src="https://img.shields.io/badge/Arch-amd64_%2B_arm64-6366F1?style=for-the-badge" alt="amd64 + arm64" /></a>
-  <a href="build/iso/README.md"><img src="https://img.shields.io/badge/Targets-ISO_%E2%80%A2_OVA_%E2%80%A2_RPi5_%E2%80%A2_Jetson-EC4899?style=for-the-badge" alt="Targets ISO OVA RPi5 Jetson" /></a>
+  <a href="https://github.com/petebiggam357/hack-the-planet-os/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/hack-the-planet-os/ci.yml?branch=main&style=for-the-badge&label=CI" alt="Hack the Planet OS CI" /></a>
+  <a href="https://github.com/petebiggam357/hack-the-planet-os/actions/workflows/release-artifacts.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/hack-the-planet-os/release-artifacts.yml?style=for-the-badge&label=Release_Artifacts" alt="Release Artifacts Workflow" /></a>
+  <a href="https://petebiggam357.github.io/hack-the-planet-os/"><img src="https://img.shields.io/badge/Live_Demo-GitHub_Pages-10B981?style=for-the-badge" alt="Live Demo GitHub Pages" /></a>
+  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Base-Pop!__OS_24.04_COSMIC-6366F1?style=for-the-badge" alt="Pop!_OS 24.04 COSMIC" /></a>
+  <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Fail--Closed_Scope-EC4899?style=for-the-badge" alt="Security Policy" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge" alt="License MIT" /></a>
 </p>
 
@@ -39,7 +41,7 @@
 +-----------------------------------------------------------------------------+
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md), and [docs/ROADMAP.md](docs/ROADMAP.md) for architecture, deployment, verification, and roadmap details.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md), [docs/ROADMAP.md](docs/ROADMAP.md), [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for architecture, deployment, security governance, and contribution guidelines.
 
 ## Core Subsystems (`v0.0.1-alpha`)
 
@@ -145,14 +147,15 @@ python3 build/scripts/generate-sbom.py --output /tmp/htp-os-0.0.1-alpha.cdx.json
 
 ## GitHub Pages Showcase
 
-A self-contained, zero-CDN interactive web showcase lives in [`site/`](site/index.html) and deploys automatically via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on pushes to `main` touching `site/**` (or manual `workflow_dispatch`):
+A self-contained, zero-CDN interactive web showcase lives in [`site/`](site/index.html) and deploys live to **[https://petebiggam357.github.io/hack-the-planet-os/](https://petebiggam357.github.io/hack-the-planet-os/)** via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on pushes to `main` touching `site/**` (or manual `workflow_dispatch`):
 
 - **Interactive 4-Layer Architecture & Flavor Matrix**: Inspect `core-amd64`, `full-amd64-nvidia`, `core-arm64`, `vbox-ova-amd64`, `rpi5-arm64`, and `jetson-arm64` build profiles.
 - **Dual-Mode Scope Enforcer Simulator**: Test `client` HITL approval tokens vs `lab` RFC1918 containment with an offline pure-JS SHA-256 `audit.jsonl` verifier.
 - **CLI Suite & Gallery**: Interactive tabs for `htp`, `htp-setup`, `htp-eng`, `htp-mcp` (11 tools), `htp-kb`, `htp-lab`, `htp-ai`, `htp-audit`, `htp-report`, and `htp-toolbox` alongside local copies of the showcase captures in [`site/assets/screenshots/`](site/assets/screenshots/).
 
-## Release Staging & Verification
+## Release Staging, Governance & Verification
 
+- **Community & Security Governance**: Read [`SECURITY.md`](SECURITY.md) for responsible disclosure, authorized-use rules, fail-closed `scope.yaml` enforcement, and CycloneDX SBOM / SHA-256 verification; see [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) before opening a PR.
 - **Installation & Release Guides**: Follow [docs/INSTALLATION.md](docs/INSTALLATION.md) for staged Pop!_OS 24.04 provisioning, `htp-mcp` JSON client setup (Antigravity, Claude, Codex), ISO/OVA/QCOW2/RPi5/Jetson deployment, and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for pre-public `v0.0.1-alpha` verification, SBOM/checksums, QEMU smoke checks, and promotion criteria.
 - **Manual Release Staging Workflow ([`.github/workflows/release-artifacts.yml`](.github/workflows/release-artifacts.yml))**: Triggered on demand via `workflow_dispatch` (`flavor`: `core`/`full`, `arch`: `amd64`/`amd64-nvidia`/`arm64`) with `0.0.1-alpha` pinning. Runs full verification, builds `htp-cosmic-applets_0.0.1-alpha_<arch>.deb`, stages and archives the Pop!_OS 24.04 `live-build` preview tree (`build-iso.sh --prepare-tree`), emits CycloneDX 1.5 SBOM + `SHA256SUMS`, and uploads artifacts without altering repository visibility.
 
@@ -161,9 +164,10 @@ Run the offline verification suite locally (zero external network access require
 ```bash
 PYTHONPATH=src pytest -v
 cargo test --manifest-path cosmic/applets/Cargo.toml
+cargo test --manifest-path cosmic/applets/Cargo.toml --features cosmic-gui
 ./bin/htp doctor
 ./bin/htp-setup validate
 python3 build/scripts/generate-sbom.py --output /tmp/htp-sbom-check.json
 ```
 
-- Test coverage: **75 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_build_pipeline.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_release_staging.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`).
+- Test coverage: **83 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_build_pipeline.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_public_hygiene.py`, `tests/test_public_workflows.py`, `tests/test_release_staging.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`) and **20 Rust applet unit tests** with `--features cosmic-gui` (`12` + `8`).

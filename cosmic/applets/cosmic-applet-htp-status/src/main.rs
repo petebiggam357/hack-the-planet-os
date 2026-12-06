@@ -13,6 +13,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 
+#[cfg(feature = "cosmic-gui")]
+pub mod cosmic_gui;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const DEFAULT_MEMINFO_PATH: &str = "/proc/meminfo";
 
@@ -447,6 +450,8 @@ struct CliConfig {
     query_gpu: bool,
     panel: bool,
     json: bool,
+    #[cfg(feature = "cosmic-gui")]
+    gui: bool,
     show_help: bool,
     show_version: bool,
 }
@@ -459,6 +464,8 @@ impl Default for CliConfig {
             query_gpu: true,
             panel: false,
             json: false,
+            #[cfg(feature = "cosmic-gui")]
+            gui: false,
             show_help: false,
             show_version: false,
         }
@@ -488,6 +495,8 @@ where
             "--no-gpu" => cfg.query_gpu = false,
             "--panel" => cfg.panel = true,
             "--json" => cfg.json = true,
+            #[cfg(feature = "cosmic-gui")]
+            "--gui" => cfg.gui = true,
             "-h" | "--help" => cfg.show_help = true,
             "-V" | "--version" => cfg.show_version = true,
             other => return Err(format!("Unknown argument: {other}")),
@@ -531,6 +540,23 @@ fn main() {
     }
 
     let state = collect_status(&cfg.engagements_dir, &cfg.meminfo_path, cfg.query_gpu);
+    #[cfg(feature = "cosmic-gui")]
+    if cfg.gui {
+        let env_info = cosmic_gui::discover_wayland_panel_env();
+        match cosmic_gui::dispatch_panel_ipc(&state, &env_info) {
+            cosmic_gui::PanelDispatchOutcome::SentToSocket { socket, .. } => {
+                println!(
+                    "Dispatched COSMIC panel IPC frame to {}",
+                    socket.display()
+                );
+            }
+            cosmic_gui::PanelDispatchOutcome::OfflineFallback { frame } => {
+                println!("{frame}");
+            }
+        }
+        return;
+    }
+
     if cfg.json {
         println!("{}", format_json(&state));
     } else if cfg.panel {
