@@ -36,8 +36,9 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-iot
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready Live/Install ISO with all 6 amd64 toolboxes and 7B/8B Q4 local model"
+    description: "Air-gap ready Live/Install ISO with all 7 amd64 toolboxes and 7B/8B Q4 local model"
 
   full-amd64-nvidia:
     tier: "full"
@@ -53,8 +54,9 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-iot
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 6 toolboxes, and 7B/8B Q4 model"
+    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 7 toolboxes, and 7B/8B Q4 model"
 
   core-arm64:
     tier: "core"
@@ -81,8 +83,9 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-iot
     prebaked_ai_tier: "cpu-lite"
-    description: "Air-gap ready UEFI ARM64 ISO with all 6 ARM64 toolboxes and 3B Q4 local model"
+    description: "Air-gap ready UEFI ARM64 ISO with all 7 ARM64 toolboxes and 3B Q4 local model"
 
   vbox-ova-amd64:
     tier: "full"
@@ -143,3 +146,27 @@ flavors:
       - htp-box-ai
     prebaked_ai_tier: "jetson-cuda"
     description: "NVIDIA Jetson Orin / JetPack CUDA edge AI hacking appliance overlay"
+
+  iot-arm64:
+    tier: "iot-nano"
+    arch: "arm64"
+    format: "img.xz"
+    bootloader: "rpi-uboot"
+    size_budget_gb: 0.85
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-iot
+    prebaked_ai_tier: "edge-nano"
+    description: "Sub-900 MB headless ARM64 IoT SBC drop-box & Blue Team edge sensor image"
+
+  iot-amd64:
+    tier: "iot-nano"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 0.90
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-iot
+    prebaked_ai_tier: "edge-nano"
+    description: "Sub-900 MB headless x86_64 IoT field probe & Blue Team edge sensor ISO"

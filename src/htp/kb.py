@@ -30,6 +30,7 @@ CATEGORIES: dict[str, str] = {
     "blue-detection": "Threat Hunting, Sigma & Detection Engineering",
     "blue-hardening": "Host, Kernel, Container & Supply-Chain Hardening",
     "ai-defense": "AI Guardrails, RAG Defense & MCP Egress Security",
+    "iot-hardware": "IoT Firmware Triage, Hardware Buses & Edge Sensor Hardening",
 }
 
 
@@ -552,6 +553,50 @@ SEED_PLAYBOOKS: tuple[KBEntry, ...] = (
         mitigations=(
             "Reject MCP servers whose `tools/list` SHA-256 digest drifts after approval, restrict file-system access to "
             "the active engagement workspace, and keep air-gap `nftables` egress filtering enabled by default."
+        ),
+    ),
+    # --- IoT & Hardware Security ---
+    KBEntry(
+        slug="iot-firmware-hardware-triage",
+        title="IoT Firmware & Hardware Bus Triage (UART / SPI / JTAG / SquashFS)",
+        category="iot-hardware",
+        tags="iot hardware firmware uart spi jtag squashfs uimage jffs2 elf telnetd dropbear busybox",
+        reference="HTP-KB-IOT-001",
+        summary="Enumerate attached UART/SPI/I2C/CAN/BLE interfaces and triage firmware images for filesystems, keys, and legacy daemons.",
+        content=(
+            "1. Enumerate local hardware interfaces read-only before attaching probes:\n"
+            "   htp-iot bus-check\n"
+            "   Inspect USB-UART (`ttyUSB*`, `ttyACM*`), SPI flash (`spidev*`), I2C (`i2c-*`), CAN (`can*`), and HCI (`hci*`).\n"
+            "2. Verify JTAG/SWD and UART voltage levels (3.3V vs 1.8V) with a multimeter before connecting TX/RX.\n"
+            "3. Run static read-only firmware triage on acquired flash dumps or vendor `.bin` updates:\n"
+            "   htp-iot firmware-triage firmware.bin\n"
+            "   Review SHA-256, SquashFS (`hsqs`/`sqsh`), U-Boot uImage (`0x27051956`), GZIP/XZ/ELF/JFFS2 offsets, "
+            "embedded PEM private keys, hardcoded `root:`/`password=`/`mqtt_pass` secrets, and `telnetd`/`dropbear`/`busybox` strings."
+        ),
+        mitigations=(
+            "Disable UART consoles and blow JTAG/SWD debug fuses on production PCBs, sign and encrypt firmware images, "
+            "eliminate build-time PEM keys and static passwords, and remove `telnetd` from embedded root filesystems."
+        ),
+    ),
+    KBEntry(
+        slug="iot-blue-edge-sensor-hardening",
+        title="Headless Blue Team Edge Sensor & Drop-Box Hardening (Sub-1 GB)",
+        category="iot-hardware",
+        tags="iot blue sensor dropbox edge systemd nftables wireguard hardening arm64",
+        reference="HTP-KB-IOT-002",
+        summary="Harden resource-constrained headless ARM64/x86_64 edge sensors and drop-boxes with systemd sandboxing and nftables.",
+        content=(
+            "1. Render and verify a headless sensor configuration (dry-run by default):\n"
+            "   htp-iot sensor-config --mode blue-sensor --iface eth0\n"
+            "   Supported profiles: `blue-sensor` (passive defense), `red-dropbox` (authorized callback), `purple-edge`.\n"
+            "2. Inspect generated `htp-iot-sensor.service` for `DynamicUser=yes`, `ProtectSystem=strict`, `NoNewPrivileges=yes`, "
+            "`MemoryMax=256M`, and `CPUQuota=50%` tailored for sub-1 GB edge nodes.\n"
+            "3. Enforce default-drop `htp-iot-drop.nft` input/forward/output chains permitting only WireGuard (`51820/udp`) "
+            "and encrypted telemetry uplinks while blocking cloud metadata (`169.254.169.254`)."
+        ),
+        mitigations=(
+            "Run edge sensors headless without desktop services, isolate telemetry uplinks inside WireGuard tunnels, "
+            "apply default-drop `nftables` egress filters, and forward signed logs/hashes to central DFIR storage."
         ),
     ),
 )

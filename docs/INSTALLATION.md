@@ -1,6 +1,6 @@
 # Hack the Planet OS (`htp-os`) — Installation & Deployment Guide (`v0.0.1-alpha`)
 
-This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, local `htp-mcp` client integration, Pop!_OS `live-build` ISOs, VirtualBox `.ova` / QEMU `.qcow2` appliances, Raspberry Pi 5 `.img.xz`, and NVIDIA Jetson Edge AI deployment.
+This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, local `htp-mcp` client integration, Pop!_OS `live-build` ISOs, VirtualBox `.ova` / QEMU `.qcow2` appliances, Raspberry Pi 5 `.img.xz`, NVIDIA Jetson Edge AI, and sub-1 GB headless `iot-nano` (`iot-arm64` / `iot-amd64`) deployment.
 
 > **Authorized Use & Host Safety (`v0.0.1-alpha`):** All mutating installers (`htp-setup apply`, `htp-ai apply`, `htp-anon.sh`, `build-iso.sh`, `build-debs.sh`) default to `--dry-run`. Bare host `htp-setup apply --execute` without `--target-root` is intentionally disabled in `v0.0.1-alpha` so running workstations are never modified accidentally.
 
@@ -17,6 +17,8 @@ python3 -m pip install --no-build-isolation -e .
 ./bin/htp-setup validate
 ./bin/htp-blue harden-audit --root / --json
 ./bin/htp-blue ai-guard "Summarize scoped ports" --json
+./bin/htp-iot --help
+./bin/htp-iot sensor-config --mode purple-edge --iface eth0 --dry-run
 ```
 
 To enable the dark obsidian/cyan/emerald operator shell profile (`cosmic/shell/htp.zsh` and `cosmic/shell/starship.toml`) for your current user:
@@ -80,7 +82,7 @@ See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry
 
 ## 3. `htp-mcp` Client Configuration (Antigravity, Claude, Codex, Local MCP)
 
-`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **13 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
+`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **14 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
 
 Replace `<repo-root>` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
 
@@ -203,3 +205,25 @@ Target flavor `jetson-arm64` (`jetson-uefi`, JetPack CUDA, `htp-box-ai`, `jetson
 ```
 
 On a live NVIDIA Jetson (`/etc/nv_tegra_release` present), verify JetPack CUDA and `nvidia-smi` / `tegrastats` availability before enabling `htp-ollama.service` in air-gapped loopback mode (`127.0.0.1:11434`).
+
+---
+
+## 8. Sub-1 GB Headless IoT Nano (`iot-arm64` & `iot-amd64`)
+
+Target flavors `iot-arm64` (~850 MB, `.img.xz`, `rpi-uboot`) and `iot-amd64` (~900 MB, `.iso`, `systemd-boot`) built from [`manifests/iot-nano.yaml`](../manifests/iot-nano.yaml) with zero COSMIC desktop, `htp-box-iot`, and the `edge-nano` AI tier (`qwen2.5:0.5b-instruct-q4_K_M` or zero-local-LLM MCP-over-SSH mode):
+
+```bash
+# Preview headless IoT provisioning and stage an offline chroot tree
+./bin/htp-setup apply --flavor iot --arch arm64 --ai-tier edge-nano --dry-run
+./bin/htp-setup apply --flavor iot --arch arm64 --ai-tier edge-nano --execute --target-root /tmp/htp-iot-stage
+
+# Preview or stage headless IoT Nano image trees (arm64 & amd64)
+./build/iot/build-iot.sh --arch arm64 --dry-run
+./build/iot/build-iot.sh --arch amd64 --dry-run
+./build/iot/build-iot.sh --arch arm64 --prepare-tree /tmp/htp-iot-arm64-tree
+
+# Run IoT firmware triage, hardware bus enumeration & hardened sensor config generation
+./bin/htp-iot firmware-triage /path/to/firmware.bin --json
+./bin/htp-iot bus-check --json
+./bin/htp-iot sensor-config --mode purple-edge --iface eth0 --dry-run
+```

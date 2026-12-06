@@ -1,0 +1,51 @@
+version: "0.0.1-alpha"
+desktop_environment: "none (headless)"
+size_budget_mb: 850
+arches:
+  - amd64
+  - arm64
+authorized_use_only: true
+
+groups:
+  hardware_bus:
+    description: "Serial UART, SWD/JTAG debuggers, SPI/I2C flash programmers, logic capture, and MCU flashing"
+    arches: [amd64, arm64]
+    tools:
+      - minicom
+      - picocom
+      - openocd
+      - flashrom
+      - i2c-tools
+      - spi-tools
+      - sigrok-cli
+      - esptool
+
+  iot_protocols:
+    description: "MQTT, BLE, CAN bus, network discovery, and packet capture for headless IoT probes"
+    arches: [amd64, arm64]
+    tools:
+      - mosquitto-clients
+      - bluez
+      - nmap
+      - tcpdump
+      - socat
+      - tshark
+      - can-utils
+
+  firmware_triage:
+    description: "Static firmware extraction, SquashFS/MTD inspection, and U-Boot image analysis"
+    arches: [amd64, arm64]
+    tools:
+      - binwalk
+      - squashfs-tools
+      - mtd-utils
+      - u-boot-tools
+
+  iot_blue_sensor:
+    description: "Headless Blue Team sensor hardening, WireGuard transport, YARA inspection, and auditd telemetry"
+    arches: [amd64, arm64]
+    tools:
+      - nftables
+      - wireguard-tools
+      - yara
+      - auditd

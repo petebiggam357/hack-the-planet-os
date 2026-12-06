@@ -39,7 +39,7 @@ def _parse_env_file(path: Path) -> dict[str, str]:
         (
             "full",
             "arm64",
-            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue",
+            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot",
             "cpu-lite",
         ),
     ],
@@ -197,6 +197,7 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
         ("htp-eng", "htp-eng"),
         ("htp-mcp", "htp-mcp"),
         ("htp-blue", "htp-blue"),
+        ("htp-iot", "htp-iot"),
         ("htp-kb", "htp-kb"),
         ("htp-lab", "htp-lab"),
         ("htp-ai", "htp-ai"),

@@ -18,6 +18,11 @@ on:
         required: false
         default: true
         type: boolean
+      verify_iot_nano_staging:
+        description: "Verify sub-1 GB headless iot-nano (arm64 & amd64) staging trees"
+        required: false
+        default: true
+        type: boolean
       iso_flavor:
         description: "ISO flavor tier for live-build staging"
         required: false
@@ -165,4 +170,47 @@ jobs:
           path: |
             build/out/rpi5-arm64
             build/out/jetson-arm64
+          if-no-files-found: error
+
+  iot-nano-staging:
+    name: Headless IoT Nano (<900 MB) Staging Verification
+    if: ${{ inputs.verify_iot_nano_staging != false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python manifest dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Verify shell syntax on IoT build script
+        run: bash -n build/iot/build-iot.sh
+
+      - name: Stage and verify iot-arm64 & iot-amd64 workspaces
+        run: |
+          for ARCH in arm64 amd64; do
+            IOT_DIR="build/out/iot-${ARCH}"
+            ./build/iot/build-iot.sh --arch "${ARCH}" --prepare-tree "${IOT_DIR}"
+            test -f "${IOT_DIR}/htp-flavor.env"
+            test -f "${IOT_DIR}/manifests/iot-nano.yaml"
+            test -f "${IOT_DIR}/boot/cmdline-headless.txt"
+            test -f "${IOT_DIR}/etc/systemd/system/htp-iot-sensor.service"
+            test -f "${IOT_DIR}/etc/nftables.d/htp-iot-drop.nft"
+            test -f "${IOT_DIR}/toolboxes/htp-box-iot.yaml"
+          done
+
+      - name: Upload IoT Nano staging artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: htp-os-0.0.1-alpha-iot-nano-staging
+          path: |
+            build/out/iot-arm64
+            build/out/iot-amd64
           if-no-files-found: error

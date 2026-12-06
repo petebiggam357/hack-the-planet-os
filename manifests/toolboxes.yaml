@@ -135,3 +135,29 @@ toolboxes:
       - vbox-ova-amd64
       - qemu-qcow2-amd64
       - rpi5-arm64
+
+  htp-box-iot:
+    image: "localhost/htp/htp-box-iot:0.0.1-alpha"
+    containerfile: "containers/htp-box-iot/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party ultra-lean headless IoT, hardware bus, firmware triage, and edge sensor toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - binwalk
+      - unsquashfs
+      - i2cdetect
+      - candump
+      - mosquitto_sub
+      - openocd
+      - picocom
+      - yara
+      - esptool
+    included_in_flavors:
+      - iot-arm64
+      - iot-amd64
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64

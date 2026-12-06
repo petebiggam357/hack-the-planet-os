@@ -22,6 +22,7 @@ EXPECTED_MANIFESTS: dict[str, list[str]] = {
     "ai-native.yaml": ["version", "policy", "runtimes", "hardware_tiers", "byo_cloud_gateway", "mcp_hub"],
     "ai-redteam.yaml": ["version", "isolation", "arches", "authorized_use_only", "frameworks"],
     "blue-team.yaml": ["version", "arches", "groups"],
+    "iot-nano.yaml": ["version", "desktop_environment", "size_budget_mb", "arches", "groups"],
     "toolboxes.yaml": ["version", "registry_prefix", "runtime", "toolboxes"],
     "cosmic-ux.yaml": ["version", "desktop_environment", "config_dir", "theme_file", "workspaces", "applets", "opsec"],
     "flavors.yaml": ["version", "flavors"],
@@ -173,6 +174,24 @@ def validate_all_manifests(repo_root: Path | None = None) -> list[str]:
                 grp = blue_groups.get(req_group)
                 if not isinstance(grp, dict) or not grp.get("tools"):
                     errors.append(f"blue-team.yaml: group '{req_group}' must define a non-empty tools list")
+
+    # Cross-check iot-nano headless profile & groups
+    iot_doc = loaded.get("iot-nano.yaml")
+    if iot_doc:
+        iot_arches = set(iot_doc.get("arches", []))
+        if not {"amd64", "arm64"}.issubset(iot_arches):
+            errors.append("iot-nano.yaml: arches must include both amd64 and arm64")
+        budget_mb = iot_doc.get("size_budget_mb")
+        if not isinstance(budget_mb, (int, float)) or budget_mb <= 0 or budget_mb >= 1024:
+            errors.append("iot-nano.yaml: size_budget_mb must be positive and < 1024 MB")
+        iot_groups = iot_doc.get("groups", {})
+        if not isinstance(iot_groups, dict):
+            errors.append("iot-nano.yaml: groups must be a mapping")
+        else:
+            for req_group in ("hardware_bus", "iot_protocols", "firmware_triage", "iot_blue_sensor"):
+                grp = iot_groups.get(req_group)
+                if not isinstance(grp, dict) or not grp.get("tools"):
+                    errors.append(f"iot-nano.yaml: group '{req_group}' must define a non-empty tools list")
 
     # Cross-check COSMIC theme & applet workspaces
     cosmic_doc = loaded.get("cosmic-ux.yaml")

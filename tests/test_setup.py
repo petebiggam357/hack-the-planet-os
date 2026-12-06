@@ -152,3 +152,56 @@ def test_setup_apply_refuses_bare_execute_and_slash_target_root() -> None:
     res_slash = runner.invoke(cli, ["apply", "--execute", "--target-root", "/"])
     assert res_slash.exit_code != 0
     assert "Refusing" in res_slash.output
+
+
+def test_setup_iot_flavor_and_edge_nano_tier(tmp_path: Path) -> None:
+    runner = CliRunner()
+
+    for arch in ("arm64", "amd64"):
+        plan = build_provisioning_plan(flavor="iot", arch=arch, ai_tier="edge-nano")
+        assert plan["flavor_id"] == f"iot-{arch}"
+        assert plan["desktop_environment"] == "none (headless)"
+        assert plan["size_budget_gb"] < 1.0
+        assert plan["toolboxes"] == ["htp-box-iot"]
+        assert plan["redteam_tools"] == []
+        assert "binwalk" in plan["apt_packages"]
+        assert "openocd" in plan["apt_packages"]
+        assert "nftables" in plan["apt_packages"]
+
+        res_dry = runner.invoke(
+            cli,
+            ["apply", "--flavor", "iot", "--arch", arch, "--ai-tier", "edge-nano", "--dry-run"],
+        )
+        assert res_dry.exit_code == 0, res_dry.output
+        assert "[DRY-RUN]" in res_dry.output
+        assert f"iot-{arch}" in res_dry.output
+        assert "edge-nano" in res_dry.output
+
+    target = tmp_path / "iot-stage"
+    res_exec = runner.invoke(
+        cli,
+        [
+            "apply",
+            "--flavor",
+            "iot",
+            "--arch",
+            "arm64",
+            "--ai-tier",
+            "edge-nano",
+            "--execute",
+            "--target-root",
+            str(target),
+        ],
+    )
+    assert res_exec.exit_code == 0, res_exec.output
+    assert "[STAGED]" in res_exec.output
+    assert "iot-arm64" in res_exec.output
+
+    flavor_data = yaml.safe_load((target / "etc/htp-os/flavor.yaml").read_text(encoding="utf-8"))
+    assert flavor_data["flavor_id"] == "iot-arm64"
+    assert flavor_data["ai_tier"] == "edge-nano"
+    assert flavor_data["desktop_environment"] == "none (headless)"
+    assert flavor_data["toolboxes"] == ["htp-box-iot"]
+    assert (target / "etc/systemd/system/htp-iot-sensor.service").is_file()
+    assert (target / "etc/nftables.d/htp-iot-drop.nft").is_file()
+    assert not (target / "etc/skel/.config/cosmic/htp-dark.ron").exists()

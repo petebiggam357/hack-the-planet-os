@@ -21,9 +21,17 @@ from htp.manifests import detect_hardware, find_repo_root, load_manifest
 
 console = Console()
 
-TIER_CHOICES = ["auto", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]
+TIER_CHOICES = ["auto", "edge-nano", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]
 
 TIER_TUNING: dict[str, dict[str, Any]] = {
+    "edge-nano": {
+        "n_gpu_layers": 0,
+        "threads": 2,
+        "num_parallel": 1,
+        "max_loaded_models": 1,
+        "flash_attention": False,
+        "kv_cache_type": "q8_0",
+    },
     "cpu-lite": {
         "n_gpu_layers": 0,
         "threads": 4,
@@ -246,7 +254,7 @@ def render_systemd_units(
         "tier": resolved_tier,
         "air_gap": air_gap,
         "default_model": default_model,
-        "embedding_model": tier_cfg["embedding_model"],
+        "embedding_model": tier_cfg.get("embedding_model"),
         "max_context": max_context,
         "tuning": tuning,
         "units": {

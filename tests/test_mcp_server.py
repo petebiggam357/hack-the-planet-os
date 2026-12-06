@@ -79,8 +79,9 @@ def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
         "htp_generate_report",
         "htp_blue_hunt_logs",
         "htp_blue_ai_guard",
+        "htp_iot_firmware_triage",
     }.issubset(names)
-    assert len(names) == 13
+    assert len(names) == 14
 
 
 def test_mcp_parsers_and_path_traversal_block(tmp_path: Path) -> None:
@@ -312,3 +313,25 @@ def test_mcp_blue_hunt_logs_and_ai_guard(tmp_path: Path) -> None:
     assert bad_guard["structuredContent"]["verdict"] == "BLOCK"
     assert bad_guard["structuredContent"]["blocked"] is True
     assert len(bad_guard["structuredContent"]["matched_rule_ids"]) >= 1
+
+
+def test_mcp_iot_firmware_triage(tmp_path: Path) -> None:
+    eng_dir = create_engagement(tmp_path, "iot-lab", "lab", ["10.10.10.0/24"])
+    fw_path = eng_dir / "evidence" / "router-fw.bin"
+    pem_hdr = b"-----" + b"BEGIN RSA " + b"PRIVATE KEY" + b"-----"
+    fw_path.write_bytes(
+        b"hsqs" + b"\x00" * 32 + pem_hdr + b"\n" + b"root:toor\ntelnetd -l /bin/sh\n"
+    )
+
+    server = HtpMcpServer(engagements_root=tmp_path)
+    res = _call_tool(server, 50, "htp_iot_firmware_triage", {"relative_path": "evidence/router-fw.bin"})
+    assert res["isError"] is False
+    payload = res["structuredContent"]
+    assert payload["relative_path"] == "evidence/router-fw.bin"
+    assert payload["risk_level"] == "CRITICAL"
+    assert any(sig["sig_id"] == "SQUASHFS-LE" for sig in payload["signatures"])
+    assert any(f["rule_id"] == "HTP-IOT-KEY-001" for f in payload["findings"])
+
+    trav = _call_tool(server, 51, "htp_iot_firmware_triage", {"relative_path": "../../etc/passwd"})
+    assert trav["isError"] is True
+    assert "traversal" in trav["content"][0]["text"].lower()

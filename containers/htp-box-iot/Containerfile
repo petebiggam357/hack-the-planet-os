@@ -1,0 +1,37 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Ultra-lean multi-arch IoT hardware, firmware triage, and edge sensor toolbox (linux/amd64, linux/arm64)
+FROM debian:bookworm-slim
+
+ARG TARGETARCH
+ENV DEBIAN_FRONTEND=noninteractive
+
+LABEL org.opencontainers.image.title="htp-box-iot" \
+      org.opencontainers.image.version="0.0.1-alpha" \
+      org.opencontainers.image.description="First-party ultra-lean headless IoT, hardware bus, firmware triage, and edge sensor toolbox for Hack the Planet OS"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        binwalk \
+        squashfs-tools \
+        i2c-tools \
+        can-utils \
+        mosquitto-clients \
+        tcpdump \
+        yara \
+        openocd \
+        picocom \
+        socat \
+        jq \
+        python3 \
+        python3-pip \
+        python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/htp-iot \
+    && /opt/htp-iot/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/htp-iot/bin/pip install --no-cache-dir \
+        esptool pyserial
+
+ENV PATH="/opt/htp-iot/bin:${PATH}"
+WORKDIR /workspace
+CMD ["/bin/bash"]

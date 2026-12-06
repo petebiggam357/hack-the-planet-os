@@ -310,6 +310,31 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
                         ],
                     )
 
+        elif stem == "iot-nano":
+            for grp_name, grp in sorted((data.get("groups") or {}).items()):
+                for tool in grp.get("tools") or []:
+                    tool_name = str(tool)
+                    eco = "pypi" if tool_name == "esptool" else "apt"
+                    purl = (
+                        f"pkg:pypi/{tool_name}"
+                        if eco == "pypi"
+                        else f"pkg:deb/ubuntu/{tool_name}?distro=noble"
+                    )
+                    _add_component(
+                        registry,
+                        bom_ref=f"iot-nano:{tool_name}",
+                        comp_type="application",
+                        name=tool_name,
+                        version="latest" if eco == "pypi" else "noble",
+                        group=f"iot-nano:{grp_name}",
+                        purl=purl,
+                        description=str(grp.get("description", "")) or None,
+                        properties=[
+                            {"name": "htp:source", "value": rel_path},
+                            {"name": "htp:ecosystem", "value": eco},
+                        ],
+                    )
+
         elif stem == "ai-native":
             for rt_key, rt in sorted((data.get("runtimes") or {}).items()):
                 _add_component(

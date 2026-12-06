@@ -16,6 +16,7 @@ from htp import __version__
 from htp.audit import scan_model_file
 from htp.blue import evaluate_ai_guard, hunt_log_file
 from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
+from htp.iot import triage_firmware_image
 from htp.kb import CATEGORIES, get_default_kb_path, search_kb
 from htp.scope import ScopeEnforcer, compute_approval_token, load_scope, verify_audit_log
 
@@ -321,6 +322,18 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "htp_iot_firmware_triage",
+        "description": "Read-only: statically triage an in-engagement IoT firmware image (.bin/.img/.fw) for embedded filesystems, private keys, hardcoded credentials, and insecure daemons.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["relative_path"],
+            "properties": {
+                "relative_path": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
 ]
 
 
@@ -539,6 +552,16 @@ class HtpMcpServer:
 
         if name == "htp_blue_ai_guard":
             return evaluate_ai_guard(str(args["text"]))
+
+        if name == "htp_iot_firmware_triage":
+            eng_dir = self._resolve(engagement)
+            firmware_path = _safe_engagement_path(eng_dir, str(args["relative_path"]))
+            try:
+                report = triage_firmware_image(firmware_path)
+            except (FileNotFoundError, IsADirectoryError, ValueError) as exc:
+                raise ValueError(str(exc)) from exc
+            report["relative_path"] = str(firmware_path.relative_to(eng_dir.resolve()))
+            return report
 
         raise ValueError(f"Unknown tool: {name}")
 

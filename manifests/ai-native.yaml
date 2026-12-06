@@ -18,6 +18,17 @@ runtimes:
     arches: [amd64, arm64]
 
 hardware_tiers:
+  edge-nano:
+    description: "<=1 GB RAM / headless IoT SBCs (qwen2.5:0.5b-instruct-q4_K_M or zero-local-LLM MCP-over-SSH mode)"
+    vram_min_gb: 0
+    vram_max_gb: 1
+    ram_max_gb: 1
+    arches: [amd64, arm64]
+    default_model: "qwen2.5:0.5b-instruct-q4_K_M"
+    mcp_over_ssh: true
+    zero_local_llm: true
+    max_context: 2048
+
   cpu-lite:
     description: "CPU-only or <=4 GB VRAM laptops & Raspberry Pi 5"
     vram_min_gb: 0

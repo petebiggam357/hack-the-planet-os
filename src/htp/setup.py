@@ -15,6 +15,7 @@ from rich.table import Table
 
 from htp import __version__
 from htp.ai import render_air_gap_rules, render_systemd_units
+from htp.iot import render_iot_sensor_config
 from htp.manifests import (
     HardwareProfile,
     detect_hardware,
@@ -51,19 +52,7 @@ def build_provisioning_plan(
     go_packages: list[str] = []
     rust_packages: list[str] = []
     uv_tools: list[str] = []
-
-    for group_cfg in core["groups"].values():
-        if base_arch in group_cfg.get("arches", []):
-            apt_packages.extend(group_cfg.get("apt", []))
-            go_packages.extend(group_cfg.get("go", []))
-            rust_packages.extend(group_cfg.get("rust", []))
-            uv_tools.extend(group_cfg.get("uv", []))
-
-    redteam_tools = [
-        f"{name} ({cfg['package']})"
-        for name, cfg in ai_redteam["frameworks"].items()
-        if base_arch in cfg.get("arches", [])
-    ]
+    redteam_tools: list[str] = []
 
     tier_cfg = ai_native["hardware_tiers"].get(ai_tier)
     if tier_cfg is None:
@@ -80,45 +69,101 @@ def build_provisioning_plan(
     else:
         available_boxes = selected_boxes
 
-    steps: list[dict[str, Any]] = [
-        {
-            "phase": "1. Pop!_OS 24.04 Base Policy",
-            "detail": (
-                f"Verify {core['base_os']} ({core['codename']}), "
-                f"APT+Flatpak (snap={core['packaging_policy']['snap']}), "
-                f"UEFI {core['packaging_policy']['bootloader_uefi']}"
-            ),
-        },
-        {
-            "phase": "2. Native Security Core",
-            "detail": f"{len(apt_packages)} APT pkgs, {len(go_packages)} Go tools, {len(rust_packages)} Rust crates, {len(uv_tools)} uv tools",
-        },
-        {
-            "phase": "3. First-Party Multi-Arch Toolboxes",
-            "detail": f"{flavor} mode ({base_arch}): {', '.join(available_boxes)}",
-        },
-        {
-            "phase": "4. Local-First AI Runtime",
-            "detail": f"Tier '{ai_tier}' -> Ollama ({tier_cfg['default_model']}) + Air-Gap default={ai_native['policy']['air_gap_default']}",
-        },
-        {
-            "phase": "5. AI Red-Team Suite (uv)",
-            "detail": ", ".join(redteam_tools),
-        },
-        {
-            "phase": "6. COSMIC Cyber UX & OpSec",
-            "detail": (
-                f"Theme {cosmic_ux['theme_file']}, {len(cosmic_ux['workspaces'])} workspaces, "
-                f"{len(cosmic_ux['applets'])} Rust applets, {cosmic_ux['opsec']['helper_script']}"
-            ),
-        },
-    ]
+    if flavor == "iot":
+        iot_nano = load_manifest("iot-nano.yaml", root)
+        for group_cfg in iot_nano["groups"].values():
+            if base_arch in group_cfg.get("arches", []):
+                apt_packages.extend(group_cfg.get("tools", []))
+        desktop_env = str(iot_nano.get("desktop_environment", "none (headless)"))
+        budget_gb = flavor_cfg.get("size_budget_gb", 0.85)
+        steps: list[dict[str, Any]] = [
+            {
+                "phase": "1. Headless IoT Nano Profile",
+                "detail": (
+                    f"{flavor_key}: desktop={desktop_env}, budget={budget_gb} GB, "
+                    f"format={flavor_cfg['format']}, bootloader={flavor_cfg['bootloader']}"
+                ),
+            },
+            {
+                "phase": "2. IoT & Hardware Bus Core",
+                "detail": f"{len(apt_packages)} headless IoT/bus/firmware/sensor tools from iot-nano.yaml",
+            },
+            {
+                "phase": "3. Multi-Arch IoT Toolbox",
+                "detail": f"{flavor} mode ({base_arch}): {', '.join(available_boxes)}",
+            },
+            {
+                "phase": "4. Edge-Nano AI Runtime",
+                "detail": (
+                    f"Tier '{ai_tier}' -> {tier_cfg['default_model']} "
+                    f"(mcp_over_ssh={bool(tier_cfg.get('mcp_over_ssh', False))}, "
+                    f"air_gap={ai_native['policy']['air_gap_default']})"
+                ),
+            },
+            {
+                "phase": "5. Zero-Bloat Edge Posture",
+                "detail": "Headless footprint (<900 MB): host red-team LLM venvs omitted (use htp-mcp over SSH)",
+            },
+            {
+                "phase": "6. Headless Sensor & Egress Policy",
+                "detail": "Stage htp-iot-sensor.service + nftables htp-iot-drop.nft (no COSMIC desktop)",
+            },
+        ]
+    else:
+        for group_cfg in core["groups"].values():
+            if base_arch in group_cfg.get("arches", []):
+                apt_packages.extend(group_cfg.get("apt", []))
+                go_packages.extend(group_cfg.get("go", []))
+                rust_packages.extend(group_cfg.get("rust", []))
+                uv_tools.extend(group_cfg.get("uv", []))
+
+        redteam_tools = [
+            f"{name} ({cfg['package']})"
+            for name, cfg in ai_redteam["frameworks"].items()
+            if base_arch in cfg.get("arches", [])
+        ]
+        desktop_env = "COSMIC"
+        steps = [
+            {
+                "phase": "1. Pop!_OS 24.04 Base Policy",
+                "detail": (
+                    f"Verify {core['base_os']} ({core['codename']}), "
+                    f"APT+Flatpak (snap={core['packaging_policy']['snap']}), "
+                    f"UEFI {core['packaging_policy']['bootloader_uefi']}"
+                ),
+            },
+            {
+                "phase": "2. Native Security Core",
+                "detail": f"{len(apt_packages)} APT pkgs, {len(go_packages)} Go tools, {len(rust_packages)} Rust crates, {len(uv_tools)} uv tools",
+            },
+            {
+                "phase": "3. First-Party Multi-Arch Toolboxes",
+                "detail": f"{flavor} mode ({base_arch}): {', '.join(available_boxes)}",
+            },
+            {
+                "phase": "4. Local-First AI Runtime",
+                "detail": f"Tier '{ai_tier}' -> Ollama ({tier_cfg['default_model']}) + Air-Gap default={ai_native['policy']['air_gap_default']}",
+            },
+            {
+                "phase": "5. AI Red-Team Suite (uv)",
+                "detail": ", ".join(redteam_tools),
+            },
+            {
+                "phase": "6. COSMIC Cyber UX & OpSec",
+                "detail": (
+                    f"Theme {cosmic_ux['theme_file']}, {len(cosmic_ux['workspaces'])} workspaces, "
+                    f"{len(cosmic_ux['applets'])} Rust applets, {cosmic_ux['opsec']['helper_script']}"
+                ),
+            },
+        ]
 
     return {
         "version": __version__,
         "flavor_id": flavor_key,
         "arch": base_arch,
         "ai_tier": ai_tier,
+        "desktop_environment": desktop_env,
+        "size_budget_gb": flavor_cfg.get("size_budget_gb"),
         "default_model": tier_cfg["default_model"],
         "apt_packages": apt_packages,
         "go_packages": go_packages,
@@ -130,9 +175,17 @@ def build_provisioning_plan(
     }
 
 
-def _resolve_arch_and_tier(arch: str, ai_tier: str, hw: HardwareProfile) -> tuple[str, str]:
+def _resolve_arch_and_tier(
+    arch: str,
+    ai_tier: str,
+    hw: HardwareProfile,
+    flavor: str = "core",
+) -> tuple[str, str]:
     resolved_arch = hw.arch if arch == "auto" else arch
-    resolved_tier = hw.ai_tier if ai_tier == "auto" else ai_tier
+    if ai_tier == "auto":
+        resolved_tier = "edge-nano" if flavor == "iot" else hw.ai_tier
+    else:
+        resolved_tier = ai_tier
     return resolved_arch, resolved_tier
 
 
@@ -170,13 +223,13 @@ def cmd_detect_hw() -> None:
 
 
 @cli.command("plan")
-@click.option("--flavor", type=click.Choice(["core", "full"]), default="core", show_default=True)
+@click.option("--flavor", type=click.Choice(["core", "full", "iot"]), default="core", show_default=True)
 @click.option("--arch", type=click.Choice(["auto", "amd64", "amd64-nvidia", "arm64"]), default="auto", show_default=True)
-@click.option("--ai-tier", type=click.Choice(["auto", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]), default="auto", show_default=True)
+@click.option("--ai-tier", type=click.Choice(["auto", "edge-nano", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]), default="auto", show_default=True)
 def cmd_plan(flavor: str, arch: str, ai_tier: str) -> None:
     """Render the ordered provisioning plan for a flavor, arch, and AI tier."""
     hw = detect_hardware()
-    resolved_arch, resolved_tier = _resolve_arch_and_tier(arch, ai_tier, hw)
+    resolved_arch, resolved_tier = _resolve_arch_and_tier(arch, ai_tier, hw, flavor=flavor)
     plan = build_provisioning_plan(flavor=flavor, arch=resolved_arch, ai_tier=resolved_tier)
 
     table = Table(title=f"Provisioning Plan: {plan['flavor_id']} (AI tier: {plan['ai_tier']})")
@@ -261,12 +314,18 @@ def stage_target_root(
     units_result = render_systemd_units(tier=ai_tier, air_gap=True, repo_root=root)
     nft_result = render_air_gap_rules(mode="air-gap", repo_root=root)
 
-    asset_sources = {
-        "etc/skel/.config/cosmic/htp-dark.ron": root / "cosmic" / "theme" / "htp-dark.ron",
-        "etc/skel/.config/starship.toml": root / "cosmic" / "shell" / "starship.toml",
-        "etc/skel/.config/htp/htp.zsh": root / "cosmic" / "shell" / "htp.zsh",
-        "schemas/scope.schema.json": root / "schemas" / "scope.schema.json",
-    }
+    if flavor == "iot":
+        asset_sources = {
+            "etc/skel/.config/htp/htp.zsh": root / "cosmic" / "shell" / "htp.zsh",
+            "schemas/scope.schema.json": root / "schemas" / "scope.schema.json",
+        }
+    else:
+        asset_sources = {
+            "etc/skel/.config/cosmic/htp-dark.ron": root / "cosmic" / "theme" / "htp-dark.ron",
+            "etc/skel/.config/starship.toml": root / "cosmic" / "shell" / "starship.toml",
+            "etc/skel/.config/htp/htp.zsh": root / "cosmic" / "shell" / "htp.zsh",
+            "schemas/scope.schema.json": root / "schemas" / "scope.schema.json",
+        }
     for rel, src_path in asset_sources.items():
         if not src_path.is_file():
             raise click.ClickException(f"Missing required staging asset for '{rel}': {src_path}")
@@ -279,6 +338,8 @@ def stage_target_root(
         "flavor_id": plan["flavor_id"],
         "arch": plan["arch"],
         "ai_tier": plan["ai_tier"],
+        "desktop_environment": plan["desktop_environment"],
+        "size_budget_gb": plan["size_budget_gb"],
         "default_model": plan["default_model"],
         "air_gap_default": True,
         "apt_packages": plan["apt_packages"],
@@ -303,6 +364,10 @@ def stage_target_root(
             0o644,
         ),
     }
+    if flavor == "iot":
+        iot_sensor = render_iot_sensor_config(mode="purple-edge", iface="eth0", execute=False)
+        staged_files["etc/systemd/system/htp-iot-sensor.service"] = (iot_sensor["service_unit"], 0o644)
+        staged_files["etc/nftables.d/htp-iot-drop.nft"] = (iot_sensor["nftables_policy"], 0o644)
     for rel, src_path in asset_sources.items():
         staged_files[rel] = (src_path.read_text(encoding="utf-8"), 0o644)
 
@@ -325,9 +390,9 @@ def stage_target_root(
 
 
 @cli.command("apply")
-@click.option("--flavor", type=click.Choice(["core", "full"]), default="core", show_default=True)
+@click.option("--flavor", type=click.Choice(["core", "full", "iot"]), default="core", show_default=True)
 @click.option("--arch", type=click.Choice(["auto", "amd64", "amd64-nvidia", "arm64"]), default="auto", show_default=True)
-@click.option("--ai-tier", type=click.Choice(["auto", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]), default="auto", show_default=True)
+@click.option("--ai-tier", type=click.Choice(["auto", "edge-nano", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]), default="auto", show_default=True)
 @click.option(
     "--target-root",
     type=click.Path(file_okay=False, path_type=Path),
@@ -351,7 +416,7 @@ def cmd_apply(
         raise click.ClickException("Manifest validation failed:\n" + "\n".join(errors))
 
     hw = detect_hardware()
-    resolved_arch, resolved_tier = _resolve_arch_and_tier(arch, ai_tier, hw)
+    resolved_arch, resolved_tier = _resolve_arch_and_tier(arch, ai_tier, hw, flavor=flavor)
     plan = build_provisioning_plan(flavor=flavor, arch=resolved_arch, ai_tier=resolved_tier, repo_root=root)
 
     if dry_run:
