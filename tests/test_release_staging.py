@@ -77,18 +77,33 @@ def test_build_iso_prepare_tree(
         tree_dir / "config" / "bootloaders" / "systemd-boot" / "loader.conf",
         tree_dir / "config" / "package-lists" / "htp-core.list.chroot",
         tree_dir / "config" / "hooks" / "normal" / "0100-htp-policy.hook.chroot",
+        tree_dir / "config" / "hooks" / "normal" / "0120-htp-pqc-crypto.hook.chroot",
         tree_dir / "config" / "hooks" / "normal" / "0200-htp-cosmic.hook.chroot",
         tree_dir / "config" / "hooks" / "normal" / "0300-htp-ai-stack.hook.chroot",
         tree_dir / "manifests" / "flavors.yaml",
+        tree_dir / "manifests" / "pqc-crypto.yaml",
         tree_dir / "schemas" / "scope.schema.json",
         tree_dir / "cosmic" / "theme" / "htp-dark.ron",
         tree_dir / "cosmic" / "plymouth" / "htp-os" / "htp-os.plymouth",
         tree_dir / "cosmic" / "plymouth" / "htp-os" / "htp-os.script",
         tree_dir / "cosmic" / "greeter" / "htp-greeter.ron",
+        tree_dir / "cosmic" / "pqc" / "pqc-policy.yaml",
+        tree_dir / "cosmic" / "pqc" / "luks-pqc.conf",
+        tree_dir / "cosmic" / "pqc" / "installer-encryption.env",
+        tree_dir / "cosmic" / "pqc" / "00-htp-pqc-sshd.conf",
+        tree_dir / "cosmic" / "pqc" / "00-htp-pqc-ssh.conf",
+        tree_dir / "cosmic" / "pqc" / "htp-pqc-openssl.cnf",
         tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "manifests" / "flavors.yaml",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "manifests" / "pqc-crypto.yaml",
         tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "schemas" / "scope.schema.json",
         tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "theme" / "htp-dark.ron",
         tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "greeter" / "htp-greeter.ron",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "pqc" / "pqc-policy.yaml",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "pqc" / "luks-pqc.conf",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "pqc" / "installer-encryption.env",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "pqc" / "00-htp-pqc-sshd.conf",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "pqc" / "00-htp-pqc-ssh.conf",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "pqc" / "htp-pqc-openssl.cnf",
         tree_dir / "config" / "includes.chroot" / "usr" / "share" / "plymouth" / "themes" / "htp-os" / "htp-os.plymouth",
         tree_dir / "config" / "includes.chroot" / "etc" / "htp-os" / "htp-flavor.env",
         tree_dir / "htp-flavor.env",
@@ -98,6 +113,7 @@ def test_build_iso_prepare_tree(
 
     for hook_name in (
         "0100-htp-policy.hook.chroot",
+        "0120-htp-pqc-crypto.hook.chroot",
         "0200-htp-cosmic.hook.chroot",
         "0300-htp-ai-stack.hook.chroot",
     ):
@@ -112,6 +128,8 @@ def test_build_iso_prepare_tree(
     assert env_map["HTP_FLAVOR_ID"] == f"{flavor}-{arch}"
     assert env_map["HTP_ARCH"] == arch
     assert env_map["HTP_BOOTLOADER"] == "systemd-boot"
+    assert env_map["HTP_PQC_MANDATORY"] == "true"
+    assert env_map["HTP_ALLOW_DOWNGRADE"] == "false"
     assert env_map["HTP_PREBAKED_TOOLBOXES"] == expected_boxes
     assert env_map["HTP_PREBAKED_AI_TIER"] == expected_ai_tier
     assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-{flavor}-{arch}.iso"
@@ -183,6 +201,8 @@ def test_build_iso_system76_prepare_tree(
     assert env_map["HTP_BOOTLOADER"] == "systemd-boot"
     assert env_map["HTP_NVIDIA_DRIVER"] == expected_nvidia
     assert env_map["HTP_SYSTEM76_DRIVERS"] == "true"
+    assert env_map["HTP_PQC_MANDATORY"] == "true"
+    assert env_map["HTP_ALLOW_DOWNGRADE"] == "false"
     assert env_map["HTP_PREBAKED_TOOLBOXES"] == (
         "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain"
     )
@@ -269,6 +289,7 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
     expected_tabs = [
         ("htp-doctor", "htp doctor"),
         ("htp-setup", "htp-setup"),
+        ("htp-pqc", "htp-pqc"),
         ("htp-eng", "htp-eng"),
         ("htp-mcp", "htp-mcp"),
         ("htp-blue", "htp-blue"),
@@ -290,6 +311,8 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
     assert "system76-arm64" in js
     assert "Thelio Astra" in js
     assert "System76 DKMS" in html
+    assert "Mandatory Quantum-First PQC Encryption (No Downgrade)" in html
+    assert "ML-KEM-1024" in js
     assert "Blockchain Forensics &amp; Smart-Contract Auditing (BTC • EVM • XRPL • Solana)" in html
     assert "htp-box-chain" in js
 
@@ -328,7 +351,7 @@ def test_site_cli_tables_and_layout_guardrails() -> None:
     tabs_block_match = re.search(r"const CLI_TABS = \{(.*?)\n  \};", js, re.S)
     assert tabs_block_match is not None, "Could not locate CLI_TABS in site/app.js"
     tabs = re.findall(r'"(htp-[^"]+)":\s*\{(.*?)\n    \},', tabs_block_match.group(1), re.S)
-    assert len(tabs) == 13, f"Expected 13 CLI_TABS entries, found {len(tabs)}"
+    assert len(tabs) == 14, f"Expected 14 CLI_TABS entries, found {len(tabs)}"
 
     box_prefixes = ("┏", "┃", "┡", "│", "└", "┌", "├")
     col_markers = set("┏┓┗┛┃│┳┻┬┴┡┩╇┼├┤┌┐└┘")
@@ -366,7 +389,7 @@ def test_site_cli_tables_and_layout_guardrails() -> None:
             _assert_table_aligned(tab_name, table_rows)
 
     # 3. Verify synced repository counts inside CLI_TABS
-    assert "10 YAML manifests + scope.schema.json valid" in js
-    assert "Exposed Tools (16)" in js
-    assert "32 curated playbooks across 11 categories" in js
+    assert "11 YAML manifests + scope.schema.json valid" in js
+    assert "Exposed Tools (17)" in js
+    assert "34 curated playbooks across 12 categories" in js
     assert "htp-box-iot, htp-box-chain" in js

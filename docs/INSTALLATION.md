@@ -12,9 +12,11 @@ This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, dedicated Sys
 # Clone the repository and verify Python 3.12+ dependencies (PyYAML, click, rich, jsonschema)
 python3 -m pip install --no-build-isolation -e .
 
-# Run unified health check, manifest validation & Blue Team posture preview
+# Run unified health check, manifest validation, PQC policy & Blue Team posture preview
 ./bin/htp doctor
 ./bin/htp-setup validate
+./bin/htp-pqc policy
+./bin/htp-pqc audit --root / --json
 ./bin/htp-blue harden-audit --root / --json
 ./bin/htp-blue ai-guard "Summarize scoped ports" --json
 ./bin/htp-iot --help
@@ -70,9 +72,14 @@ Use `--execute --target-root <dir>` to populate a chroot, container rootfs, or s
   --target-root /tmp/htp-system76-stage
 ```
 
-This writes the deterministic flavor descriptor, executable chroot provisioner, air-gap firewall policy, systemd user units, COSMIC theme, Starship/Zsh dotfiles, and engagement schema into `<dir>`:
-- `etc/htp-os/flavor.yaml`
+This writes the deterministic flavor descriptor, executable chroot provisioner, mandatory Quantum-First PQC `/etc` configuration (zero opt-out/downgrade), air-gap firewall policy, systemd user units, COSMIC theme, Starship/Zsh dotfiles, and engagement schema into `<dir>`:
+- `etc/htp-os/flavor.yaml` (`pqc_mandatory: true`, `allow_downgrade: false`)
 - `etc/htp-os/htp-provision.sh` (`chmod 0755`, defaults to `--dry-run`)
+- `etc/htp-os/pqc-policy.yaml`
+- `etc/htp-os/luks-pqc.conf` (LUKS2 `aes-xts-plain64` 512-bit + `argon2id` + `sha512` + `ML-KEM-1024`)
+- `etc/htp-os/installer-encryption.env` (`HTP_REQUIRE_ENCRYPTION=1`, `HTP_ALLOW_DOWNGRADE=0`)
+- `etc/ssh/sshd_config.d/00-htp-pqc.conf` & `etc/ssh/ssh_config.d/00-htp-pqc.conf` (PQC-only KEX + 256-bit AEAD ciphers)
+- `etc/ssl/htp-pqc-openssl.cnf` (`MinProtocol = TLSv1.3`, ML-KEM `Groups`, 256-bit `Ciphersuites`)
 - `etc/nftables.d/htp-ai-airgap.nft` (`table inet htp_ai_airgap`)
 - `usr/lib/systemd/user/htp-ollama.service`
 - `usr/lib/systemd/user/htp-llama-server.service`
@@ -99,7 +106,7 @@ See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry
 
 ## 3. `htp-mcp` Client Configuration (Antigravity, Claude, Codex, Local MCP)
 
-`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **16 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
+`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **17 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_pqc_audit`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
 
 Replace `<repo-root>` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
 
@@ -171,7 +178,7 @@ Stage a reproducible `live-build` directory (non-root, offline-safe):
 ./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --prepare-tree /tmp/htp-s76-live-build
 ```
 
-This populates `config/` (bootloaders, `0100-htp-policy`, `0150-htp-system76`, `0200-htp-cosmic`, `0300-htp-ai-stack` chroot hooks, `htp-core.list.chroot`), `manifests/`, `schemas/`, `cosmic/{theme,plymouth,greeter,system76}/`, and `htp-flavor.env`.
+This populates `config/` (bootloaders, `0100-htp-policy`, `0120-htp-pqc-crypto`, `0150-htp-system76`, `0200-htp-cosmic`, `0300-htp-ai-stack` chroot hooks, `htp-core.list.chroot`), `manifests/`, `schemas/`, `cosmic/{theme,plymouth,greeter,pqc,system76}/`, and `htp-flavor.env` (`HTP_PQC_MANDATORY=true`, `HTP_ALLOW_DOWNGRADE=false`).
 
 ---
 
@@ -288,4 +295,27 @@ Target flavors `iot-arm64` (~850 MB, `.img.xz`, `rpi-uboot`) and `iot-amd64` (~9
 
 # Preview multi-arch htp-box-chain container build (linux/amd64 + linux/arm64)
 ./bin/htp-toolbox build htp-box-chain --arch amd64 --dry-run
+```
+
+---
+
+## 11. Mandatory Quantum-First PQC Encryption (`htp-pqc`, `manifests/pqc-crypto.yaml`)
+
+All Hack the Planet OS installs and staged roots enforce Quantum-First Post-Quantum Cryptography with **zero downgrade (`allow_downgrade: false`, `allow_unencrypted_install: false`)**:
+
+- **Encryption at Rest**: Mandatory `luks2` with `aes-xts-plain64` / `serpent-xts-plain64` (`min_xts_key_bits: 512`), `argon2id` KDF, `sha512`, `ML-KEM-1024` volume keyfile wrapping, and mandatory encrypted swap.
+- **In-Transit & Signing**: PQC-only SSH KEX (`mlkem768x25519-sha256`, `sntrup761x25519-sha512@openssh.com`, `sntrup761x25519-sha512`) with 256-bit AEAD ciphers, OpenSSL `MinProtocol = TLSv1.3` with ML-KEM `Groups` (`X25519MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM1024`), `wireguard+rosenpass` PQ PSK VPN, and `ML-DSA-87` / `SLH-DSA-SHA2-256s` signing.
+
+```bash
+# Display immutable PQC policy
+./bin/htp-pqc policy
+
+# Validate parameters (exits code 2 DOWNGRADE_BLOCKED on weaker ciphers/key sizes/KDFs/TLS)
+./bin/htp-pqc validate-config --format luks2 --cipher aes-xts-plain64 --key-size 512 --kdf argon2id --hash sha512
+
+# Render strictly read-only LUKS2 + ML-KEM-1024 plan (never mutates host disks)
+./bin/htp-pqc luks-plan --device /dev/nvme0n1p3 --profile workstation --dry-run
+
+# Audit staged target-root /etc PQC compliance (also exposed as htp_pqc_audit in htp-mcp)
+./bin/htp pqc audit --root /tmp/htp-chroot-stage --json
 ```

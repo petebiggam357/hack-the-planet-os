@@ -19,6 +19,7 @@ from htp.chain import decode_evm_calldata, trace_transaction_graph
 from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
 from htp.iot import triage_firmware_image
 from htp.kb import CATEGORIES, get_default_kb_path, search_kb
+from htp.pqc import audit_pqc_posture
 from htp.scope import ScopeEnforcer, compute_approval_token, load_scope, verify_audit_log
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -359,6 +360,16 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "htp_pqc_audit",
+        "description": "Read-only: audit host or staged target-root /etc Quantum-First PQC configs (LUKS2 AES-256-XTS-512, Argon2id, ML-KEM-1024, PQC SSH/TLS 1.3) for compliance and zero-downgrade enforcement.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "root": {"type": "string", "default": "/"},
+            },
+        },
+    },
 ]
 
 
@@ -609,6 +620,10 @@ class HtpMcpServer:
 
         if name == "htp_chain_decode_calldata":
             return decode_evm_calldata(str(args["hex_data"]))
+
+        if name == "htp_pqc_audit":
+            raw_root = args.get("root") or "/"
+            return audit_pqc_posture(root=Path(str(raw_root)), repo_root=self.repo_root)
 
         raise ValueError(f"Unknown tool: {name}")
 

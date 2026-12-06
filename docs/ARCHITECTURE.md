@@ -19,13 +19,13 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
 |   Blue/Defense: htp-blue (Sigma Hunt, IOC Scan, Harden Audit, AI Guard)     |
 +-----------------------------------------------------------------------------+
 | LAYER 3: AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)           |
-|   Ollama / llama.cpp • Edge-Nano -> GPU-Pro Tiers • 16-Tool htp-mcp Hub     |
+|   Ollama / llama.cpp • Edge-Nano -> GPU-Pro Tiers • 17-Tool htp-mcp Hub     |
 +-----------------------------------------------------------------------------+
 | LAYER 2: First-Party Security Core & Multi-Arch OCI Toolboxes               |
-|   Native/IoT Core + htp-box-{net,web,ad,re,ai,blue,iot,chain} + htp-{eng,iot,chain} |
+|   Native/IoT Core + htp-box-{net,web,ad,re,ai,blue,iot,chain} + htp-{pqc,eng,iot,chain} |
 +-----------------------------------------------------------------------------+
 | LAYER 1: Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel & GPUs)      |
-|   libcosmic Applets • 7 Tiling Workspaces (incl. Blue/DFIR) • OpSec         |
+|   Mandatory Quantum-First PQC (LUKS2 XTS-512+ML-KEM-1024) • Applets • OpSec |
 +-----------------------------------------------------------------------------+
 ```
 
@@ -43,6 +43,11 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
     - `cosmic-applet-htp-status`: Active engagement badge, active `scope.yaml` mode (`client` vs `lab`), local GPU VRAM telemetry, and Air-Gap toggle.
   - **Operator Terminal Stack**: `zsh` + `Starship` (displaying VPN IP, active engagement name, and Air-Gap status) + `zellij`/`tmux` + `ripgrep`, `fd`, `bat`, `eza`, `fzf`, `jq`.
   - **OpSec Defaults**: `nftables` egress killswitch helper, WireGuard/Tor routing helper, MAC randomization, and `firejail`/`bubblewrap` browser/analysis sandboxing.
+- **Mandatory Quantum-First PQC Encryption Stack (`manifests/pqc-crypto.yaml`, `cosmic/pqc/`, `0120-htp-pqc-crypto.hook.chroot`, `htp-pqc`)**:
+  - Enforced across every flavor (including headless `iot-nano`) with `allow_downgrade: false` and `allow_unencrypted_install: false` (zero opt-out flags in `htp-setup` or `build-iso.sh`).
+  - **At Rest**: Mandatory `luks2` (`aes-xts-plain64` / `serpent-xts-plain64`, `min_xts_key_bits: 512`), `argon2id` KDF, `sha512`, `ML-KEM-1024` volume keyfile wrapping, and encrypted swap.
+  - **In Transit & Signing**: PQC-only SSH KEX (`mlkem768x25519-sha256`, `sntrup761x25519-sha512@openssh.com`, `sntrup761x25519-sha512`), OpenSSL `MinProtocol = TLSv1.3` with ML-KEM `Groups` (`X25519MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM1024`), `wireguard+rosenpass` PQ PSK, and `ML-DSA-87` / `SLH-DSA-SHA2-256s`.
+  - Always stages `/etc/htp-os/{pqc-policy.yaml,luks-pqc.conf,installer-encryption.env}`, `/etc/ssh/sshd_config.d/00-htp-pqc.conf`, `/etc/ssh/ssh_config.d/00-htp-pqc.conf`, and `/etc/ssl/htp-pqc-openssl.cnf`.
 - **System76 Hardware & `/etc` Optimization Stack (`manifests/system76.yaml`, `cosmic/system76/`, `0150-htp-system76.hook.chroot`)**:
   - Declarative driver groups (`core_drivers`, `nvidia_graphics`, `thelio_arm64`) and 7 device profiles (`lemur-pro`, `darter-pro`, `oryx-pro`, `adder-ws`, `pangolin`, `thelio`, `thelio-astra`).
   - Staged `/etc` configurations: `etc/modules-load.d/system76.conf` (`system76_acpi`, `system76_io`, `system76`), `etc/modprobe.d/system76-htp.conf` (`nvidia-drm modeset=1` for COSMIC Wayland), `etc/udev/rules.d/60-system76-htp.rules` (Thelio Io USB, OLED backlight, DRM render/video permissions), `etc/system76-scheduler/assignments/htp-os.ron` (priority boosts for `cosmic-comp`, `ollama`, `llama-server`, `hashcat`, `tshark`, `htp-mcp`), and `etc/htp-os/system76-profiles.yaml` (DMI prefix to `system76-power` mode mapping).
@@ -75,7 +80,7 @@ Tools are split cleanly into declarative native host core/defense/IoT/forensics 
   - Default `air_gap: true` in engagement policy guarantees zero outbound LLM API calls.
   - Operators can explicitly opt in (`air_gap: false`, `allow_cloud_fallback: true`) per engagement to route complex synthesis to a BYO API endpoint while keeping sensitive loot redacted or local-only.
 - **Scope-Guarded Security MCP Hub (`htp-mcp`)**:
-  - Standards-compliant JSON-RPC 2.0 stdio MCP server exposing **16 tools**: read-only parsing & forensics (`htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_engagement_status`, `htp_scope_check`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_generate_report`), read-only Blue Team & AI Defense (`htp_blue_hunt_logs`, `htp_blue_ai_guard`), and scope-guarded planning/execution (`htp_plan_scan`, `htp_run_scoped_probe`).
+  - Standards-compliant JSON-RPC 2.0 stdio MCP server exposing **17 tools**: read-only parsing & forensics (`htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_engagement_status`, `htp_scope_check`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_pqc_audit`, `htp_generate_report`), read-only Blue Team & AI Defense (`htp_blue_hunt_logs`, `htp_blue_ai_guard`), and scope-guarded planning/execution (`htp_plan_scan`, `htp_run_scoped_probe`).
 
 ### Layer 4: Purple Team AI Security (`manifests/ai-redteam.yaml`, `manifests/blue-team.yaml`, `htp-blue`)
 - **AI Red-Teaming (`manifests/ai-redteam.yaml` + `htp-box-ai`)**: Native isolated `uv` environments on the host for **NVIDIA Garak**, **Microsoft PyRIT**, **Promptfoo**, **DeepTeam**, and **Inspect AI**, pre-wired to target local `ollama` endpoints (`http://127.0.0.1:11434`) or explicitly scoped engagement endpoints.

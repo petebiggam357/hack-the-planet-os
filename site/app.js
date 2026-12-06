@@ -712,16 +712,16 @@
   runScopeSimulation(true);
 
   // ---------------------------------------------------------------------------
-  // 4. Tabbed CLI Showcase (Full 13-Tab Purple-Team Suite)
+  // 4. Tabbed CLI Showcase (Full 14-Tab Purple-Team + Quantum-First PQC Suite)
   // ---------------------------------------------------------------------------
   const CLI_TABS = {
     "htp-doctor": {
       title: "htp doctor — Unified Umbrella CLI & System Diagnostics",
-      summary: "Single umbrella entrypoint (`htp`) dispatching setup, eng, mcp, blue, chain, iot, kb, lab, ai, audit, report, and toolbox—plus `htp doctor` health diagnostics across manifests, hardware VRAM tier, toolchain binaries, and active engagement state.",
+      summary: "Single umbrella entrypoint (`htp`) dispatching setup, pqc, eng, mcp, blue, chain, iot, kb, lab, ai, audit, report, and toolbox—plus `htp doctor` health diagnostics across manifests, hardware VRAM tier, toolchain binaries, and active engagement state.",
       commands: [
         { cmd: "./bin/htp doctor", desc: "Run manifest validation, hardware detection, toolchain checks, and active engagement status" },
         { cmd: "./bin/htp version", desc: "Display pinned Hack the Planet OS release version (0.0.1-alpha)" },
-        { cmd: "./bin/htp setup validate", desc: "Dispatch any subsystem subcommand directly through the unified htp CLI" },
+        { cmd: "./bin/htp pqc policy", desc: "Inspect immutable Mandatory Quantum-First PQC policy (zero downgrade)" },
       ],
       terminalTitle: "operator@htp-os: ./bin/htp doctor",
       terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp doctor
@@ -729,15 +729,15 @@
 ┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Check               ┃ Status   ┃ Details                                     ┃
 ┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ Manifests &amp; Schemas │ <span class="t-emerald">PASS</span>     │ 10 YAML manifests + scope.schema.json valid │
+│ Manifests &amp; Schemas │ <span class="t-emerald">PASS</span>     │ 11 YAML manifests + scope.schema.json valid │
 │ Hardware &amp; AI Tier  │ <span class="t-emerald">PASS</span>     │ Pop!_OS 24.04 amd64 • RTX 2070 -&gt; gpu-mid   │
 │ Toolchain Binaries  │ <span class="t-emerald">PASS</span>     │ python3, git, cargo, podman, ollama         │
 │ Active Engagement   │ <span class="t-cyan">READY</span>    │ acme-lab (mode=lab, sha256 chain intact)    │
 └─────────────────────┴──────────┴─────────────────────────────────────────────┘
 
 <span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp --help
-Commands: ai, audit, blue, chain, doctor, eng, iot, kb, lab, mcp, report,
-          setup, toolbox, version`,
+Commands: ai, audit, blue, chain, doctor, eng, iot, kb, lab, mcp, pqc,
+          report, setup, toolbox, version`,
     },
     "htp-setup": {
       title: "htp-setup — Pop!_OS 24.04 Transformer & Validator",
@@ -772,7 +772,34 @@ Commands: ai, audit, blue, chain, doctor, eng, iot, kb, lab, mcp, report,
   - 5. AI Red-Team Suite (uv): garak, pyrit, promptfoo, deepteam, inspect_ai
   - 6. COSMIC Cyber UX &amp; OpSec: cosmic/theme/htp-dark.ron, 7 workspaces
        (incl. Blue/DFIR), 2 Rust applets, cosmic/opsec/htp-anon.sh
-  - 7. System76 Hardware Tuning: 10 DKMS/power/scheduler pkgs + 5 /etc configs`,
+  - 7. Mandatory Quantum-First PQC Encryption (No Downgrade): LUKS2 XTS-512 +
+       Argon2id + ML-KEM-1024 | TLSv1.3 + PQC SSH + wireguard+rosenpass`,
+    },
+    "htp-pqc": {
+      title: "htp-pqc — Mandatory Quantum-First PQC Engine (Zero Downgrade)",
+      summary: "Enforces mandatory Quantum-First post-quantum encryption at rest and in transit with zero downgrade (`allow_downgrade: false`): LUKS2 AES-256-XTS-512 + Argon2id + ML-KEM-1024 key wrapping, PQC-only SSH KEX, TLS 1.3 ML-KEM groups, and Rosenpass WireGuard PSKs.",
+      commands: [
+        { cmd: "./bin/htp-pqc policy", desc: "Display immutable Quantum-First PQC policy (allow_downgrade=false)" },
+        { cmd: "./bin/htp-pqc validate-config --format luks2 --cipher aes-xts-plain64 --key-size 512 --kdf argon2id --hash sha512", desc: "Enforce zero-downgrade check (exits code 2 DOWNGRADE_BLOCKED on weak params)" },
+        { cmd: "./bin/htp-pqc luks-plan --device /dev/nvme0n1p3 --dry-run", desc: "Render read-only LUKS2 AES-256-XTS-512 + Argon2id + ML-KEM-1024 plan" },
+        { cmd: "./bin/htp-pqc audit --root / --json", desc: "Audit /etc/htp-os, /etc/ssh, /etc/ssl, and /etc/crypttab for PQC compliance" },
+      ],
+      terminalTitle: "operator@htp-os: ./bin/htp-pqc",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-pqc policy
+         <span class="t-cyan">Hack the Planet OS Quantum-First PQC Policy (v0.0.1-alpha)</span>
+┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Domain             ┃ Mandatory Quantum-First Requirement (Zero Downgrade)   ┃
+┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ Allow Downgrade    │ <span class="t-magenta">false (IMMUTABLE — exits 2 DOWNGRADE_BLOCKED)</span>          │
+│ Disk Encryption    │ LUKS2 aes-xts-plain64 512-bit + Argon2id + SHA-512     │
+│ PQC Key Wrapping   │ <span class="t-emerald">ML-KEM-1024</span> + mandatory encrypted swap                 │
+│ SSH KEX &amp; Ciphers  │ mlkem768x25519-sha256, sntrup761x25519 + 256-bit AEAD  │
+│ TLS &amp; VPN / Sign   │ TLSv1.3 (X25519MLKEM768) | wireguard+rosenpass         │
+└────────────────────┴────────────────────────────────────────────────────────┘
+
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-pqc validate-config --format luks1 \\
+  --cipher aes-128-xts --key-size 256 --kdf pbkdf2 --hash sha1
+<span class="t-magenta">[DOWNGRADE_BLOCKED]</span> Exit 2: luks1, aes-128-xts, 256-bit, pbkdf2, sha1 rejected`,
     },
     "htp-eng": {
       title: "htp-eng — Scoped Engagement & Audit Manager",
@@ -803,9 +830,10 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
       title: "htp-mcp — Scope-Guarded JSON-RPC 2.0 MCP Hub",
       summary: "Stdio MCP server connecting local AI agents safely to security telemetry: read-only Nmap XML / Nuclei JSONL parsers, KB FTS5 search, model supply-chain auditing, Blue/IoT/Chain DFIR tools, report generation, and Dual-Mode HITL/lab-guarded scan execution.",
       commands: [
-        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05, 16 tools)" },
+        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05, 17 tools)" },
         { cmd: "htp_plan_scan(tool='nmap_tcp_fast', target='10.10.10.42')", desc: "Validate scope, build safe argv, and issue HITL approval_token" },
         { cmd: "htp_run_scoped_probe(tool='garak_probe', dry_run=True)", desc: "Execute whitelisted probe profile with dry-run safety default" },
+        { cmd: "htp_pqc_audit(root='/')", desc: "Read-only audit of /etc PQC configs and zero-downgrade compliance" },
       ],
       terminalTitle: "htp-mcp (JSON-RPC 2.0 stdio)",
       terminalHtml: `<span class="t-muted">// 1. Agent calls htp_plan_scan for client-mode active probe</span>
@@ -830,7 +858,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
   }
 }
 
-<span class="t-muted">// 3. Exposed Tools (16)</span>
+<span class="t-muted">// 3. Exposed Tools (17)</span>
 <span class="t-emerald">✓</span> htp_engagement_status     <span class="t-emerald">✓</span> htp_scope_check
 <span class="t-emerald">✓</span> htp_parse_nmap_xml        <span class="t-emerald">✓</span> htp_parse_nuclei_jsonl
 <span class="t-emerald">✓</span> htp_list_loot             <span class="t-emerald">✓</span> htp_audit_verify
@@ -838,7 +866,8 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
 <span class="t-emerald">✓</span> htp_plan_scan             <span class="t-emerald">✓</span> htp_run_scoped_probe
 <span class="t-emerald">✓</span> htp_generate_report       <span class="t-emerald">✓</span> htp_blue_hunt_logs
 <span class="t-emerald">✓</span> htp_blue_ai_guard         <span class="t-emerald">✓</span> htp_iot_firmware_triage
-<span class="t-emerald">✓</span> htp_chain_trace           <span class="t-emerald">✓</span> htp_chain_decode_calldata`,
+<span class="t-emerald">✓</span> htp_chain_trace           <span class="t-emerald">✓</span> htp_chain_decode_calldata
+<span class="t-emerald">✓</span> htp_pqc_audit`,
     },
     "htp-blue": {
       title: "htp-blue — Blue Team, DFIR & Runtime AI Defense CLI",
@@ -919,9 +948,9 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
     },
     "htp-kb": {
       title: "htp-kb — Offline SQLite FTS5 Security Knowledge Base",
-      summary: "Zero-network full-text search knowledge base seeded with 32 curated playbooks across 11 categories (ai-defense, blockchain-forensics, blue-detection, blue-dfir, blue-hardening, iot-hardware, linux-privesc, mitre-attack, owasp-llm-agentic, owasp-top10, and web-api).",
+      summary: "Zero-network full-text search knowledge base seeded with 34 curated playbooks across 12 categories (ai-defense, blockchain-forensics, blue-detection, blue-dfir, blue-hardening, iot-hardware, linux-privesc, mitre-attack, owasp-llm-agentic, owasp-top10, pqc-crypto, and web-api).",
       commands: [
-        { cmd: "./bin/htp-kb categories", desc: "List all 11 seeded playbook domains and 32 entry counts" },
+        { cmd: "./bin/htp-kb categories", desc: "List all 12 seeded playbook domains and 34 entry counts" },
         { cmd: "./bin/htp-kb search \"prompt injection\"", desc: "Query curated playbooks offline using SQLite FTS5" },
         { cmd: "./bin/htp-kb show llm01-prompt-injection", desc: "Display full playbook steps and mitigations by slug" },
       ],
@@ -941,6 +970,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
 │ <span class="t-emerald">mitre-attack</span>         │       4 │ MITRE ATT&amp;CK Techniques &amp; Detections       │
 │ <span class="t-magenta">owasp-llm-agentic</span>    │       5 │ OWASP LLM &amp; Agentic AI Security            │
 │ <span class="t-emerald">owasp-top10</span>          │       4 │ OWASP Top 10 Application Security          │
+│ <span class="t-magenta">pqc-crypto</span>           │       2 │ LUKS2 ML-KEM-1024 &amp; PQC SSH/TLS/Rosenpass  │
 │ <span class="t-emerald">web-api</span>              │       4 │ Web &amp; API Security Assessment              │
 └──────────────────────┴─────────┴────────────────────────────────────────────┘
 

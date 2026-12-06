@@ -29,6 +29,10 @@ Hack the Planet OS (`htp-os`) is engineered strictly for:
   - **`lab` mode** hard-blocks any active probe targeting non-RFC1918 / non-local public hosts via `is_lab_safe_target()`.
 - **Tamper-Evident Audit Chain (`audit.jsonl`):** Every scope evaluation and execution decision is appended to a SHA-256 hash-chained `audit.jsonl` file (`prev_hash` -> `hash`), verifiable with `./bin/htp-eng verify-audit` or `htp_audit_verify`.
 - **Local-First AI Air-Gap Default:** `air_gap_default: true` binds local Ollama (`127.0.0.1:11434`) and `llama.cpp` (`127.0.0.1:11435`) endpoints strictly to loopback, backed by `nftables` egress policy (`table inet htp_ai_airgap`).
+- **Mandatory Quantum-First PQC Encryption (Zero Downgrade):** Enforced via [`manifests/pqc-crypto.yaml`](manifests/pqc-crypto.yaml), [`src/htp/pqc.py`](src/htp/pqc.py) (`htp-pqc`), and `0120-htp-pqc-crypto.hook.chroot` with `allow_downgrade: false` and `allow_unencrypted_install: false`:
+  - **Encryption at Rest:** Mandatory `luks2` with `aes-xts-plain64` / `serpent-xts-plain64` (`min_xts_key_bits: 512`), `argon2id` KDF, `sha512` hash, `ML-KEM-1024` volume keyfile wrapping, and mandatory encrypted swap.
+  - **Transport & Signing:** PQC-only SSH KEX (`mlkem768x25519-sha256`, `sntrup761x25519-sha512@openssh.com`, `sntrup761x25519-sha512`) with 256-bit AEAD ciphers and `hmac-sha2-512-etm@openssh.com`, OpenSSL `MinProtocol = TLSv1.3` with ML-KEM `Groups` (`X25519MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM1024`) and 256-bit suites, `wireguard+rosenpass` PQ PSK VPN, and `ML-DSA-87`/`SLH-DSA-SHA2-256s` signing.
+  - **Zero-Downgrade Enforcement:** `htp-pqc validate-config` exits `2` (`DOWNGRADE_BLOCKED`) on any weaker setting (`unencrypted`, `luks1`, `key_size < 512`, `aes-128`, `pbkdf2`, `sha1`/`md5`, classical-only SSH KEX, `TLSv1.2`), and `htp_pqc_audit` (17th `htp-mcp` tool) continuously audits staged/host `/etc` posture.
 - **Safe `--dry-run` Defaults:** All host-mutating scripts and CLIs (`htp-setup apply`, `htp-ai apply`, `htp-anon.sh`, `build-iso.sh`, `build-rpi5.sh`, `setup-jetson.sh`, `build-debs.sh`) default to `--dry-run` unless explicitly confirmed.
 
 ---

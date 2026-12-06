@@ -109,9 +109,10 @@ prepare_live_build_tree() {
     local theme_src="${REPO_ROOT}/cosmic/theme"
     local plymouth_src="${REPO_ROOT}/cosmic/plymouth"
     local greeter_src="${REPO_ROOT}/cosmic/greeter"
+    local pqc_src="${REPO_ROOT}/cosmic/pqc"
     local system76_src="${REPO_ROOT}/cosmic/system76"
 
-    for req_dir in "${lb_src}" "${manifests_src}" "${schemas_src}" "${theme_src}" "${plymouth_src}" "${greeter_src}"; do
+    for req_dir in "${lb_src}" "${manifests_src}" "${schemas_src}" "${theme_src}" "${plymouth_src}" "${greeter_src}" "${pqc_src}"; do
         if [[ ! -d "${req_dir}" ]]; then
             echo "Missing required staging source directory: ${req_dir}" >&2
             exit 1
@@ -124,12 +125,14 @@ prepare_live_build_tree() {
         "${target_dir}/config/includes.chroot/usr/share/htp-os/schemas" \
         "${target_dir}/config/includes.chroot/usr/share/htp-os/theme" \
         "${target_dir}/config/includes.chroot/usr/share/htp-os/greeter" \
+        "${target_dir}/config/includes.chroot/usr/share/htp-os/pqc" \
         "${target_dir}/config/includes.chroot/usr/share/plymouth/themes" \
         "${target_dir}/manifests" \
         "${target_dir}/schemas" \
         "${target_dir}/cosmic/theme" \
         "${target_dir}/cosmic/plymouth" \
-        "${target_dir}/cosmic/greeter"
+        "${target_dir}/cosmic/greeter" \
+        "${target_dir}/cosmic/pqc"
 
     cp -a "${lb_src}/." "${target_dir}/config/"
     chmod +x "${target_dir}/config/hooks/normal/"*.hook.chroot
@@ -148,6 +151,9 @@ prepare_live_build_tree() {
 
     cp -a "${greeter_src}/." "${target_dir}/cosmic/greeter/"
     cp -a "${greeter_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/greeter/"
+
+    cp -a "${pqc_src}/." "${target_dir}/cosmic/pqc/"
+    cp -a "${pqc_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/pqc/"
 
     if [[ -d "${system76_src}" ]]; then
         mkdir -p \
@@ -187,6 +193,8 @@ lines = [
     f"HTP_SIZE_BUDGET_GB={cfg['size_budget_gb']}",
     f"HTP_NVIDIA_DRIVER={nvidia}",
     f"HTP_SYSTEM76_DRIVERS={s76_drivers}",
+    "HTP_PQC_MANDATORY=true",
+    "HTP_ALLOW_DOWNGRADE=false",
     f'HTP_PREBAKED_TOOLBOXES="{boxes}"',
     f'HTP_PREBAKED_AI_TIER="{ai_tier}"',
     f'HTP_ISO_NAME="{iso_name}"',
@@ -201,7 +209,8 @@ PY
     echo "Staged Pop!_OS 24.04 live-build workspace: ${target_dir}"
     echo "  - config/ (bootloaders, hooks, package-lists, includes.chroot)"
     echo "  - manifests/ & schemas/"
-    echo "  - cosmic/{theme,plymouth,greeter}"
+    echo "  - cosmic/{theme,plymouth,greeter,pqc}"
+    echo "  - Mandatory Quantum-First PQC (LUKS2 XTS-512 + Argon2id + ML-KEM-1024, zero downgrade)"
     if [[ -d "${system76_src}" ]]; then
         echo "  - cosmic/system76 (System76 DKMS, modprobe, udev & scheduler configs)"
     fi

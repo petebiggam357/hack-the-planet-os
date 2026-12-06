@@ -395,6 +395,31 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
                         properties=props,
                     )
 
+        elif stem == "pqc-crypto":
+            ear = data.get("encryption_at_rest") or {}
+            ts = data.get("transport_and_signing") or {}
+            for grp_name, pkgs in sorted((data.get("groups") or {}).items()):
+                for pkg in pkgs or []:
+                    pkg_name = str(pkg)
+                    _add_component(
+                        registry,
+                        bom_ref=f"pqc-crypto:{pkg_name}",
+                        comp_type="application",
+                        name=pkg_name,
+                        version="noble",
+                        group=f"pqc-crypto:{grp_name}",
+                        purl=f"pkg:deb/ubuntu/{pkg_name}?distro=noble",
+                        description="Mandatory Quantum-First PQC cryptography stack component",
+                        properties=[
+                            {"name": "htp:source", "value": rel_path},
+                            {"name": "htp:ecosystem", "value": "apt"},
+                            {"name": "htp:pqc_mandatory", "value": "true"},
+                            {"name": "htp:allow_downgrade", "value": str(data.get("allow_downgrade", False)).lower()},
+                            {"name": "htp:pqc_kem", "value": str(ear.get("kem_wrapping", "ML-KEM-1024"))},
+                            {"name": "htp:tls_min_protocol", "value": str(ts.get("tls_min_protocol", "TLSv1.3"))},
+                        ],
+                    )
+
         elif stem == "ai-native":
             for rt_key, rt in sorted((data.get("runtimes") or {}).items()):
                 _add_component(
@@ -517,10 +542,12 @@ def generate_sbom(repo_root: Path) -> dict[str, Any]:
     ]
 
     meta_props = [
+        {"name": "htp:allow_downgrade", "value": "false"},
         {"name": "htp:base_os", "value": "pop-os-24.04-noble"},
         {"name": "htp:bootloader_uefi", "value": "systemd-boot+kernelstub"},
         {"name": "htp:cargo_crates", "value": ",".join(sorted(cargo_crates))},
         {"name": "htp:flavors", "value": ",".join(manifest_info["flavor_ids"])},
+        {"name": "htp:pqc_mandatory", "value": "true"},
         {"name": "htp:pyproject_sha256", "value": project_info["sha256"]},
     ]
     for rel_path, digest in sorted(manifest_info["manifest_hashes"].items()):

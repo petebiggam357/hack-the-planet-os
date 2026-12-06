@@ -27,6 +27,16 @@ EXPECTED_MANIFESTS: dict[str, list[str]] = {
     "toolboxes.yaml": ["version", "registry_prefix", "runtime", "toolboxes"],
     "cosmic-ux.yaml": ["version", "desktop_environment", "config_dir", "theme_file", "workspaces", "applets", "opsec"],
     "system76.yaml": ["version", "vendor", "arches", "groups", "etc_configs", "device_profiles"],
+    "pqc-crypto.yaml": [
+        "version",
+        "allow_downgrade",
+        "arches",
+        "encryption_at_rest",
+        "transport_and_signing",
+        "forbidden_legacy_algorithms",
+        "groups",
+        "etc_configs",
+    ],
     "flavors.yaml": ["version", "flavors"],
 }
 
@@ -261,6 +271,35 @@ def validate_all_manifests(repo_root: Path | None = None) -> list[str]:
         profiles = s76_doc.get("device_profiles", {})
         if not isinstance(profiles, dict) or not profiles:
             errors.append("system76.yaml: device_profiles must be a non-empty mapping")
+
+    # Cross-check Mandatory Quantum-First PQC manifest & /etc templates
+    pqc_doc = loaded.get("pqc-crypto.yaml")
+    if pqc_doc:
+        if pqc_doc.get("allow_downgrade") is not False:
+            errors.append("pqc-crypto.yaml: allow_downgrade must be false")
+        pqc_arches = set(pqc_doc.get("arches", []))
+        if not {"amd64", "arm64"}.issubset(pqc_arches):
+            errors.append("pqc-crypto.yaml: arches must include both amd64 and arm64")
+        ear = pqc_doc.get("encryption_at_rest")
+        if not isinstance(ear, dict):
+            errors.append("pqc-crypto.yaml: encryption_at_rest must be a mapping")
+        else:
+            if ear.get("required") is not True:
+                errors.append("pqc-crypto.yaml: encryption_at_rest.required must be true")
+            if ear.get("allow_unencrypted_install") is not False:
+                errors.append("pqc-crypto.yaml: encryption_at_rest.allow_unencrypted_install must be false")
+            min_bits = ear.get("min_xts_key_bits")
+            if isinstance(min_bits, bool) or not isinstance(min_bits, int) or min_bits < 512:
+                errors.append("pqc-crypto.yaml: encryption_at_rest.min_xts_key_bits must be >= 512")
+        pqc_etc = pqc_doc.get("etc_configs", {})
+        if not isinstance(pqc_etc, dict) or not pqc_etc:
+            errors.append("pqc-crypto.yaml: etc_configs must be a non-empty mapping")
+        else:
+            for src_rel, target_path in pqc_etc.items():
+                if not src_rel or not (root / src_rel).is_file():
+                    errors.append(f"pqc-crypto.yaml: missing etc_configs template '{src_rel}'")
+                if not str(target_path).startswith("/etc/"):
+                    errors.append(f"pqc-crypto.yaml: etc_configs target '{target_path}' must start with '/etc/'")
 
     return errors
 

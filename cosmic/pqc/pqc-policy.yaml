@@ -1,0 +1,43 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Immutable Mandatory Quantum-First Post-Quantum Cryptography (PQC) Policy
+version: "0.0.1-alpha"
+policy_name: "htp-os-quantum-first-pqc"
+allow_downgrade: false
+immutable: true
+bootloader_uefi: "systemd-boot+kernelstub"
+
+encryption_at_rest:
+  required: true
+  allow_unencrypted_install: false
+  luks_format: "luks2"
+  allowed_ciphers:
+    - "aes-xts-plain64"
+    - "serpent-xts-plain64"
+  min_xts_key_bits: 512
+  hash: "sha512"
+  kdf: "argon2id"
+  kem_wrapping: "ML-KEM-1024"
+  encrypted_swap_required: true
+
+transport_and_signing:
+  ssh_kex:
+    - "mlkem768x25519-sha256"
+    - "sntrup761x25519-sha512@openssh.com"
+    - "sntrup761x25519-sha512"
+  ssh_ciphers:
+    - "aes256-gcm@openssh.com"
+    - "chacha20-poly1305@openssh.com"
+  ssh_macs:
+    - "hmac-sha2-512-etm@openssh.com"
+  tls_min_protocol: "TLSv1.3"
+  tls_groups:
+    - "X25519MLKEM768"
+    - "SecP384r1MLKEM1024"
+    - "MLKEM1024"
+  tls_ciphersuites:
+    - "TLS_AES_256_GCM_SHA384"
+    - "TLS_CHACHA20_POLY1305_SHA256"
+  vpn_pq_psk: "wireguard+rosenpass"
+  signing:
+    - "ML-DSA-87"
+    - "SLH-DSA-SHA2-256s"

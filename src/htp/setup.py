@@ -60,6 +60,11 @@ def build_provisioning_plan(
     toolboxes_doc = load_manifest("toolboxes.yaml", root)
     cosmic_ux = load_manifest("cosmic-ux.yaml", root)
     flavors_doc = load_manifest("flavors.yaml", root)
+    pqc_doc = load_manifest("pqc-crypto.yaml", root)
+
+    pqc_ear = pqc_doc.get("encryption_at_rest") or {}
+    if pqc_doc.get("allow_downgrade") is not False or pqc_ear.get("required") is not True or pqc_ear.get("allow_unencrypted_install") is not False:
+        raise click.ClickException("pqc-crypto.yaml must enforce mandatory PQC encryption with allow_downgrade: false")
 
     base_arch = "arm64" if arch == "arm64" else "amd64"
     flavor_key = f"{flavor}-{arch}"
@@ -191,9 +196,31 @@ def build_provisioning_plan(
             if pkg not in apt_packages:
                 apt_packages.append(pkg)
         system76_etc_configs = dict(system76_doc.get("etc_configs", {}))
+
+    pqc_packages = [
+        str(pkg) for pkg in (pqc_doc.get("groups") or {}).get("pqc_core", [])
+    ]
+    for pkg in pqc_packages:
+        if pkg not in apt_packages:
+            apt_packages.append(pkg)
+    pqc_etc_configs = dict(pqc_doc.get("etc_configs", {}))
+    pqc_ts = pqc_doc.get("transport_and_signing") or {}
+    steps.append(
+        {
+            "phase": "7. Mandatory Quantum-First PQC Encryption (No Downgrade)",
+            "detail": (
+                f"LUKS2 {pqc_ear['allowed_ciphers'][0]} {pqc_ear['min_xts_key_bits']}-bit + "
+                f"{pqc_ear['kdf']} + {pqc_ear['kem_wrapping']} | "
+                f"TLS>={pqc_ts.get('tls_min_protocol', 'TLSv1.3')} + PQC SSH + "
+                f"{pqc_ts.get('vpn_pq_psk', 'wireguard+rosenpass')} ({len(pqc_etc_configs)} /etc configs, allow_downgrade=false)"
+            ),
+        }
+    )
+
+    if include_system76:
         steps.append(
             {
-                "phase": "7. System76 Hardware & COSMIC Tuning",
+                "phase": "8. System76 Hardware & COSMIC Tuning",
                 "detail": (
                     f"{len(system76_packages)} System76 DKMS/power/scheduler packages + "
                     f"{len(system76_etc_configs)} /etc configs (modules-load, modprobe, udev, scheduler, profiles)"
@@ -209,6 +236,10 @@ def build_provisioning_plan(
         "desktop_environment": desktop_env,
         "size_budget_gb": flavor_cfg.get("size_budget_gb"),
         "default_model": tier_cfg["default_model"],
+        "pqc_mandatory": True,
+        "allow_downgrade": False,
+        "pqc_packages": pqc_packages,
+        "pqc_etc_configs": pqc_etc_configs,
         "system76_drivers": include_system76,
         "system76_packages": system76_packages,
         "system76_etc_configs": system76_etc_configs,
@@ -414,6 +445,14 @@ def stage_target_root(
             "etc/skel/.config/htp/htp.zsh": root / "cosmic" / "shell" / "htp.zsh",
             "schemas/scope.schema.json": root / "schemas" / "scope.schema.json",
         }
+    pqc_doc = load_manifest("pqc-crypto.yaml", root)
+    pqc_ear = pqc_doc.get("encryption_at_rest") or {}
+    if pqc_doc.get("allow_downgrade") is not False or pqc_ear.get("required") is not True or pqc_ear.get("allow_unencrypted_install") is not False:
+        raise click.ClickException("pqc-crypto.yaml must enforce mandatory PQC encryption with allow_downgrade: false")
+    for src_rel, target_path in (pqc_doc.get("etc_configs") or {}).items():
+        dest_rel = str(target_path).lstrip("/")
+        asset_sources[dest_rel] = root / src_rel
+
     if include_system76:
         system76_doc = load_manifest("system76.yaml", root)
         for src_rel, target_path in system76_doc.get("etc_configs", {}).items():
@@ -434,6 +473,10 @@ def stage_target_root(
         "desktop_environment": plan["desktop_environment"],
         "size_budget_gb": plan["size_budget_gb"],
         "default_model": plan["default_model"],
+        "pqc_mandatory": True,
+        "allow_downgrade": False,
+        "encryption_at_rest": dict(pqc_ear),
+        "pqc_packages": plan["pqc_packages"],
         "system76_drivers": include_system76,
         "system76_packages": plan["system76_packages"],
         "air_gap_default": True,
@@ -480,6 +523,8 @@ def stage_target_root(
         "flavor_id": plan["flavor_id"],
         "arch": plan["arch"],
         "ai_tier": plan["ai_tier"],
+        "pqc_mandatory": True,
+        "allow_downgrade": False,
         "system76_drivers": include_system76,
         "files": sorted(written_paths),
     }

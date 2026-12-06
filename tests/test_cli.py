@@ -64,13 +64,15 @@ def test_htp_subcommand_dispatch(tmp_path: Path) -> None:
     assert runner.invoke(cli, ["iot", "bus-check", "--dev-root", str(tmp_path), "--json"]).exit_code == 0
     assert runner.invoke(cli, ["iot", "sensor-config", "--mode", "purple-edge", "--json"]).exit_code == 0
     assert runner.invoke(cli, ["report", "--root", str(tmp_path), "--help"]).exit_code == 0
+    assert runner.invoke(cli, ["pqc", "--help"]).exit_code == 0
+    assert runner.invoke(cli, ["pqc", "policy", "--json"]).exit_code == 0
     assert runner.invoke(cli, ["toolbox", "list"]).exit_code == 0
     assert runner.invoke(cli, ["mcp", "--help"]).exit_code == 0
 
 
 def test_bin_htp_wrappers_executable() -> None:
     repo_root = find_repo_root()
-    for binary in ("htp", "htp-blue", "htp-chain", "htp-iot", "htp-report", "htp-toolbox"):
+    for binary in ("htp", "htp-blue", "htp-chain", "htp-iot", "htp-pqc", "htp-report", "htp-toolbox"):
         res = subprocess.run([str(repo_root / "bin" / binary), "--version"], capture_output=True, text=True, check=False)
         assert res.returncode == 0, res.stderr
         assert __version__ in res.stdout

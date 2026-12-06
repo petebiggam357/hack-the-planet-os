@@ -82,8 +82,9 @@ def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
         "htp_iot_firmware_triage",
         "htp_chain_trace",
         "htp_chain_decode_calldata",
+        "htp_pqc_audit",
     }.issubset(names)
-    assert len(names) == 16
+    assert len(names) == 17
 
 
 def test_mcp_parsers_and_path_traversal_block(tmp_path: Path) -> None:
@@ -411,3 +412,25 @@ def test_mcp_chain_trace_and_decode_calldata(tmp_path: Path) -> None:
 
     bad_cd = _call_tool(server, 64, "htp_chain_decode_calldata", {"hex_data": "0x1234"})
     assert bad_cd["isError"] is True
+
+
+def test_mcp_pqc_audit_tool(tmp_path: Path) -> None:
+    from htp.setup import stage_target_root
+
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    # Empty root fails closed with missing mandatory PQC configs
+    empty_root = tmp_path / "empty-root"
+    empty_root.mkdir()
+    bad_res = _call_tool(server, 70, "htp_pqc_audit", {"root": str(empty_root)})
+    assert bad_res["isError"] is False
+    assert bad_res["structuredContent"]["compliant"] is False
+    assert bad_res["structuredContent"]["finding_count"] > 0
+
+    # Staged target-root passes 100%
+    staged_root = tmp_path / "staged-pqc-root"
+    stage_target_root(staged_root, flavor="core", arch="amd64", ai_tier="cpu-lite")
+    ok_res = _call_tool(server, 71, "htp_pqc_audit", {"root": str(staged_root)})
+    assert ok_res["isError"] is False
+    assert ok_res["structuredContent"]["compliant"] is True
+    assert ok_res["structuredContent"]["finding_count"] == 0

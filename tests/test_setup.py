@@ -37,7 +37,9 @@ def test_setup_plan_and_dry_run_flavors() -> None:
     ]:
         plan = build_provisioning_plan(flavor=flavor, arch=arch, ai_tier=tier)
         assert plan["flavor_id"] == f"{flavor}-{arch}"
-        assert len(plan["steps"]) == 6
+        assert len(plan["steps"]) == 7
+        assert plan["pqc_mandatory"] is True
+        assert plan["allow_downgrade"] is False
         assert "garak (garak)" in plan["redteam_tools"]
 
         res = runner.invoke(cli, ["apply", "--flavor", flavor, "--arch", arch, "--ai-tier", tier, "--dry-run"])
@@ -324,3 +326,56 @@ def test_setup_system76_flavor_and_with_system76_flag(tmp_path: Path, monkeypatc
     )
     assert res_opt_out.exit_code == 0, res_opt_out.output
     assert not (opt_out_target / "etc/htp-os/system76-profiles.yaml").exists()
+
+
+def test_setup_mandatory_pqc_staging_and_no_downgrade_flag(tmp_path: Path) -> None:
+    from htp.pqc import audit_pqc_posture
+
+    runner = CliRunner()
+
+    # Verify CLI exposes zero PQC opt-out or downgrade flags
+    for subcmd in ("apply", "plan"):
+        res_help = runner.invoke(cli, [subcmd, "--help"])
+        assert res_help.exit_code == 0
+        help_lower = res_help.output.lower()
+        for forbidden_flag in ("--no-pqc", "--skip-pqc", "--allow-downgrade", "--unencrypted"):
+            assert forbidden_flag not in help_lower
+
+    # Both standard (core/full) and headless IoT flavors MUST stage full PQC /etc posture
+    for flavor, arch, tier in [("core", "amd64", "cpu-lite"), ("iot", "arm64", "edge-nano")]:
+        target = tmp_path / f"pqc-stage-{flavor}"
+        res = runner.invoke(
+            cli,
+            [
+                "apply",
+                "--flavor",
+                flavor,
+                "--arch",
+                arch,
+                "--ai-tier",
+                tier,
+                "--execute",
+                "--target-root",
+                str(target),
+            ],
+        )
+        assert res.exit_code == 0, res.output
+
+        pqc_files = [
+            "etc/htp-os/pqc-policy.yaml",
+            "etc/htp-os/luks-pqc.conf",
+            "etc/htp-os/installer-encryption.env",
+            "etc/ssh/sshd_config.d/00-htp-pqc.conf",
+            "etc/ssh/ssh_config.d/00-htp-pqc.conf",
+            "etc/ssl/htp-pqc-openssl.cnf",
+        ]
+        for rel in pqc_files:
+            assert (target / rel).is_file(), f"Missing mandatory PQC file '{rel}' for flavor={flavor}"
+
+        flavor_data = yaml.safe_load((target / "etc/htp-os/flavor.yaml").read_text(encoding="utf-8"))
+        assert flavor_data["pqc_mandatory"] is True
+        assert flavor_data["allow_downgrade"] is False
+
+        audit_res = audit_pqc_posture(root=target)
+        assert audit_res["compliant"] is True, audit_res["findings"]
+        assert audit_res["finding_count"] == 0

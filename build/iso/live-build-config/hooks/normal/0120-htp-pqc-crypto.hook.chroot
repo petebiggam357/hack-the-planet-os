@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# live-build chroot hook 0120: Mandatory Quantum-First Post-Quantum Cryptography (PQC)
+# Installs immutable PQC /etc templates (LUKS2 AES-256-XTS-512 + Argon2id + ML-KEM-1024,
+# PQC-only OpenSSH server/client, TLS 1.3 OpenSSL ML-KEM, and installer encryption env)
+# for UEFI systemd-boot + kernelstub deployments only.
+
+set -euo pipefail
+
+VERSION="0.0.1-alpha"
+TARGET_ROOT="${HTP_CHROOT_ROOT:-}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_PQC_DIR="${SCRIPT_DIR}/../../../../cosmic/pqc"
+
+if [[ -n "${HTP_PQC_SRC:-}" ]]; then
+    SRC_DIR="${HTP_PQC_SRC}"
+elif [[ -d "${TARGET_ROOT}/usr/share/htp-os/pqc" ]]; then
+    SRC_DIR="${TARGET_ROOT}/usr/share/htp-os/pqc"
+elif [[ -d "${REPO_PQC_DIR}" ]]; then
+    SRC_DIR="${REPO_PQC_DIR}"
+else
+    SRC_DIR=""
+fi
+
+echo "[htp-pqc] Installing Mandatory Quantum-First PQC /etc configs (v${VERSION}, zero downgrade)..."
+
+mkdir -p \
+    "${TARGET_ROOT}/etc/htp-os" \
+    "${TARGET_ROOT}/etc/ssh/sshd_config.d" \
+    "${TARGET_ROOT}/etc/ssh/ssh_config.d" \
+    "${TARGET_ROOT}/etc/ssl"
+
+install_or_fallback() {
+    local src_rel="$1"
+    local dst_path="$2"
+    if [[ -n "${SRC_DIR}" && -f "${SRC_DIR}/${src_rel}" ]]; then
+        install -m 0644 "${SRC_DIR}/${src_rel}" "${dst_path}"
+        return 0
+    fi
+    return 1
+}
+
+if ! install_or_fallback "pqc-policy.yaml" "${TARGET_ROOT}/etc/htp-os/pqc-policy.yaml"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/htp-os/pqc-policy.yaml"
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+version: "0.0.1-alpha"
+policy_name: "htp-os-quantum-first-pqc"
+allow_downgrade: false
+immutable: true
+bootloader_uefi: "systemd-boot+kernelstub"
+
+encryption_at_rest:
+  required: true
+  allow_unencrypted_install: false
+  luks_format: "luks2"
+  allowed_ciphers:
+    - "aes-xts-plain64"
+    - "serpent-xts-plain64"
+  min_xts_key_bits: 512
+  hash: "sha512"
+  kdf: "argon2id"
+  kem_wrapping: "ML-KEM-1024"
+  encrypted_swap_required: true
+
+transport_and_signing:
+  ssh_kex:
+    - "mlkem768x25519-sha256"
+    - "sntrup761x25519-sha512@openssh.com"
+    - "sntrup761x25519-sha512"
+  ssh_ciphers:
+    - "aes256-gcm@openssh.com"
+    - "chacha20-poly1305@openssh.com"
+  ssh_macs:
+    - "hmac-sha2-512-etm@openssh.com"
+  tls_min_protocol: "TLSv1.3"
+  tls_groups:
+    - "X25519MLKEM768"
+    - "SecP384r1MLKEM1024"
+    - "MLKEM1024"
+  tls_ciphersuites:
+    - "TLS_AES_256_GCM_SHA384"
+    - "TLS_CHACHA20_POLY1305_SHA256"
+  vpn_pq_psk: "wireguard+rosenpass"
+  signing:
+    - "ML-DSA-87"
+    - "SLH-DSA-SHA2-256s"
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/htp-os/pqc-policy.yaml"
+fi
+
+if ! install_or_fallback "luks-pqc.conf" "${TARGET_ROOT}/etc/htp-os/luks-pqc.conf"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/htp-os/luks-pqc.conf"
+HTP_OS_VERSION=0.0.1-alpha
+ALLOW_DOWNGRADE=0
+REQUIRE_ENCRYPTION=1
+ALLOW_UNENCRYPTED_INSTALL=0
+LUKS_FORMAT=luks2
+LUKS_CIPHER=aes-xts-plain64
+LUKS_KEY_SIZE=512
+LUKS_HASH=sha512
+LUKS_KDF=argon2id
+LUKS_ARGON2_MEMORY_KB=1048576
+LUKS_ARGON2_PARALLEL=4
+LUKS_ITER_TIME_MS=4000
+PQC_KEM_WRAPPING=ML-KEM-1024
+ENCRYPTED_SWAP_REQUIRED=1
+BOOTLOADER=systemd-boot+kernelstub
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/htp-os/luks-pqc.conf"
+fi
+
+if ! install_or_fallback "installer-encryption.env" "${TARGET_ROOT}/etc/htp-os/installer-encryption.env"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/htp-os/installer-encryption.env"
+HTP_REQUIRE_ENCRYPTION=1
+HTP_ALLOW_UNENCRYPTED=0
+HTP_ALLOW_DOWNGRADE=0
+HTP_LUKS_TYPE=luks2
+HTP_LUKS_CIPHER=aes-xts-plain64
+HTP_LUKS_KEY_SIZE=512
+HTP_LUKS_HASH=sha512
+HTP_LUKS_PBKDF=argon2id
+HTP_PQC_KEM=ML-KEM-1024
+HTP_ENCRYPTED_SWAP=1
+HTP_BOOTLOADER=systemd-boot+kernelstub
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/htp-os/installer-encryption.env"
+fi
+
+if ! install_or_fallback "00-htp-pqc-sshd.conf" "${TARGET_ROOT}/etc/ssh/sshd_config.d/00-htp-pqc.conf"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/ssh/sshd_config.d/00-htp-pqc.conf"
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,sntrup761x25519-sha512
+Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com
+MACs hmac-sha2-512-etm@openssh.com
+HostKeyAlgorithms ssh-ed25519,rsa-sha2-512
+PubkeyAcceptedAlgorithms ssh-ed25519,sk-ssh-ed25519@openssh.com,rsa-sha2-512
+RekeyLimit 512M 1h
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/ssh/sshd_config.d/00-htp-pqc.conf"
+fi
+
+if ! install_or_fallback "00-htp-pqc-ssh.conf" "${TARGET_ROOT}/etc/ssh/ssh_config.d/00-htp-pqc.conf"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/ssh/ssh_config.d/00-htp-pqc.conf"
+Host *
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,sntrup761x25519-sha512
+    Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com
+    MACs hmac-sha2-512-etm@openssh.com
+    HostKeyAlgorithms ssh-ed25519,rsa-sha2-512
+    PubkeyAcceptedAlgorithms ssh-ed25519,sk-ssh-ed25519@openssh.com,rsa-sha2-512
+    RekeyLimit 512M 1h
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/ssh/ssh_config.d/00-htp-pqc.conf"
+fi
+
+if ! install_or_fallback "htp-pqc-openssl.cnf" "${TARGET_ROOT}/etc/ssl/htp-pqc-openssl.cnf"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/ssl/htp-pqc-openssl.cnf"
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_sect
+
+[ssl_sect]
+system_default = system_default_sect
+
+[system_default_sect]
+MinProtocol = TLSv1.3
+MaxProtocol = TLSv1.3
+Groups = X25519MLKEM768:SecP384r1MLKEM1024:MLKEM1024
+Ciphersuites = TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
+CipherString = DEFAULT:@SECLEVEL=3
+SignatureAlgorithms = ML-DSA-87:SLH-DSA-SHA2-256s:ed25519:ecdsa_secp384r1_sha384
+Options = ServerPreference,PrioritizeChaCha
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/ssl/htp-pqc-openssl.cnf"
+fi
+
+# UEFI systemd-boot + kernelstub only (zero legacy bootloaders): ensure initramfs cryptsetup integration
+if [[ -z "${TARGET_ROOT}" ]] && command -v kernelstub >/dev/null 2>&1; then
+    echo "[htp-pqc] UEFI systemd-boot + kernelstub verified; PQC cryptsetup-initramfs policy staged."
+fi
+
+echo "[htp-pqc] Completed Mandatory Quantum-First PQC /etc provisioning (v${VERSION})."

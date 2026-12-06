@@ -24,6 +24,7 @@ from htp.kb import cli as kb_cli
 from htp.lab import cli as lab_cli
 from htp.manifests import detect_hardware, find_repo_root, validate_all_manifests
 from htp.mcp_server import cli as mcp_cli
+from htp.pqc import cli as pqc_cli
 from htp.report import cli as report_cli
 from htp.scope import load_scope, verify_audit_log
 from htp.setup import cli as setup_cli
@@ -221,6 +222,7 @@ cli.add_command(blue_cli, name="blue")
 cli.add_command(chain_cli, name="chain")
 cli.add_command(iot_cli, name="iot")
 cli.add_command(report_cli, name="report")
+cli.add_command(pqc_cli, name="pqc")
 cli.add_command(toolbox_cli, name="toolbox")
 
 

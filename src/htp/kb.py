@@ -32,6 +32,7 @@ CATEGORIES: dict[str, str] = {
     "ai-defense": "AI Guardrails, RAG Defense & MCP Egress Security",
     "iot-hardware": "IoT Firmware Triage, Hardware Buses & Edge Sensor Hardening",
     "blockchain-forensics": "Blockchain Forensics, Smart-Contract Auditing & Wallet DFIR",
+    "pqc-crypto": "Mandatory Quantum-First Post-Quantum Cryptography (PQC)",
 }
 
 
@@ -658,6 +659,50 @@ SEED_PLAYBOOKS: tuple[KBEntry, ...] = (
         mitigations=(
             "Rotate compromised keys immediately by sweeping assets to hardware-backed multi-sig wallets, purge plaintext "
             "`.env`/keystore backups from disk and VCS history, and enforce hardware security modules or KMS signing."
+        ),
+    ),
+    # --- Post-Quantum Cryptography (PQC) ---
+    KBEntry(
+        slug="pqc-luks2-encryption-at-rest",
+        title="Mandatory LUKS2 AES-256-XTS-512 + Argon2id + ML-KEM-1024 Encryption at Rest",
+        category="pqc-crypto",
+        tags="pqc luks2 aes-xts-plain64 argon2id sha512 ml-kem-1024 fde encryption-at-rest",
+        reference="HTP-KB-PQC-001",
+        summary="Enforce zero-downgrade LUKS2 full-disk and swap encryption wrapped with ML-KEM-1024 on Hack the Planet OS.",
+        content=(
+            "1. Inspect the immutable Quantum-First PQC policy and verify zero-downgrade enforcement:\n"
+            "   htp-pqc policy --json\n"
+            "2. Validate candidate disk encryption parameters before provisioning (exits 2 on any downgrade):\n"
+            "   htp-pqc validate-config --format luks2 --cipher aes-xts-plain64 --key-size 512 --kdf argon2id --hash sha512 --json\n"
+            "3. Render a read-only LUKS2 + ML-KEM-1024 keyfile wrapping plan for the target partition:\n"
+            "   htp-pqc luks-plan --device /dev/nvme0n1p3 --profile workstation --dry-run --json\n"
+            "4. Audit `/etc/htp-os/{pqc-policy.yaml,luks-pqc.conf,installer-encryption.env}` and `/etc/crypttab`:\n"
+            "   htp-pqc audit --root / --json"
+        ),
+        mitigations=(
+            "Reject unencrypted installs, LUKS1 headers, <512-bit XTS keys, PBKDF2, SHA-1/MD5, and unencrypted swap; "
+            "enforce `cryptsetup-initramfs` unlock under UEFI `systemd-boot` + `kernelstub`."
+        ),
+    ),
+    KBEntry(
+        slug="pqc-ssh-tls-rosenpass-migration",
+        title="PQC-Only OpenSSH, TLS 1.3 ML-KEM & WireGuard+Rosenpass Transport Hardening",
+        category="pqc-crypto",
+        tags="pqc openssh mlkem768 sntrup761 tls1.3 x25519mlkem768 rosenpass wireguard ml-dsa-87",
+        reference="HTP-KB-PQC-002",
+        summary="Eliminate harvest-now-decrypt-later exposure across SSH, TLS 1.3, VPN tunnels, and artifact signing.",
+        content=(
+            "1. Verify OpenSSH server and client drop-ins restrict KEX to PQC hybrids (`mlkem768x25519-sha256`, "
+            "`sntrup761x25519-sha512@openssh.com`, `sntrup761x25519-sha512`) and 256-bit AEAD ciphers:\n"
+            "   htp-pqc validate-config --format luks2 --cipher aes-xts-plain64 --key-size 512 --kdf argon2id "
+            "--hash sha512 --kex mlkem768x25519-sha256 --tls-min TLSv1.3 --json\n"
+            "2. Confirm `/etc/ssl/htp-pqc-openssl.cnf` enforces `MinProtocol = TLSv1.3`, ML-KEM `Groups`, and 256-bit `Ciphersuites`.\n"
+            "3. Pair WireGuard interfaces with `rosenpass` post-quantum PSK rotation (`wireguard+rosenpass`) and sign "
+            "release/manifest artifacts with `ML-DSA-87` or `SLH-DSA-SHA2-256s`."
+        ),
+        mitigations=(
+            "Block classical-only SSH KEX (`curve25519-sha256`), TLS 1.0/1.1/1.2 downgrades, and legacy RSA-1024/2048 keys; "
+            "continuously verify host `/etc` posture via `htp-pqc audit`."
         ),
     ),
 )

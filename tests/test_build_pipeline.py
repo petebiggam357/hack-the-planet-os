@@ -99,7 +99,15 @@ def test_generate_sbom_cyclonedx_and_determinism(tmp_path: Path) -> None:
         "system76-amd64",
         "system76-amd64-nvidia",
         "system76-arm64",
+        "cryptsetup",
+        "rosenpass",
+        "liboqs-dev",
     }.issubset(names)
+
+    meta_props = {p["name"]: p["value"] for p in sbom["metadata"]["properties"]}
+    assert meta_props["htp:pqc_mandatory"] == "true"
+    assert meta_props["htp:allow_downgrade"] == "false"
+    assert "htp:manifest_sha256:manifests/pqc-crypto.yaml" in meta_props
 
     sums_lines = sums_file.read_text(encoding="utf-8").strip().splitlines()
     sums_map = {line.split("  ", 1)[1]: line.split("  ", 1)[0] for line in sums_lines}
@@ -224,6 +232,8 @@ def test_ci_workflow_yaml_and_commands() -> None:
 def test_live_build_config_policies_and_hooks() -> None:
     hooks = [
         LIVE_BUILD_DIR / "hooks" / "normal" / "0100-htp-policy.hook.chroot",
+        LIVE_BUILD_DIR / "hooks" / "normal" / "0120-htp-pqc-crypto.hook.chroot",
+        LIVE_BUILD_DIR / "hooks" / "normal" / "0150-htp-system76.hook.chroot",
         LIVE_BUILD_DIR / "hooks" / "normal" / "0200-htp-cosmic.hook.chroot",
         LIVE_BUILD_DIR / "hooks" / "normal" / "0300-htp-ai-stack.hook.chroot",
     ]
