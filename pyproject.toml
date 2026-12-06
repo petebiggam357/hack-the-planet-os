@@ -17,13 +17,16 @@ dependencies = [
 ]
 
 [project.scripts]
+htp = "htp.cli:main"
 htp-ai = "htp.ai:main"
 htp-audit = "htp.audit:main"
 htp-eng = "htp.eng:main"
 htp-kb = "htp.kb:main"
 htp-lab = "htp.lab:main"
 htp-mcp = "htp.mcp_server:main"
+htp-report = "htp.report:main"
 htp-setup = "htp.setup:main"
+htp-toolbox = "htp.toolbox:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

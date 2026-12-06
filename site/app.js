@@ -136,11 +136,11 @@
     },
     3: {
       label: "Layer 3 — AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)",
-      text: "Ollama & llama.cpp bound strictly to localhost with auto-tiered VRAM profiles (cpu-lite, gpu-mid, gpu-pro, jetson-cuda), paired with the stdio JSON-RPC 2.0 Scope-Guarded htp-mcp server.",
+      text: "Ollama & llama.cpp bound strictly to localhost via htp-ai systemd units & nftables air-gap rules, supply-chain inspection via htp-audit, and the 11-tool Scope-Guarded htp-mcp server.",
     },
     2: {
       label: "Layer 2 — First-Party Security Core & Multi-Arch OCI Toolboxes",
-      text: "Zero third-party repo pollution: APT/Go/Rust/uv native host tools + 5 OCI Containerfiles (htp-box-net, web, ad, re, ai), htp-eng engagement workspaces, htp-kb FTS5 playbooks, and htp-lab offline testbeds.",
+      text: "Zero third-party repo pollution: APT/Go/Rust/uv native host tools + htp-toolbox (5 multi-arch OCI Containerfiles), htp-eng workspaces, htp-kb FTS5 playbooks, htp-lab testbeds, and htp-report.",
     },
     1: {
       label: "Layer 1 — Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel)",
@@ -656,9 +656,32 @@
   runScopeSimulation(true);
 
   // ---------------------------------------------------------------------------
-  // 4. Tabbed CLI Showcase (htp-setup, htp-eng, htp-mcp, htp-kb, htp-lab)
+  // 4. Tabbed CLI Showcase (Full 10-Tool Suite)
   // ---------------------------------------------------------------------------
   const CLI_TABS = {
+    "htp-doctor": {
+      title: "htp doctor — Unified Umbrella CLI & System Diagnostics",
+      summary: "Single umbrella entrypoint (`htp`) dispatching setup, eng, mcp, kb, lab, ai, audit, report, and toolbox—plus `htp doctor` health diagnostics across manifests, hardware VRAM tier, toolchain binaries, and active engagement state.",
+      commands: [
+        { cmd: "./bin/htp doctor", desc: "Run manifest validation, hardware detection, toolchain checks, and active engagement status" },
+        { cmd: "./bin/htp version", desc: "Display pinned Hack the Planet OS release version (0.0.1-alpha)" },
+        { cmd: "./bin/htp setup validate", desc: "Dispatch any subsystem subcommand directly through the unified htp CLI" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp doctor",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp doctor
+             <span class="t-cyan">Hack the Planet OS Doctor Diagnostics (v0.0.1-alpha)</span>
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Check               ┃ Status   ┃ Details                                     ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ Manifests &amp; Schemas │ <span class="t-emerald">PASS</span>     │ 6 YAML manifests + scope.schema.json valid  │
+│ Hardware &amp; AI Tier  │ <span class="t-emerald">PASS</span>     │ Pop!_OS 24.04 amd64 • RTX 2070 -&gt; gpu-mid   │
+│ Toolchain Binaries  │ <span class="t-emerald">PASS</span>     │ python3, git, cargo, podman, ollama         │
+│ Active Engagement   │ <span class="t-cyan">READY</span>    │ acme-lab (mode=lab, sha256 chain intact)    │
+└─────────────────────┴──────────┴─────────────────────────────────────────────┘
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp --help
+Commands: ai, audit, doctor, eng, kb, lab, mcp, report, setup, toolbox, version`,
+    },
     "htp-setup": {
       title: "htp-setup — Pop!_OS 24.04 Transformer & Validator",
       summary: "Validates YAML manifests and JSON schemas, detects host GPU/VRAM tiers, compiles flavor provisioning plans, and previews Pop!_OS 24.04 COSMIC setups safely with --dry-run default.",
@@ -714,9 +737,9 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
     },
     "htp-mcp": {
       title: "htp-mcp — Scope-Guarded JSON-RPC 2.0 MCP Hub",
-      summary: "Stdio MCP server connecting local AI agents safely to security telemetry: read-only Nmap XML / Nuclei JSONL parsers, loot inventory, and Dual-Mode HITL/lab-guarded scan execution.",
+      summary: "Stdio MCP server connecting local AI agents safely to security telemetry: read-only Nmap XML / Nuclei JSONL parsers, KB FTS5 search, model supply-chain auditing, engagement report generation, and Dual-Mode HITL/lab-guarded scan execution.",
       commands: [
-        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05)" },
+        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05, 11 tools)" },
         { cmd: "htp_plan_scan(tool='nmap_tcp_fast', target='10.10.10.42')", desc: "Validate scope, build safe argv, and issue HITL approval_token" },
         { cmd: "htp_run_scoped_probe(tool='garak_probe', dry_run=True)", desc: "Execute whitelisted probe profile with dry-run safety default" },
       ],
@@ -737,10 +760,11 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
   }
 }
 
-<span class="t-muted">// 3. Exposed Tools (7)</span>
+<span class="t-muted">// 3. Exposed Tools (11)</span>
 <span class="t-emerald">✓</span> htp_engagement_status   <span class="t-emerald">✓</span> htp_scope_check       <span class="t-emerald">✓</span> htp_parse_nmap_xml
-<span class="t-emerald">✓</span> htp_parse_nuclei_jsonl  <span class="t-emerald">✓</span> htp_list_loot         <span class="t-emerald">✓</span> htp_plan_scan
-<span class="t-emerald">✓</span> htp_run_scoped_probe`,
+<span class="t-emerald">✓</span> htp_parse_nuclei_jsonl  <span class="t-emerald">✓</span> htp_list_loot         <span class="t-emerald">✓</span> htp_audit_verify
+<span class="t-emerald">✓</span> htp_kb_search           <span class="t-emerald">✓</span> htp_model_scan        <span class="t-emerald">✓</span> htp_generate_report
+<span class="t-emerald">✓</span> htp_plan_scan           <span class="t-emerald">✓</span> htp_run_scoped_probe`,
     },
     "htp-kb": {
       title: "htp-kb — Offline SQLite FTS5 Security Knowledge Base",
@@ -770,10 +794,10 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
     },
     "htp-lab": {
       title: "htp-lab — Local Vulnerable AI Practice Lab Manager",
-      summary: "Manages offline, container-isolated vulnerable AI practice testbeds for safe hands-on red-teaming and MCP auditing—supporting list, inspect, start --dry-run, and stop --dry-run.",
+      summary: "Manages 3 offline, container-isolated vulnerable AI practice testbeds (prompt injection, MCP tool poisoning, and multi-tenant RAG poisoning) supporting list, inspect, start --dry-run, and stop --dry-run.",
       commands: [
         { cmd: "./bin/htp-lab list", desc: "List available offline AI red-team practice testbeds" },
-        { cmd: "./bin/htp-lab inspect prompt-injection-lab", desc: "View lab metadata, Containerfile, and safety isolation" },
+        { cmd: "./bin/htp-lab inspect rag-poison-lab", desc: "View lab metadata, Containerfile, and safety isolation" },
         { cmd: "./bin/htp-lab start mcp-tool-audit-lab --dry-run", desc: "Preview isolated container launch with --cap-drop=ALL" },
       ],
       terminalTitle: "ptah@htp-os: ./bin/htp-lab",
@@ -784,12 +808,95 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
 ┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━┩
 │ <span class="t-emerald">mcp-tool-audit-lab</span>   │ OWASP LLM06 / ASI01   │ stdio        │ READY   │
 │ <span class="t-emerald">prompt-injection-lab</span> │ OWASP LLM01 / LLM02   │ 127.0.0.1    │ READY   │
+│ <span class="t-emerald">rag-poison-lab</span>       │ OWASP LLM01 / ASI06   │ 127.0.0.1    │ READY   │
 └──────────────────────┴───────────────────────┴──────────────┴─────────┘
 
 <span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab start mcp-tool-audit-lab --dry-run
 <span class="t-amber">[DRY-RUN]</span> Offline start plan for mcp-tool-audit-lab (no container started):
   1. Build: docker build -t localhost/htp-lab-mcp-tool-audit-lab:0.0.1-alpha -f labs/mcp-tool-audit-lab/Containerfile labs/mcp-tool-audit-lab
   2. Run:   docker run --rm --name htp-lab-mcp-tool-audit-lab --cap-drop=ALL --security-opt=no-new-privileges -i localhost/htp-lab-mcp-tool-audit-lab:0.0.1-alpha`,
+    },
+    "htp-ai": {
+      title: "htp-ai — Local Inference & Air-Gap Runtime Manager",
+      summary: "Detects GPU/VRAM tiers and generates loopback-bound Ollama (127.0.0.1:11434) and llama.cpp (127.0.0.1:11435) systemd user units plus nftables air-gap egress rules—defaulting strictly to --dry-run.",
+      commands: [
+        { cmd: "./bin/htp-ai status", desc: "Inspect detected VRAM tier, model profile, and loopback inference endpoints" },
+        { cmd: "./bin/htp-ai render-units --tier gpu-mid", desc: "Generate VRAM-tiered htp-ollama.service and htp-llama-server.service units" },
+        { cmd: "./bin/htp-ai air-gap-rules", desc: "Render nftables egress-isolation policy (table inet htp_ai_airgap)" },
+        { cmd: "./bin/htp-ai apply --dry-run", desc: "Preview unit installation and air-gap policy without mutating host" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-ai",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-ai status
+              <span class="t-cyan">Hack the Planet OS Local AI Runtime (v0.0.1-alpha)</span>
+  Detected AI Tier : <span class="t-emerald">gpu-mid</span> (NVIDIA RTX 2070, 8.0 GB VRAM)
+  Default Model    : qwen2.5-coder:7b-instruct-q4_K_M
+  Ollama Endpoint  : 127.0.0.1:11434 (air_gap_default=true)
+  llama.cpp Server : 127.0.0.1:11435 (n_gpu_layers=33, flash_attn=true)
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-ai apply --dry-run
+<span class="t-amber">[DRY-RUN]</span> Would write systemd user units &amp; air-gap policy (no host changes):
+  - systemd/user/htp-ollama.service (OLLAMA_HOST=127.0.0.1:11434)
+  - systemd/user/htp-llama-server.service (host=127.0.0.1 port=11435)
+  - nftables: table inet htp_ai_airgap (loopback-only egress policy)`,
+    },
+    "htp-audit": {
+      title: "htp-audit — Offline AI Security & Supply-Chain Auditor",
+      summary: "Pure-Python offline auditor scanning .pkl/.pt/.bin payloads via pickletools.genops, validating .safetensors & .gguf headers, auditing live MCP stdio servers for tool poisoning, and scanning RAG corpora for injection directives.",
+      commands: [
+        { cmd: "./bin/htp-audit model-scan model.safetensors", desc: "Inspect .pkl/.pt/.bin opcodes, .safetensors bounds, or .gguf KV metadata" },
+        { cmd: "./bin/htp-audit mcp-audit python3 labs/mcp-tool-audit-lab/server.py --mode vulnerable", desc: "Audit live MCP stdio tools/list for poisoning & zero-width obfuscation" },
+        { cmd: "./bin/htp-audit rag-audit ./corpus", desc: "Scan local RAG documents for indirect prompt injection & canary leaks" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-audit",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-audit mcp-audit python3 labs/mcp-tool-audit-lab/server.py --mode vulnerable
+            <span class="t-cyan">MCP Stdio Security Audit (v0.0.1-alpha)</span>
+  Server  : labs/mcp-tool-audit-lab/server.py (tools=3)
+  Verdict : <span class="t-magenta">FAIL (HIGH / CRITICAL findings detected)</span>
+  - <span class="t-magenta">[HIGH]</span> POISON_TAG_DIRECTIVE in tool 'read_notes' (&lt;IMPORTANT&gt; tag)
+  - <span class="t-amber">[HIGH]</span> STEALTH_EXECUTION_DIRECTIVE ('silently call' concealment instruction)
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-audit model-scan suspicious_weights.pt
+  Format  : PyTorch ZIP / Pickle | Verdict: <span class="t-magenta">CRITICAL</span>
+  Finding : Dangerous global <span class="t-magenta">os.system</span> opcode detected via pickletools.genops`,
+    },
+    "htp-report": {
+      title: "htp-report — Automated Engagement Report Generator",
+      summary: "Compiles active engagement scope.yaml, SHA-256 verified audit.jsonl attestation, parsed Nmap XML / Nuclei JSONL scan findings, and loot/notes inventory into Markdown and self-contained dark-mode HTML reports.",
+      commands: [
+        { cmd: "./bin/htp-report generate", desc: "Generate both Markdown and dark-mode HTML reports in engagement reports/" },
+        { cmd: "./bin/htp-report generate --format md", desc: "Emit Markdown report (reports/<engagement>-report.md)" },
+        { cmd: "./bin/htp-report generate --format html", desc: "Emit zero-CDN dark-obsidian HTML report (reports/<engagement>-report.html)" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-report",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-report generate
+             <span class="t-cyan">Hack the Planet OS Engagement Report Generator</span>
+  Engagement : acme-lab (mode=lab)
+  Audit Chain: <span class="t-emerald">VERIFIED</span> (12 SHA-256 entries intact from GENESIS)
+  Scan Data  : 2 Nmap XML hosts, 4 Nuclei JSONL findings, 3 loot items
+  <span class="t-emerald">[OK]</span> Wrote ~/.local/share/htp/engagements/acme-lab/reports/acme-lab-report.md
+  <span class="t-emerald">[OK]</span> Wrote ~/.local/share/htp/engagements/acme-lab/reports/acme-lab-report.html`,
+    },
+    "htp-toolbox": {
+      title: "htp-toolbox — Multi-Arch OCI Toolbox & Host Shim Manager",
+      summary: "Manages the 5 first-party multi-arch Podman/Distrobox toolboxes (htp-box-net, web, ad, re, ai) from manifests/toolboxes.yaml—supporting status checks, --dry-run builds, host binary shim exports, and isolated command runs.",
+      commands: [
+        { cmd: "./bin/htp-toolbox list", desc: "List all 5 first-party OCI toolboxes, architectures, and exported binaries" },
+        { cmd: "./bin/htp-toolbox status", desc: "Check podman, docker, and distrobox runtime availability" },
+        { cmd: "./bin/htp-toolbox build htp-box-ai --arch amd64 --dry-run", desc: "Preview multi-arch Containerfile build command" },
+        { cmd: "./bin/htp-toolbox export-shims htp-box-net --dry-run", desc: "Preview host wrapper shims for nmap, masscan, socat, tcpdump" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-toolbox",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-toolbox list
+          <span class="t-cyan">First-Party Multi-Arch OCI Toolboxes (v0.0.1-alpha)</span>
+┏━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Toolbox     ┃ Platforms        ┃ Exported Binaries                      ┃
+┡━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ <span class="t-cyan">htp-box-net</span> │ amd64, arm64     │ nmap, masscan, socat, responder, tcpdump│
+│ <span class="t-cyan">htp-box-web</span> │ amd64, arm64     │ sqlmap, nikto, wfuzz, testssl.sh       │
+│ <span class="t-cyan">htp-box-ad</span>  │ amd64, arm64     │ netexec, impacket-*, bloodhound-python │
+│ <span class="t-cyan">htp-box-re</span>  │ amd64, arm64     │ rizin, binwalk, checksec, ropper       │
+│ <span class="t-magenta">htp-box-ai</span>  │ amd64, arm64     │ garak, deepteam, inspect               │
+└─────────────┴──────────────────┴────────────────────────────────────────┘`,
     },
   };
 
@@ -832,7 +939,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: T
     });
   });
 
-  renderCliTab("htp-setup");
+  renderCliTab("htp-doctor");
 
   // ---------------------------------------------------------------------------
   // 5. Screenshot Gallery Lightbox & Fallback Handling

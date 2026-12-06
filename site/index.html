@@ -119,7 +119,7 @@
                 <span class="arch-layer-pill">127.0.0.1 stdio</span>
               </div>
               <div class="arch-layer-name">AI-Native OS Layer &amp; Scope-Guarded MCP Hub</div>
-              <div class="arch-layer-items">Ollama / llama.cpp • Auto-Tiered VRAM Profiles • htp-mcp Enforcer</div>
+              <div class="arch-layer-items">Ollama / llama.cpp • htp-ai Air-Gap • htp-audit • htp-mcp (11 Tools)</div>
             </button>
 
             <button type="button" class="arch-layer" data-layer="2" data-color="emerald">
@@ -128,7 +128,7 @@
                 <span class="arch-layer-pill">podman + distrobox</span>
               </div>
               <div class="arch-layer-name">First-Party Security Core &amp; OCI Toolboxes</div>
-              <div class="arch-layer-items">APT/Go/Rust Core • htp-box-{net,web,ad,re,ai} • htp-eng • htp-kb • htp-lab</div>
+              <div class="arch-layer-items">htp-toolbox (5 OCI Boxes) • htp-eng • htp-kb • htp-lab • htp-report</div>
             </button>
 
             <button type="button" class="arch-layer" data-layer="1" data-color="indigo">
@@ -328,22 +328,27 @@
           <div class="eyebrow">First-Party Tooling</div>
           <h2 class="section-title">Tabbed CLI Showcase</h2>
           <p class="section-desc">
-            Five cohesive Python &amp; Rich CLI entry points unify OS provisioning, engagement isolation, scope-guarded MCP tool calls, offline FTS5 playbooks, and containerized AI practice labs.
+            The unified <code>htp</code> umbrella CLI (<code>htp doctor</code>) and specialized Rich entry points unify OS provisioning, engagement isolation, scope-guarded MCP tool calls, offline FTS5 playbooks, vulnerable AI labs, local inference, supply-chain auditing, reporting, and multi-arch OCI toolboxes.
           </p>
         </div>
 
         <div class="cli-tabs" role="tablist" aria-label="CLI Tools">
-          <button type="button" class="cli-tab is-active" data-cli="htp-setup" role="tab">htp-setup</button>
+          <button type="button" class="cli-tab is-active" data-cli="htp-doctor" role="tab">htp doctor</button>
+          <button type="button" class="cli-tab" data-cli="htp-setup" role="tab">htp-setup</button>
           <button type="button" class="cli-tab" data-cli="htp-eng" role="tab">htp-eng</button>
           <button type="button" class="cli-tab" data-cli="htp-mcp" role="tab">htp-mcp</button>
           <button type="button" class="cli-tab" data-cli="htp-kb" role="tab">htp-kb</button>
           <button type="button" class="cli-tab" data-cli="htp-lab" role="tab">htp-lab</button>
+          <button type="button" class="cli-tab" data-cli="htp-ai" role="tab">htp-ai</button>
+          <button type="button" class="cli-tab" data-cli="htp-audit" role="tab">htp-audit</button>
+          <button type="button" class="cli-tab" data-cli="htp-report" role="tab">htp-report</button>
+          <button type="button" class="cli-tab" data-cli="htp-toolbox" role="tab">htp-toolbox</button>
         </div>
 
         <div class="cli-showcase-grid">
           <div class="card cli-info-card">
             <div>
-              <h3 class="cli-title" id="cli-title">htp-setup</h3>
+              <h3 class="cli-title" id="cli-title">htp doctor</h3>
               <p class="cli-summary" id="cli-summary"></p>
               <ul class="cli-subcommands" id="cli-subcommands"></ul>
             </div>
@@ -529,7 +534,7 @@
               <span class="rt-name">Offline Practice Labs</span>
               <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.68rem;">htp-lab</span>
             </div>
-            <p class="rt-desc">Loopback-only vulnerable testbeds (<code>prompt-injection-lab</code> &amp; <code>mcp-tool-audit-lab</code>) for safe hands-on training.</p>
+            <p class="rt-desc">Loopback-only vulnerable testbeds (<code>prompt-injection-lab</code>, <code>mcp-tool-audit-lab</code>, &amp; <code>rag-poison-lab</code>) for safe hands-on training.</p>
             <div class="rt-target">bind: 127.0.0.1 only • zero external egress</div>
           </article>
         </div>

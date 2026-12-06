@@ -281,6 +281,21 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "htp_generate_report",
+        "description": "Read engagement scope, audit log, scans, loot, and notes to write Markdown and/or dark-mode HTML reports inside the engagement's reports/ directory.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "formats": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": ["md", "html"]},
+                    "default": ["md", "html"],
+                },
+                "engagement": {"type": "string"},
+            },
+        },
+    },
 ]
 
 
@@ -473,6 +488,21 @@ class HtpMcpServer:
                 "stderr": proc.stderr[-2000:],
                 "output_file": str(out_file.relative_to(eng_dir)),
             }
+
+        if name == "htp_generate_report":
+            from htp.report import generate_engagement_report
+
+            eng_dir = self._resolve(engagement)
+            raw_formats = args.get("formats")
+            if raw_formats is None:
+                formats: tuple[str, ...] = ("md", "html")
+            elif isinstance(raw_formats, str):
+                formats = tuple(part.strip() for part in raw_formats.split(",") if part.strip())
+            elif isinstance(raw_formats, (list, tuple)):
+                formats = tuple(str(item) for item in raw_formats)
+            else:
+                raise ValueError("'formats' must be an array of 'md' and/or 'html'.")
+            return generate_engagement_report(eng_dir, formats=formats, repo_root=self.repo_root)
 
         raise ValueError(f"Unknown tool: {name}")
 

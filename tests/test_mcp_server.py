@@ -76,7 +76,9 @@ def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
         "htp_model_scan",
         "htp_plan_scan",
         "htp_run_scoped_probe",
+        "htp_generate_report",
     }.issubset(names)
+    assert len(names) == 11
 
 
 def test_mcp_parsers_and_path_traversal_block(tmp_path: Path) -> None:
@@ -229,3 +231,33 @@ def test_mcp_kb_search_and_model_scan(tmp_path: Path) -> None:
     trav = _call_tool(server, 24, "htp_model_scan", {"relative_path": "../../etc/passwd"})
     assert trav["isError"] is True
     assert "traversal" in trav["content"][0]["text"].lower()
+
+
+def test_mcp_generate_report(tmp_path: Path) -> None:
+    eng_dir = create_engagement(tmp_path, "report-lab", "lab", ["10.10.10.0/24"])
+    (eng_dir / "scans" / "nmap.xml").write_text(SAMPLE_NMAP_XML, encoding="utf-8")
+    (eng_dir / "scans" / "nuclei.jsonl").write_text(SAMPLE_NUCLEI_JSONL, encoding="utf-8")
+    (eng_dir / "notes" / "findings.md").write_text("# Notes\nExposed Ollama API on 11434.\n", encoding="utf-8")
+
+    server = HtpMcpServer(engagements_root=tmp_path)
+    res = _call_tool(server, 30, "htp_generate_report", {"formats": ["md", "html"]})
+    assert res["isError"] is False
+    payload = res["structuredContent"]
+    assert payload["engagement"] == "report-lab"
+    assert payload["audit"]["valid"] is True
+    assert payload["summary"]["hosts_discovered"] == 1
+    assert payload["summary"]["open_ports"] == 2
+    assert payload["summary"]["nuclei_findings"] == 2
+    assert payload["relative_reports"]["md"] == "reports/report-lab-report.md"
+    assert payload["relative_reports"]["html"] == "reports/report-lab-report.html"
+
+    md_file = eng_dir / "reports" / "report-lab-report.md"
+    html_file = eng_dir / "reports" / "report-lab-report.html"
+    assert md_file.is_file()
+    assert html_file.is_file()
+    assert "Exposed Ollama API" in md_file.read_text(encoding="utf-8")
+    assert "Exposed Ollama API" in html_file.read_text(encoding="utf-8")
+
+    bad_fmt = _call_tool(server, 31, "htp_generate_report", {"formats": ["pdf"]})
+    assert bad_fmt["isError"] is True
+    assert "unsupported" in bad_fmt["content"][0]["text"].lower()

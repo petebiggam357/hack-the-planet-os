@@ -45,16 +45,18 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROAD
 
 | Component | Entry Point / Path | Purpose |
 | :--- | :--- | :--- |
+| **Unified Operator CLI** | [`bin/htp`](bin/htp) | Umbrella CLI providing `htp version`, `htp doctor` (manifests, hardware/VRAM tier, 14-binary toolchain, active engagement), and subcommands (`setup`, `eng`, `mcp`, `kb`, `lab`, `ai`, `audit`, `report`, `toolbox`). |
 | **Transformer & Validator** | [`bin/htp-setup`](bin/htp-setup) | Validates all manifests/schemas, detects host OS/GPU/VRAM tier, compiles flavor plans, and previews Pop!_OS 24.04 provisioning (`--dry-run` default). |
 | **Local AI & Air-Gap Manager** | [`bin/htp-ai`](bin/htp-ai) | Renders VRAM-tiered Ollama & llama.cpp `systemd` user units (`systemd/user/`) and `nftables` Air-Gap egress rules (`status`, `render-units`, `air-gap-rules`, `apply --dry-run`). |
 | **Offline AI Security Auditor** | [`bin/htp-audit`](bin/htp-audit) | Static `model-scan` (`.pkl`/`.pt`/`.bin` via `pickletools.genops`, `.safetensors` bounds, `.gguf` metadata/SSTI), live stdio `mcp-audit`, and `rag-audit` corpus scanner. |
 | **Engagement Manager** | [`bin/htp-eng`](bin/htp-eng) | Scaffolds scoped workspaces (`loot/`, `scans/`, `notes/`, `evidence/`, `reports/`), writes schema-validated `scope.yaml`, and manages SHA-256 hash-chained `audit.jsonl`. |
-| **Scope-Guarded MCP Hub** | [`bin/htp-mcp`](bin/htp-mcp) | JSON-RPC 2.0 MCP stdio server exposing 10 tools: Nmap XML / Nuclei JSONL parsers, loot inventory, audit verification, `htp_kb_search`, `htp_model_scan`, and HITL/lab-guarded scan execution. |
+| **Automated Report Generator** | [`bin/htp-report`](bin/htp-report) | Generates Markdown (`<eng>-report.md`) and self-contained dark-mode HTML (`<eng>-report.html`) reports in `reports/` with SHA-256 `audit.jsonl` attestation, Nmap/Nuclei findings, and artifact inventory. |
+| **Scope-Guarded MCP Hub** | [`bin/htp-mcp`](bin/htp-mcp) | JSON-RPC 2.0 MCP stdio server exposing 11 tools: Nmap XML / Nuclei JSONL parsers, loot inventory, audit verification, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`, and HITL/lab-guarded scan execution. |
 | **Offline Knowledge Base** | [`bin/htp-kb`](bin/htp-kb) | Zero-network SQLite FTS5 (`porter unicode61`) security playbook database seeded with 21 curated entries across Linux PrivEsc, Web/API, MITRE ATT&CK, OWASP Top 10, and OWASP LLM & Agentic AI. |
 | **Offline AI Practice Labs** | [`bin/htp-lab`](bin/htp-lab) | Loopback/stdio vulnerable AI lab manager (`list`, `inspect`, `start --dry-run`, `stop --dry-run`) backing [`prompt-injection-lab`](labs/prompt-injection-lab/README.md), [`mcp-tool-audit-lab`](labs/mcp-tool-audit-lab/README.md), and [`rag-poison-lab`](labs/rag-poison-lab/README.md). |
-| **Multi-Arch Toolboxes** | [`containers/`](containers/htp-box-net/Containerfile) | 5 first-party `linux/amd64` + `linux/arm64` OCI `Containerfile`s (`htp-box-net`, `htp-box-web`, `htp-box-ad`, `htp-box-re`, `htp-box-ai`). |
+| **Multi-Arch Toolbox Manager** | [`bin/htp-toolbox`](bin/htp-toolbox) | Manages the 5 first-party `linux/amd64` + `linux/arm64` OCI toolboxes (`htp-box-net`, `htp-box-web`, `htp-box-ad`, `htp-box-re`, `htp-box-ai`) with `list`, `status`, `build`, `export-shims`, and `run` ([`containers/`](containers/htp-box-net/Containerfile)). |
 | **COSMIC Cyber UX & Packaging** | [`cosmic/`](cosmic/theme/htp-dark.ron) | `htp-dark.ron` theme, pure-Rust stdlib `cosmic-applet-htp-net` & `cosmic-applet-htp-status` telemetry applets, `.desktop` entries, `build-debs.sh`, `htp-anon.sh`, Plymouth splash, and COSMIC Greeter config. |
-| **Build, SBOM & CI Pipeline** | [`build/`](build/scripts/generate-sbom.py) | Pop!_OS 24.04 `live-build` hooks (`build/iso/live-build-config/`), deterministic CycloneDX 1.5 SBOM & `SHA256SUMS` generator (`generate-sbom.py`), UEFI `qemu-smoke-test.sh`, and [`.github/workflows/ci.yml`](.github/workflows/ci.yml). |
+| **Build, SBOM & Release Pipeline** | [`build/`](build/scripts/generate-sbom.py) | Pop!_OS 24.04 `live-build` hooks & `--prepare-tree` staging (`build/iso/`), deterministic CycloneDX 1.5 SBOM & `SHA256SUMS` (`generate-sbom.py`), UEFI `qemu-smoke-test.sh`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), and [`.github/workflows/release-artifacts.yml`](.github/workflows/release-artifacts.yml). |
 
 ## Multi-Flavor & Multi-Arch Matrix
 
@@ -83,7 +85,8 @@ All artifacts are generated from [`manifests/flavors.yaml`](manifests/flavors.ya
 ## Quickstart
 
 ```bash
-# 1. Validate all manifests, JSON schemas, and Containerfiles
+# 1. Run the unified doctor check and validate all manifests, schemas, and Containerfiles
+./bin/htp doctor
 ./bin/htp-setup validate
 
 # 2. Detect host Pop!_OS / GPU / VRAM tier
@@ -92,11 +95,13 @@ All artifacts are generated from [`manifests/flavors.yaml`](manifests/flavors.ya
 # 3. Preview full provisioning plan (safe --dry-run default)
 ./bin/htp-setup apply --flavor full --dry-run
 
-# 4. Create a scoped engagement workspace & verify targets
+# 4. Create a scoped engagement workspace, verify targets & generate reports
 ./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1
 ./bin/htp-eng status
 ./bin/htp-eng check-scope 10.10.10.42 --active
 ./bin/htp-eng verify-audit
+./bin/htp-report generate --format all
+./bin/htp-report list
 
 # 5. Query the offline SQLite FTS5 Security Knowledge Base
 ./bin/htp-kb categories
@@ -109,12 +114,17 @@ All artifacts are generated from [`manifests/flavors.yaml`](manifests/flavors.ya
 ./bin/htp-ai air-gap-rules --mode air-gap
 ./bin/htp-audit mcp-audit -- python3 labs/mcp-tool-audit-lab/server.py --mode vulnerable
 
-# 7. Inspect and preview local offline AI practice labs
+# 7. Inspect and preview local offline AI practice labs & multi-arch OCI toolboxes
 ./bin/htp-lab list
 ./bin/htp-lab inspect rag-poison-lab
 ./bin/htp-lab start mcp-tool-audit-lab --dry-run
+./bin/htp-toolbox list
+./bin/htp-toolbox status
+./bin/htp-toolbox build htp-box-net --arch amd64 --dry-run
+./bin/htp-toolbox export-shims htp-box-net --dry-run
 
-# 8. Preview ISO / ARM64 / QEMU builders, .deb packager & CycloneDX SBOM
+# 8. Stage live-build tree, preview ISO / ARM64 / QEMU builders, .deb packager & CycloneDX SBOM
+./build/iso/build-iso.sh --flavor core --arch amd64 --prepare-tree /tmp/htp-lb-preview
 ./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run
 ./build/arm64/build-rpi5.sh --dry-run
 ./build/arm64/setup-jetson.sh --dry-run
@@ -138,17 +148,20 @@ A self-contained, zero-CDN interactive web showcase lives in [`site/`](site/inde
 
 - **Interactive 4-Layer Architecture & Flavor Matrix**: Inspect `core-amd64`, `full-amd64-nvidia`, `core-arm64`, `vbox-ova-amd64`, `rpi5-arm64`, and `jetson-arm64` build profiles.
 - **Dual-Mode Scope Enforcer Simulator**: Test `client` HITL approval tokens vs `lab` RFC1918 containment with an offline pure-JS SHA-256 `audit.jsonl` verifier.
-- **CLI Suite & Gallery**: Interactive tabs for `htp-setup`, `htp-eng`, `htp-mcp`, `htp-kb`, and `htp-lab` alongside local copies of the showcase captures in [`site/assets/screenshots/`](site/assets/screenshots/).
+- **CLI Suite & Gallery**: Interactive tabs for `htp`, `htp-setup`, `htp-eng`, `htp-mcp` (11 tools), `htp-kb`, `htp-lab`, `htp-ai`, `htp-audit`, `htp-report`, and `htp-toolbox` alongside local copies of the showcase captures in [`site/assets/screenshots/`](site/assets/screenshots/).
 
-## Development & Verification
+## Release Staging & Verification
 
-Run the offline test suite (zero external network access required):
+- **Manual Release Staging Workflow ([`.github/workflows/release-artifacts.yml`](.github/workflows/release-artifacts.yml))**: Triggered on demand via `workflow_dispatch` (`flavor`: `core`/`full`, `arch`: `amd64`/`amd64-nvidia`/`arm64`) with `0.0.1-alpha` pinning. Runs full verification, builds `htp-cosmic-applets_0.0.1-alpha_<arch>.deb`, stages and archives the Pop!_OS 24.04 `live-build` preview tree (`build-iso.sh --prepare-tree`), emits CycloneDX 1.5 SBOM + `SHA256SUMS`, and uploads artifacts without altering repository visibility.
+
+Run the offline verification suite locally (zero external network access required):
 
 ```bash
 PYTHONPATH=src pytest -v
 cargo test --manifest-path cosmic/applets/Cargo.toml
+./bin/htp doctor
 ./bin/htp-setup validate
 python3 build/scripts/generate-sbom.py --output /tmp/htp-sbom-check.json
 ```
 
-- Test coverage: **55 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_build_pipeline.py`, `tests/test_eng.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_scope.py`, and `tests/test_setup.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`).
+- Test coverage: **72 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_build_pipeline.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_release_staging.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`).

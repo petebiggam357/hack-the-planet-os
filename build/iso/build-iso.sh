@@ -13,19 +13,21 @@ FLAVORS_FILE="${REPO_ROOT}/manifests/flavors.yaml"
 FLAVOR="core"
 ARCH="amd64"
 DRY_RUN=true
+PREPARE_TREE_DIR=""
 
 usage() {
     cat <<EOF
 Hack the Planet OS ISO Builder v${VERSION}
 
 Usage:
-  build-iso.sh --flavor <core|full> --arch <amd64|amd64-nvidia|arm64> [--dry-run|--execute]
+  build-iso.sh --flavor <core|full> --arch <amd64|amd64-nvidia|arm64> [--dry-run|--execute] [--prepare-tree DIR]
 
 Options:
-  --flavor   ISO flavor tier (core ~4.5 GB, full ~11 GB air-gap ready)
-  --arch     Target architecture profile (amd64, amd64-nvidia, arm64)
-  --dry-run  Print validated build plan without invoking live-build (default)
-  --execute  Run live-build + distinst + systemd-boot ISO assembly (requires root & Pop!_OS build deps)
+  --flavor             ISO flavor tier (core ~4.5 GB, full ~11 GB air-gap ready)
+  --arch               Target architecture profile (amd64, amd64-nvidia, arm64)
+  --dry-run            Print validated build plan without invoking live-build (default)
+  --execute            Run live-build + distinst + systemd-boot ISO assembly (requires root & Pop!_OS build deps)
+  --prepare-tree DIR   Stage a complete Pop!_OS 24.04 live-build workspace into DIR (non-root, offline-safe)
 EOF
 }
 
@@ -46,6 +48,10 @@ while [[ $# -gt 0 ]]; do
         --execute)
             DRY_RUN=false
             shift
+            ;;
+        --prepare-tree)
+            PREPARE_TREE_DIR="${2:?missing directory after --prepare-tree}"
+            shift 2
             ;;
         -h|--help)
             usage
@@ -95,10 +101,107 @@ PY
 OUT_DIR="${REPO_ROOT}/build/out"
 ISO_NAME="htp-os-${VERSION}-${FLAVOR_ID}.iso"
 
+prepare_live_build_tree() {
+    local target_dir="$1"
+    local lb_src="${REPO_ROOT}/build/iso/live-build-config"
+    local manifests_src="${REPO_ROOT}/manifests"
+    local schemas_src="${REPO_ROOT}/schemas"
+    local theme_src="${REPO_ROOT}/cosmic/theme"
+    local plymouth_src="${REPO_ROOT}/cosmic/plymouth"
+    local greeter_src="${REPO_ROOT}/cosmic/greeter"
+
+    for req_dir in "${lb_src}" "${manifests_src}" "${schemas_src}" "${theme_src}" "${plymouth_src}" "${greeter_src}"; do
+        if [[ ! -d "${req_dir}" ]]; then
+            echo "Missing required staging source directory: ${req_dir}" >&2
+            exit 1
+        fi
+    done
+
+    mkdir -p \
+        "${target_dir}/config/includes.chroot/etc/htp-os" \
+        "${target_dir}/config/includes.chroot/usr/share/htp-os/manifests" \
+        "${target_dir}/config/includes.chroot/usr/share/htp-os/schemas" \
+        "${target_dir}/config/includes.chroot/usr/share/htp-os/theme" \
+        "${target_dir}/config/includes.chroot/usr/share/htp-os/greeter" \
+        "${target_dir}/config/includes.chroot/usr/share/plymouth/themes" \
+        "${target_dir}/manifests" \
+        "${target_dir}/schemas" \
+        "${target_dir}/cosmic/theme" \
+        "${target_dir}/cosmic/plymouth" \
+        "${target_dir}/cosmic/greeter"
+
+    cp -a "${lb_src}/." "${target_dir}/config/"
+    chmod +x "${target_dir}/config/hooks/normal/"*.hook.chroot
+
+    cp -a "${manifests_src}/." "${target_dir}/manifests/"
+    cp -a "${manifests_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/manifests/"
+
+    cp -a "${schemas_src}/." "${target_dir}/schemas/"
+    cp -a "${schemas_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/schemas/"
+
+    cp -a "${theme_src}/." "${target_dir}/cosmic/theme/"
+    cp -a "${theme_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/theme/"
+
+    cp -a "${plymouth_src}/." "${target_dir}/cosmic/plymouth/"
+    cp -a "${plymouth_src}/." "${target_dir}/config/includes.chroot/usr/share/plymouth/themes/"
+
+    cp -a "${greeter_src}/." "${target_dir}/cosmic/greeter/"
+    cp -a "${greeter_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/greeter/"
+
+    python3 - "${FLAVORS_FILE}" "${FLAVOR_ID}" "${FLAVOR}" "${ARCH}" "${VERSION}" "${ISO_NAME}" "${target_dir}/htp-flavor.env" <<'PY'
+import sys
+import yaml
+
+flavors_path, flavor_id, flavor_tier, target_arch, version, iso_name, env_path = sys.argv[1:8]
+with open(flavors_path, "r", encoding="utf-8") as fh:
+    data = yaml.safe_load(fh)
+
+cfg = data["flavors"][flavor_id]
+boxes = ",".join(cfg.get("prebaked_toolboxes", []) or [])
+ai_tier = cfg.get("prebaked_ai_tier") or "on-demand"
+nvidia = "true" if cfg.get("nvidia_driver") else "false"
+desc = str(cfg.get("description", "")).replace('"', '\\"')
+
+lines = [
+    "# Hack the Planet OS live-build Flavor Descriptor",
+    f"HTP_VERSION={version}",
+    "HTP_BASE_OS=pop-os-24.04",
+    "HTP_CODENAME=noble",
+    f"HTP_FLAVOR={flavor_tier}",
+    f"HTP_FLAVOR_ID={flavor_id}",
+    f"HTP_ARCH={cfg['arch']}",
+    f"HTP_TARGET_ARCH={target_arch}",
+    f"HTP_TIER={cfg['tier']}",
+    f"HTP_FORMAT={cfg['format']}",
+    f"HTP_BOOTLOADER={cfg['bootloader']}",
+    f"HTP_SIZE_BUDGET_GB={cfg['size_budget_gb']}",
+    f"HTP_NVIDIA_DRIVER={nvidia}",
+    f'HTP_PREBAKED_TOOLBOXES="{boxes}"',
+    f'HTP_PREBAKED_AI_TIER="{ai_tier}"',
+    f'HTP_ISO_NAME="{iso_name}"',
+    f'HTP_DESCRIPTION="{desc}"',
+]
+with open(env_path, "w", encoding="utf-8") as out:
+    out.write("\n".join(lines) + "\n")
+PY
+
+    cp -a "${target_dir}/htp-flavor.env" "${target_dir}/config/includes.chroot/etc/htp-os/htp-flavor.env"
+
+    echo "Staged Pop!_OS 24.04 live-build workspace: ${target_dir}"
+    echo "  - config/ (bootloaders, hooks, package-lists, includes.chroot)"
+    echo "  - manifests/ & schemas/"
+    echo "  - cosmic/{theme,plymouth,greeter}"
+    echo "  - htp-flavor.env (${FLAVOR_ID})"
+}
+
 echo "=== Hack the Planet OS ISO Pipeline v${VERSION} ==="
 echo "Profile : ${FLAVOR_SUMMARY}"
 echo "Output  : ${OUT_DIR}/${ISO_NAME}"
 echo "Boot    : UEFI systemd-boot + kernelstub (Pop!_OS 24.04 noble base)"
+
+if [[ -n "${PREPARE_TREE_DIR}" ]]; then
+    prepare_live_build_tree "${PREPARE_TREE_DIR}"
+fi
 
 if [[ "${DRY_RUN}" == "true" ]]; then
     echo "[DRY-RUN] Step 1: Bootstrap Pop!_OS 24.04 (noble) chroot via live-build + APT/Flatpak policy (no Snap)"

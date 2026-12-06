@@ -1,0 +1,203 @@
+"""Tests for Wave 3 release staging, release-artifacts workflow, and site CLI sync."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+import pytest
+import yaml
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ISO_SCRIPT = REPO_ROOT / "build" / "iso" / "build-iso.sh"
+RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release-artifacts.yml"
+SITE_HTML = REPO_ROOT / "site" / "index.html"
+SITE_APP_JS = REPO_ROOT / "site" / "app.js"
+
+
+def _parse_env_file(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, val = stripped.split("=", 1)
+        if len(val) >= 2 and val.startswith('"') and val.endswith('"'):
+            val = val[1:-1].replace('\\"', '"')
+        values[key.strip()] = val
+    return values
+
+
+@pytest.mark.parametrize(
+    ("flavor", "arch", "expected_boxes", "expected_ai_tier"),
+    [
+        ("core", "amd64", "", "on-demand"),
+        (
+            "full",
+            "arm64",
+            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai",
+            "cpu-lite",
+        ),
+    ],
+)
+def test_build_iso_prepare_tree(
+    tmp_path: Path,
+    flavor: str,
+    arch: str,
+    expected_boxes: str,
+    expected_ai_tier: str,
+) -> None:
+    tree_dir = tmp_path / f"live-build-{flavor}-{arch}"
+    proc = subprocess.run(
+        [
+            "bash",
+            str(ISO_SCRIPT),
+            "--flavor",
+            flavor,
+            "--arch",
+            arch,
+            "--prepare-tree",
+            str(tree_dir),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert f"Staged Pop!_OS 24.04 live-build workspace: {tree_dir}" in proc.stdout
+    assert "[DRY-RUN]" in proc.stdout
+
+    expected_files = [
+        tree_dir / "config" / "bootloaders" / "systemd-boot" / "loader.conf",
+        tree_dir / "config" / "package-lists" / "htp-core.list.chroot",
+        tree_dir / "config" / "hooks" / "normal" / "0100-htp-policy.hook.chroot",
+        tree_dir / "config" / "hooks" / "normal" / "0200-htp-cosmic.hook.chroot",
+        tree_dir / "config" / "hooks" / "normal" / "0300-htp-ai-stack.hook.chroot",
+        tree_dir / "manifests" / "flavors.yaml",
+        tree_dir / "schemas" / "scope.schema.json",
+        tree_dir / "cosmic" / "theme" / "htp-dark.ron",
+        tree_dir / "cosmic" / "plymouth" / "htp-os" / "htp-os.plymouth",
+        tree_dir / "cosmic" / "plymouth" / "htp-os" / "htp-os.script",
+        tree_dir / "cosmic" / "greeter" / "htp-greeter.ron",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "manifests" / "flavors.yaml",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "schemas" / "scope.schema.json",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "theme" / "htp-dark.ron",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "greeter" / "htp-greeter.ron",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "plymouth" / "themes" / "htp-os" / "htp-os.plymouth",
+        tree_dir / "config" / "includes.chroot" / "etc" / "htp-os" / "htp-flavor.env",
+        tree_dir / "htp-flavor.env",
+    ]
+    for path in expected_files:
+        assert path.is_file(), f"Missing staged file: {path}"
+
+    for hook_name in (
+        "0100-htp-policy.hook.chroot",
+        "0200-htp-cosmic.hook.chroot",
+        "0300-htp-ai-stack.hook.chroot",
+    ):
+        hook = tree_dir / "config" / "hooks" / "normal" / hook_name
+        assert os.access(hook, os.X_OK), f"Staged hook must be executable: {hook}"
+
+    env_map = _parse_env_file(tree_dir / "htp-flavor.env")
+    assert env_map["HTP_VERSION"] == "0.0.1-alpha"
+    assert env_map["HTP_BASE_OS"] == "pop-os-24.04"
+    assert env_map["HTP_CODENAME"] == "noble"
+    assert env_map["HTP_FLAVOR"] == flavor
+    assert env_map["HTP_FLAVOR_ID"] == f"{flavor}-{arch}"
+    assert env_map["HTP_ARCH"] == arch
+    assert env_map["HTP_BOOTLOADER"] == "systemd-boot"
+    assert env_map["HTP_PREBAKED_TOOLBOXES"] == expected_boxes
+    assert env_map["HTP_PREBAKED_AI_TIER"] == expected_ai_tier
+    assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-{flavor}-{arch}.iso"
+
+
+def test_build_iso_default_dry_run_preserved() -> None:
+    proc = subprocess.run(
+        ["bash", str(ISO_SCRIPT)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "htp-os-0.0.1-alpha-core-amd64.iso" in proc.stdout
+    assert "[DRY-RUN]" in proc.stdout
+
+
+def test_release_artifacts_workflow_yaml() -> None:
+    assert RELEASE_WORKFLOW.is_file(), "Missing .github/workflows/release-artifacts.yml"
+    raw = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+    parsed = yaml.safe_load(raw)
+    assert isinstance(parsed, dict)
+
+    triggers = parsed.get("on") or parsed.get(True)
+    assert isinstance(triggers, dict)
+    assert "workflow_dispatch" in triggers
+    assert parsed.get("permissions", {}).get("contents") == "read"
+
+    jobs = parsed.get("jobs", {})
+    assert jobs, "release-artifacts.yml must define at least one job"
+
+    steps = [step for job in jobs.values() for step in job.get("steps", [])]
+    all_runs = "\n".join(str(step.get("run", "")) for step in steps)
+    all_uses = "\n".join(str(step.get("uses", "")) for step in steps)
+
+    assert "0.0.1-alpha" in raw
+    assert "./bin/htp-setup validate" in all_runs
+    assert "PYTHONPATH=src pytest -v" in all_runs
+    assert "cargo test --manifest-path cosmic/applets/Cargo.toml" in all_runs
+    assert "./cosmic/packaging/build-debs.sh --out-dir build/out --execute" in all_runs
+    assert "build/scripts/generate-sbom.py" in all_runs
+    assert "SHA256SUMS" in all_runs
+    assert "build/iso/build-iso.sh" in all_runs
+    assert "--prepare-tree" in all_runs
+    assert "actions/upload-artifact" in all_uses
+    assert "--public" not in raw
+    assert "gh release create" not in raw
+    assert "gh repo edit" not in raw
+
+
+def test_site_cli_showcase_and_zero_cdn() -> None:
+    html = SITE_HTML.read_text(encoding="utf-8")
+    js = SITE_APP_JS.read_text(encoding="utf-8")
+
+    assert "v0.0.1-alpha" in html
+    assert 'const VERSION = "0.0.1-alpha"' in js
+
+    # Ensure zero external CDNs or external asset URLs (allow loopback 127.0.0.1 and RFC 2606 .example placeholders)
+    external_asset_refs = re.findall(r"""(?:src|href)\s*=\s*["']\s*(?:https?:)?//[^"']+""", html, re.IGNORECASE)
+    assert external_asset_refs == [], f"External CDN/asset refs not permitted in site/index.html: {external_asset_refs}"
+
+    for filename, content in (("site/index.html", html), ("site/app.js", js)):
+        urls = re.findall(r"https?://[^\s\"'<>`]+", content)
+        external = [
+            u
+            for u in urls
+            if not u.startswith(("http://127.0.0.1", "https://127.0.0.1"))
+            and not u.rstrip("/").endswith(".example")
+        ]
+        assert external == [], f"External URLs/CDNs not permitted in {filename}: {external}"
+
+    expected_tabs = [
+        ("htp-doctor", "htp doctor"),
+        ("htp-setup", "htp-setup"),
+        ("htp-eng", "htp-eng"),
+        ("htp-mcp", "htp-mcp"),
+        ("htp-kb", "htp-kb"),
+        ("htp-lab", "htp-lab"),
+        ("htp-ai", "htp-ai"),
+        ("htp-audit", "htp-audit"),
+        ("htp-report", "htp-report"),
+        ("htp-toolbox", "htp-toolbox"),
+    ]
+    for data_cli, label in expected_tabs:
+        assert f'data-cli="{data_cli}"' in html, f"Missing CLI tab attribute {data_cli} in site/index.html"
+        assert f">{label}</button>" in html, f"Missing CLI tab label {label} in site/index.html"
+        assert f'"{data_cli}":' in js, f"Missing CLI_TABS key {data_cli} in site/app.js"
+
+    node_bin = shutil.which("node")
+    if node_bin:
+        subprocess.run([node_bin, "--check", str(SITE_APP_JS)], check=True)

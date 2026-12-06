@@ -13,7 +13,7 @@
 
 ## Phase 1: Working Core CLIs & Scope-Guarded MCP — COMPLETED (`v0.0.1-alpha`)
 - [x] `htp-eng`: Engagement scaffolding, active workspace switching, scope evaluation, SHA-256 audit log verification
-- [x] `htp-mcp`: Standards-compliant JSON-RPC 2.0 MCP stdio server with read-only parsers (Nmap XML, Nuclei JSONL, loot listing) + Dual-Mode Scope Enforcer (`client` HITL token gating vs `lab` RFC1918 guard)
+- [x] `htp-mcp`: Standards-compliant JSON-RPC 2.0 MCP stdio server exposing 11 tools: read-only parsers (Nmap XML, Nuclei JSONL, loot listing), audit verification, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`, and Dual-Mode Scope Enforcer (`client` HITL token gating vs `lab` RFC1918 guard)
 - [x] `htp-setup`: Manifest validator, host hardware/GPU tier detector, flavor/arch provisioning planner, and safe `--dry-run` executor
 - [x] COSMIC cyber theme (`cosmic/theme/htp-dark.ron`), `libcosmic` Rust applet workspaces (`cosmic/applets/`), and `nftables`/Tor/MAC OpSec helper (`cosmic/opsec/htp-anon.sh`)
 - [x] Automated `pytest` suite covering manifests, scope enforcement, audit tampering detection, CLIs, and MCP stdio round-trips
@@ -31,7 +31,10 @@
 - [ ] Optional GUI `libcosmic` panel widget compilation when `libcosmic` crates are vendored in an online Pop!_OS build environment
 
 ## Phase 4: Reproducible Multi-Flavor & Multi-Arch Image Releases — TOOLING COMPLETE (`v0.0.1-alpha`)
-- [x] **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs `./bin/htp-setup validate`, `PYTHONPATH=src pytest -v`, `cargo test --manifest-path cosmic/applets/Cargo.toml`, `bash -n` across `build/` and `cosmic/`, and CycloneDX 1.5 SBOM + `SHA256SUMS` verification
-- [x] **Pop!_OS 24.04 `live-build` Config (`build/iso/live-build-config/`)**: Chroot policy/COSMIC/AI hooks (`0100-htp-policy`, `0200-htp-cosmic`, `0300-htp-ai-stack`), `package-lists/htp-core.list.chroot`, and UEFI `systemd-boot` `loader.conf` (zero Snap)
+- [x] **Unified Operator CLI (`htp`)**: `src/htp/cli.py` + `bin/htp` providing `htp version`, `htp doctor` (manifests, hardware/VRAM tier, 14-binary toolchain check, active engagement health), and subcommand dispatch across all 9 subsystem CLIs
+- [x] **Automated Engagement Reporting (`htp-report` + `htp_generate_report`)**: `src/htp/report.py` + `bin/htp-report` generating Markdown (`<eng>-report.md`) and self-contained dark-mode HTML (`<eng>-report.html`) reports with SHA-256 `audit.jsonl` attestation, Nmap/Nuclei findings, and loot/notes/evidence inventory, wired into `htp-mcp` as `htp_generate_report`
+- [x] **Multi-Arch OCI Toolbox Manager (`htp-toolbox`)**: `src/htp/toolbox.py` + `bin/htp-toolbox` (`list`, `status`, `build`, `export-shims`, `run`) managing the 5 first-party `linux/amd64` + `linux/arm64` toolboxes in `manifests/toolboxes.yaml`
+- [x] **GitHub Actions CI & Release Staging (`.github/workflows/ci.yml`, `.github/workflows/release-artifacts.yml`)**: CI validates `./bin/htp-setup validate`, **72 Python tests** (`PYTHONPATH=src pytest -v`), **16 Rust applet tests** (`cargo test --manifest-path cosmic/applets/Cargo.toml`), `bash -n` across `build/` and `cosmic/`, and CycloneDX 1.5 SBOM + `SHA256SUMS`; manual `workflow_dispatch` release staging additionally builds `htp-cosmic-applets_0.0.1-alpha_<arch>.deb`, stages a `live-build` workspace via `build/iso/build-iso.sh --prepare-tree`, and uploads release preview artifacts (pinned at `v0.0.1-alpha`)
+- [x] **Pop!_OS 24.04 `live-build` Config & Staging (`build/iso/build-iso.sh --prepare-tree`, `build/iso/live-build-config/`)**: Non-root, offline-safe `live-build` tree staging (`htp-flavor.env`, COSMIC assets, `manifests/`, `schemas/`), chroot policy/COSMIC/AI hooks (`0100-htp-policy`, `0200-htp-cosmic`, `0300-htp-ai-stack`), `package-lists/htp-core.list.chroot`, and UEFI `systemd-boot` `loader.conf` (zero Snap)
 - [x] **Deterministic SBOM & QEMU Smoke Runner**: `build/scripts/generate-sbom.py` (CycloneDX 1.5 JSON + `SHA256SUMS`) and `build/scripts/qemu-smoke-test.sh` (UEFI OVMF/AAVMF QEMU/KVM boot check for `amd64`/`arm64` `.iso` and `.qcow2`, `--dry-run` default)
 - [ ] Full binary `.iso` / `.ova` / `.qcow2` / `.img.xz` image builds & physical Raspberry Pi 5 / NVIDIA Jetson hardware verification for tagged releases
