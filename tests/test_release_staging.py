@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html as html_lib
 import os
 from pathlib import Path
 import re
@@ -16,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ISO_SCRIPT = REPO_ROOT / "build" / "iso" / "build-iso.sh"
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release-artifacts.yml"
 SITE_HTML = REPO_ROOT / "site" / "index.html"
+SITE_CSS = REPO_ROOT / "site" / "styles.css"
 SITE_APP_JS = REPO_ROOT / "site" / "app.js"
 
 
@@ -294,3 +296,77 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
     node_bin = shutil.which("node")
     if node_bin:
         subprocess.run([node_bin, "--check", str(SITE_APP_JS)], check=True)
+
+
+def test_site_cli_tables_and_layout_guardrails() -> None:
+    css = SITE_CSS.read_text(encoding="utf-8")
+    js = SITE_APP_JS.read_text(encoding="utf-8")
+
+    # 1. Verify CSS grid/flex shrink guardrails and terminal layout rules
+    for selector in (
+        ".hero-grid > *",
+        ".flavor-layout > *",
+        ".scope-grid > *",
+        ".cli-showcase-grid > *",
+        ".redteam-grid > *",
+        ".policy-row > *",
+        ".gallery-grid > *",
+        ".cli-info-card",
+        ".terminal-window",
+        ".cli-subcommands li",
+        ".cli-subcommands code",
+        ".cmd-box code",
+        ".quick-cmd code",
+    ):
+        assert selector in css, f"Missing CSS selector {selector} in site/styles.css"
+    assert "min-width: 0;" in css
+    assert "grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);" in css
+    assert "overflow-x: auto;" in css
+    assert "scrollbar-width: thin;" in css
+
+    # 2. Parse every CLI_TABS terminalHtml block and verify box-drawing tables + line widths
+    tabs_block_match = re.search(r"const CLI_TABS = \{(.*?)\n  \};", js, re.S)
+    assert tabs_block_match is not None, "Could not locate CLI_TABS in site/app.js"
+    tabs = re.findall(r'"(htp-[^"]+)":\s*\{(.*?)\n    \},', tabs_block_match.group(1), re.S)
+    assert len(tabs) == 13, f"Expected 13 CLI_TABS entries, found {len(tabs)}"
+
+    box_prefixes = ("┏", "┃", "┡", "│", "└", "┌", "├")
+    col_markers = set("┏┓┗┛┃│┳┻┬┴┡┩╇┼├┤┌┐└┘")
+
+    def _assert_table_aligned(tab_name: str, rows: list[str]) -> None:
+        widths = {len(r) for r in rows}
+        assert len(widths) == 1, (
+            f"{tab_name} table row widths mismatch {sorted(widths)}: {rows}"
+        )
+        marker_cols = {
+            tuple(i for i, ch in enumerate(r) if ch in col_markers)
+            for r in rows
+        }
+        assert len(marker_cols) == 1, (
+            f"{tab_name} table column borders misaligned ({marker_cols}): {rows}"
+        )
+
+    for tab_name, tab_body in tabs:
+        term_match = re.search(r"terminalHtml:\s*`(.*?)`", tab_body, re.S)
+        assert term_match is not None, f"Missing terminalHtml for {tab_name}"
+        lines = term_match.group(1).splitlines()
+
+        table_rows: list[str] = []
+        for idx, raw_line in enumerate(lines, start=1):
+            plain = html_lib.unescape(re.sub(r"<[^>]+>", "", raw_line))
+            assert len(plain) <= 82, (
+                f"{tab_name} line {idx} exceeds 82 chars ({len(plain)}): {plain!r}"
+            )
+            if plain.startswith(box_prefixes):
+                table_rows.append(plain)
+            elif table_rows:
+                _assert_table_aligned(tab_name, table_rows)
+                table_rows = []
+        if table_rows:
+            _assert_table_aligned(tab_name, table_rows)
+
+    # 3. Verify synced repository counts inside CLI_TABS
+    assert "10 YAML manifests + scope.schema.json valid" in js
+    assert "Exposed Tools (16)" in js
+    assert "32 curated playbooks across 11 categories" in js
+    assert "htp-box-iot, htp-box-chain" in js
