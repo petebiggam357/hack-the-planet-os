@@ -80,8 +80,10 @@ def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
         "htp_blue_hunt_logs",
         "htp_blue_ai_guard",
         "htp_iot_firmware_triage",
+        "htp_chain_trace",
+        "htp_chain_decode_calldata",
     }.issubset(names)
-    assert len(names) == 14
+    assert len(names) == 16
 
 
 def test_mcp_parsers_and_path_traversal_block(tmp_path: Path) -> None:
@@ -335,3 +337,77 @@ def test_mcp_iot_firmware_triage(tmp_path: Path) -> None:
     trav = _call_tool(server, 51, "htp_iot_firmware_triage", {"relative_path": "../../etc/passwd"})
     assert trav["isError"] is True
     assert "traversal" in trav["content"][0]["text"].lower()
+
+
+def test_mcp_chain_trace_and_decode_calldata(tmp_path: Path) -> None:
+    eng_dir = create_engagement(tmp_path, "chain-lab", "lab", ["10.10.10.0/24"])
+    txs = [
+        {
+            "tx_hash": "0x" + "11" * 32,
+            "from": "0x1111111111111111111111111111111111111111",
+            "to": "0x2222222222222222222222222222222222222222",
+            "amount": 100.0,
+            "asset": "ETH",
+            "timestamp": "2026-12-06T10:00:00Z",
+        },
+        {
+            "tx_hash": "0x" + "22" * 32,
+            "from": "0x2222222222222222222222222222222222222222",
+            "to": "0x3333333333333333333333333333333333333333",
+            "amount": 90.0,
+            "asset": "ETH",
+            "timestamp": "2026-12-06T10:02:00Z",
+        },
+    ]
+    tx_file = eng_dir / "evidence" / "txs.jsonl"
+    tx_file.write_text("\n".join(json.dumps(t) for t in txs) + "\n", encoding="utf-8")
+    wl_file = eng_dir / "evidence" / "watchlist.txt"
+    wl_file.write_text("0x1111111111111111111111111111111111111111 drainer-origin\n", encoding="utf-8")
+
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    trace_res = _call_tool(
+        server,
+        60,
+        "htp_chain_trace",
+        {"relative_path": "evidence/txs.jsonl", "watchlist_path": "evidence/watchlist.txt"},
+    )
+    assert trace_res["isError"] is False
+    trace_data = trace_res["structuredContent"]
+    assert trace_data["relative_path"] == "evidence/txs.jsonl"
+    assert trace_data["watchlist_relative_path"] == "evidence/watchlist.txt"
+    assert trace_data["transaction_count"] == 2
+    assert len(trace_data["watchlist_hits"]) == 1
+    assert "0x3333333333333333333333333333333333333333" in trace_data["taint_propagation"]["hop_2_addresses"]
+
+    # Path traversal blocked for both tx file and watchlist
+    trav_tx = _call_tool(server, 61, "htp_chain_trace", {"relative_path": "../../etc/passwd"})
+    assert trav_tx["isError"] is True
+    assert "traversal" in trav_tx["content"][0]["text"].lower()
+
+    trav_wl = _call_tool(
+        server,
+        62,
+        "htp_chain_trace",
+        {"relative_path": "evidence/txs.jsonl", "watchlist_path": "../../etc/passwd"},
+    )
+    assert trav_wl["isError"] is True
+    assert "traversal" in trav_wl["content"][0]["text"].lower()
+
+    # Decode unlimited ERC-20 approve calldata
+    spender_word = "000000000000000000000000" + "deadbeef" * 5
+    max_word = "f" * 64
+    calldata_res = _call_tool(
+        server,
+        63,
+        "htp_chain_decode_calldata",
+        {"hex_data": "0x095ea7b3" + spender_word + max_word},
+    )
+    assert calldata_res["isError"] is False
+    cd_data = calldata_res["structuredContent"]
+    assert cd_data["function_name"] == "approve"
+    assert cd_data["drainer_risk"] is True
+    assert cd_data["risk_level"] == "CRITICAL"
+
+    bad_cd = _call_tool(server, 64, "htp_chain_decode_calldata", {"hex_data": "0x1234"})
+    assert bad_cd["isError"] is True

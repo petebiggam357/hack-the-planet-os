@@ -182,3 +182,28 @@ toolboxes:
       - system76-amd64
       - system76-amd64-nvidia
       - system76-arm64
+
+  htp-box-chain:
+    image: "localhost/htp/htp-box-chain:0.0.1-alpha"
+    containerfile: "containers/htp-box-chain/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party multi-chain Blockchain Forensics, EVM smart-contract auditing & on-chain DFIR toolbox (BTC, EVM, XRPL, Solana)"
+    gpu_passthrough: false
+    host_network: false
+    exported_binaries:
+      - slither
+      - crytic-compile
+      - sqlite3
+      - jq
+      - dot
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64

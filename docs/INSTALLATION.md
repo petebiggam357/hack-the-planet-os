@@ -19,6 +19,8 @@ python3 -m pip install --no-build-isolation -e .
 ./bin/htp-blue ai-guard "Summarize scoped ports" --json
 ./bin/htp-iot --help
 ./bin/htp-iot sensor-config --mode purple-edge --iface eth0 --dry-run
+./bin/htp-chain --help
+./bin/htp-chain classify "rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh" --json
 ```
 
 To enable the dark obsidian/cyan/emerald operator shell profile (`cosmic/shell/htp.zsh` and `cosmic/shell/starship.toml`) for your current user:
@@ -97,7 +99,7 @@ See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry
 
 ## 3. `htp-mcp` Client Configuration (Antigravity, Claude, Codex, Local MCP)
 
-`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **14 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
+`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **16 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
 
 Replace `<repo-root>` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
 
@@ -254,12 +256,36 @@ Target flavors `iot-arm64` (~850 MB, `.img.xz`, `rpi-uboot`) and `iot-amd64` (~9
 [`manifests/system76.yaml`](../manifests/system76.yaml), [`cosmic/system76/`](../cosmic/system76/system76-profiles.yaml), and [`build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot`](../build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot) provide first-party hardware tuning for System76 laptops and workstations while preserving UEFI `systemd-boot` + `kernelstub` (zero GRUB):
 
 - **Dedicated System76 ISO Flavors**:
-  - `system76-amd64` (~11.2 GB, `cpu-lite`): Lemur Pro, Darter Pro, Pangolin, and non-NVIDIA Thelio systems with all 7 toolboxes.
+  - `system76-amd64` (~11.2 GB, `cpu-lite`): Lemur Pro, Darter Pro, Pangolin, and non-NVIDIA Thelio systems with all 8 toolboxes.
   - `system76-amd64-nvidia` (~11.8 GB, `gpu-mid`): Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with `nvidia_graphics` (`system76-driver-nvidia`, `system76-oled`) and Wayland KMS (`nvidia-drm modeset=1`).
-  - `system76-arm64` (~11.0 GB, `gpu-mid`): System76 Thelio Astra ARM64 workstation with `thelio_arm64` (`system76-io-dkms`, `system76-power`, `system76-scheduler`) and all 7 ARM64 toolboxes.
+  - `system76-arm64` (~11.0 GB, `gpu-mid`): System76 Thelio Astra ARM64 workstation with `thelio_arm64` (`system76-io-dkms`, `system76-power`, `system76-scheduler`) and all 8 ARM64 toolboxes.
 - **Staged `/etc` Driver, Power & Scheduler Stack**:
   - `cosmic/system76/modules-load.d/system76.conf` -> `/etc/modules-load.d/system76.conf`
   - `cosmic/system76/modprobe.d/system76-htp.conf` -> `/etc/modprobe.d/system76-htp.conf`
   - `cosmic/system76/udev/60-system76-htp.rules` -> `/etc/udev/rules.d/60-system76-htp.rules`
   - `cosmic/system76/scheduler/htp-os.ron` -> `/etc/system76-scheduler/assignments/htp-os.ron`
   - `cosmic/system76/system76-profiles.yaml` -> `/etc/htp-os/system76-profiles.yaml`
+
+---
+
+## 10. Blockchain Forensics & Smart-Contract Auditing (`htp-chain`, `htp-box-chain`)
+
+[`manifests/blockchain-forensics.yaml`](../manifests/blockchain-forensics.yaml), [`src/htp/chain.py`](../src/htp/chain.py), and [`containers/htp-box-chain/Containerfile`](../containers/htp-box-chain/Containerfile) provide offline multi-chain DFIR across **Bitcoin**, **Ethereum EVM**, **XRPL**, and **Solana**:
+
+```bash
+# Multi-chain indicator classification & offline checksum verification (EIP-55, Base58Check, Bech32/Bech32m, XRPL Base58)
+./bin/htp-chain classify ./evidence/indicators.txt --json
+
+# Offline fund-flow graph tracing, peel-chain / wash-loop / smurfing detection, 1-hop & 2-hop taint propagation
+./bin/htp chain trace ./scans/txs.jsonl --watchlist ./evidence/watchlist.txt --json
+
+# EVM 4-byte calldata decoding & unlimited approve / setApprovalForAll drainer flagging
+./bin/htp-chain decode-calldata 0x095ea7b3... --json
+
+# Offline Solidity vulnerability & rug-pull scanner + redacted wallet/keystore/BIP-39 DFIR scan
+./bin/htp-chain audit-contract ./contracts/ --json
+./bin/htp-chain artifact-scan ./loot/workstation/ --json
+
+# Preview multi-arch htp-box-chain container build (linux/amd64 + linux/arm64)
+./bin/htp-toolbox build htp-box-chain --arch amd64 --dry-run
+```

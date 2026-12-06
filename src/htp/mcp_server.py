@@ -15,6 +15,7 @@ import click
 from htp import __version__
 from htp.audit import scan_model_file
 from htp.blue import evaluate_ai_guard, hunt_log_file
+from htp.chain import decode_evm_calldata, trace_transaction_graph
 from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
 from htp.iot import triage_firmware_image
 from htp.kb import CATEGORIES, get_default_kb_path, search_kb
@@ -334,6 +335,30 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "htp_chain_trace",
+        "description": "Read-only: trace an in-engagement blockchain transaction file (JSON/JSONL/CSV) for fund flows, peel chains, wash loops, and optional watchlist taint propagation.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["relative_path"],
+            "properties": {
+                "relative_path": {"type": "string"},
+                "watchlist_path": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "htp_chain_decode_calldata",
+        "description": "Read-only: decode EVM 4-byte function calldata and ABI words offline and flag unlimited approve / setApprovalForAll drainer risks.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["hex_data"],
+            "properties": {
+                "hex_data": {"type": "string"},
+            },
+        },
+    },
 ]
 
 
@@ -562,6 +587,28 @@ class HtpMcpServer:
                 raise ValueError(str(exc)) from exc
             report["relative_path"] = str(firmware_path.relative_to(eng_dir.resolve()))
             return report
+
+        if name == "htp_chain_trace":
+            eng_dir = self._resolve(engagement)
+            tx_path = _safe_engagement_path(eng_dir, str(args["relative_path"]))
+            wl_arg = args.get("watchlist_path")
+            wl_path = _safe_engagement_path(eng_dir, str(wl_arg)) if wl_arg else None
+            try:
+                report = trace_transaction_graph(tx_path, watchlist_path=wl_path)
+            except (FileNotFoundError, IsADirectoryError, ValueError, json.JSONDecodeError) as exc:
+                raise ValueError(str(exc)) from exc
+            eng_resolved = eng_dir.resolve()
+            rel_tx = str(tx_path.relative_to(eng_resolved))
+            report["relative_path"] = rel_tx
+            report["tx_file"] = rel_tx
+            if wl_path is not None:
+                rel_wl = str(wl_path.relative_to(eng_resolved))
+                report["watchlist_relative_path"] = rel_wl
+                report["watchlist_file"] = rel_wl
+            return report
+
+        if name == "htp_chain_decode_calldata":
+            return decode_evm_calldata(str(args["hex_data"]))
 
         raise ValueError(f"Unknown tool: {name}")
 

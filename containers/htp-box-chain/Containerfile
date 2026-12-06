@@ -1,0 +1,24 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# First-party multi-arch Blockchain Forensics & Smart-Contract Auditing toolbox (linux/amd64, linux/arm64)
+FROM ubuntu:24.04
+
+ARG TARGETARCH
+ENV DEBIAN_FRONTEND=noninteractive
+
+LABEL org.opencontainers.image.title="htp-box-chain" \
+      org.opencontainers.image.version="0.0.1-alpha" \
+      org.opencontainers.image.description="First-party multi-chain Blockchain Forensics, smart-contract auditing, and on-chain DFIR toolbox for Hack the Planet OS"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates sqlite3 jq graphviz git curl \
+        python3 python3-pip python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/htp-chain \
+    && /opt/htp-chain/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/htp-chain/bin/pip install --no-cache-dir \
+        slither-analyzer web3 eth-abi xrpl-py base58 bech32 pyyaml click rich
+
+ENV PATH="/opt/htp-chain/bin:${PATH}"
+WORKDIR /workspace
+CMD ["/bin/bash"]

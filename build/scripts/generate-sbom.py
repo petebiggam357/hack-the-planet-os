@@ -310,6 +310,42 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
                         ],
                     )
 
+        elif stem == "blockchain-forensics":
+            for grp_name, grp in sorted((data.get("groups") or {}).items()):
+                for tool in grp.get("tools") or []:
+                    tool_name = str(tool)
+                    if tool_name in {"htp-chain", "htp-report"}:
+                        eco = "first-party"
+                        ver = VERSION
+                        purl = f"pkg:generic/{tool_name}@{VERSION}"
+                    elif tool_name in {"sqlite3", "jq", "graphviz"}:
+                        eco = "apt"
+                        ver = "noble"
+                        purl = f"pkg:deb/ubuntu/{tool_name}?distro=noble"
+                    elif tool_name == "foundry-cast":
+                        eco = "generic"
+                        ver = "latest"
+                        purl = f"pkg:generic/{tool_name}"
+                    else:
+                        eco = "pypi"
+                        ver = "latest"
+                        purl = f"pkg:pypi/{tool_name}"
+                    _add_component(
+                        registry,
+                        bom_ref=f"blockchain-forensics:{tool_name}",
+                        comp_type="application",
+                        name=tool_name,
+                        version=ver,
+                        group=f"blockchain-forensics:{grp_name}",
+                        purl=purl,
+                        description=str(grp.get("description", "")) or None,
+                        properties=[
+                            {"name": "htp:source", "value": rel_path},
+                            {"name": "htp:ecosystem", "value": eco},
+                            {"name": "htp:group", "value": grp_name},
+                        ],
+                    )
+
         elif stem == "iot-nano":
             for grp_name, grp in sorted((data.get("groups") or {}).items()):
                 for tool in grp.get("tools") or []:

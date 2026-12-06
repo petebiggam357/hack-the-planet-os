@@ -39,7 +39,7 @@ def _parse_env_file(path: Path) -> dict[str, str]:
         (
             "full",
             "arm64",
-            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot",
+            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain",
             "cpu-lite",
         ),
     ],
@@ -181,7 +181,9 @@ def test_build_iso_system76_prepare_tree(
     assert env_map["HTP_BOOTLOADER"] == "systemd-boot"
     assert env_map["HTP_NVIDIA_DRIVER"] == expected_nvidia
     assert env_map["HTP_SYSTEM76_DRIVERS"] == "true"
-    assert env_map["HTP_PREBAKED_TOOLBOXES"] == "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot"
+    assert env_map["HTP_PREBAKED_TOOLBOXES"] == (
+        "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain"
+    )
     assert env_map["HTP_PREBAKED_AI_TIER"] == "gpu-mid"
     assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-system76-{arch}.iso"
 
@@ -268,6 +270,7 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
         ("htp-eng", "htp-eng"),
         ("htp-mcp", "htp-mcp"),
         ("htp-blue", "htp-blue"),
+        ("htp-chain", "htp-chain"),
         ("htp-iot", "htp-iot"),
         ("htp-kb", "htp-kb"),
         ("htp-lab", "htp-lab"),
@@ -285,6 +288,8 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
     assert "system76-arm64" in js
     assert "Thelio Astra" in js
     assert "System76 DKMS" in html
+    assert "Blockchain Forensics &amp; Smart-Contract Auditing (BTC • EVM • XRPL • Solana)" in html
+    assert "htp-box-chain" in js
 
     node_bin = shutil.which("node")
     if node_bin:

@@ -37,8 +37,9 @@ flavors:
       - htp-box-ai
       - htp-box-blue
       - htp-box-iot
+      - htp-box-chain
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready Live/Install ISO with all 7 amd64 toolboxes and 7B/8B Q4 local model"
+    description: "Air-gap ready Live/Install ISO with all 8 amd64 toolboxes and 7B/8B Q4 local model"
 
   full-amd64-nvidia:
     tier: "full"
@@ -55,8 +56,9 @@ flavors:
       - htp-box-ai
       - htp-box-blue
       - htp-box-iot
+      - htp-box-chain
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 7 toolboxes, and 7B/8B Q4 model"
+    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 8 toolboxes, and 7B/8B Q4 model"
 
   core-arm64:
     tier: "core"
@@ -84,8 +86,9 @@ flavors:
       - htp-box-ai
       - htp-box-blue
       - htp-box-iot
+      - htp-box-chain
     prebaked_ai_tier: "cpu-lite"
-    description: "Air-gap ready UEFI ARM64 ISO with all 7 ARM64 toolboxes and 3B Q4 local model"
+    description: "Air-gap ready UEFI ARM64 ISO with all 8 ARM64 toolboxes and 3B Q4 local model"
 
   vbox-ova-amd64:
     tier: "full"
@@ -101,6 +104,7 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-chain
     prebaked_ai_tier: "cpu-lite"
     description: "Pre-configured VirtualBox OVA appliance with guest additions and full toolbox stack"
 
@@ -118,6 +122,7 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-chain
     prebaked_ai_tier: "cpu-lite"
     description: "Pre-configured QEMU/KVM QCOW2 image with SPICE/VirtIO agents"
 
@@ -187,8 +192,9 @@ flavors:
       - htp-box-ai
       - htp-box-blue
       - htp-box-iot
+      - htp-box-chain
     prebaked_ai_tier: "cpu-lite"
-    description: "Dedicated System76 amd64 ISO (Lemur Pro, Darter Pro, Pangolin, Thelio) with System76 DKMS/power/scheduler /etc optimization and all 7 toolboxes"
+    description: "Dedicated System76 amd64 ISO (Lemur Pro, Darter Pro, Pangolin, Thelio) with System76 DKMS/power/scheduler /etc optimization and all 8 toolboxes"
 
   system76-amd64-nvidia:
     tier: "system76"
@@ -206,8 +212,9 @@ flavors:
       - htp-box-ai
       - htp-box-blue
       - htp-box-iot
+      - htp-box-chain
     prebaked_ai_tier: "gpu-mid"
-    description: "Dedicated System76 NVIDIA ISO optimized for Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with CUDA, DKMS/power/scheduler, and all 7 toolboxes"
+    description: "Dedicated System76 NVIDIA ISO optimized for Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with CUDA, DKMS/power/scheduler, and all 8 toolboxes"
 
   system76-arm64:
     tier: "system76"
@@ -225,5 +232,6 @@ flavors:
       - htp-box-ai
       - htp-box-blue
       - htp-box-iot
+      - htp-box-chain
     prebaked_ai_tier: "gpu-mid"
-    description: "Dedicated System76 Thelio Astra ARM64 workstation ISO with System76 IO/power/scheduler optimization, all 7 toolboxes, and gpu-mid AI tier"
+    description: "Dedicated System76 Thelio Astra ARM64 workstation ISO with System76 IO/power/scheduler optimization, all 8 toolboxes, and gpu-mid AI tier"

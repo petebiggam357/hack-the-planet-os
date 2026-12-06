@@ -22,6 +22,7 @@ EXPECTED_MANIFESTS: dict[str, list[str]] = {
     "ai-native.yaml": ["version", "policy", "runtimes", "hardware_tiers", "byo_cloud_gateway", "mcp_hub"],
     "ai-redteam.yaml": ["version", "isolation", "arches", "authorized_use_only", "frameworks"],
     "blue-team.yaml": ["version", "arches", "groups"],
+    "blockchain-forensics.yaml": ["version", "arches", "supported_chains", "groups"],
     "iot-nano.yaml": ["version", "desktop_environment", "size_budget_mb", "arches", "groups"],
     "toolboxes.yaml": ["version", "registry_prefix", "runtime", "toolboxes"],
     "cosmic-ux.yaml": ["version", "desktop_environment", "config_dir", "theme_file", "workspaces", "applets", "opsec"],
@@ -177,6 +178,28 @@ def validate_all_manifests(repo_root: Path | None = None) -> list[str]:
                 grp = blue_groups.get(req_group)
                 if not isinstance(grp, dict) or not grp.get("tools"):
                     errors.append(f"blue-team.yaml: group '{req_group}' must define a non-empty tools list")
+
+    # Cross-check blockchain-forensics manifest chains & groups
+    chain_doc = loaded.get("blockchain-forensics.yaml")
+    if chain_doc:
+        chain_arches = set(chain_doc.get("arches", []))
+        if not {"amd64", "arm64"}.issubset(chain_arches):
+            errors.append("blockchain-forensics.yaml: arches must include both amd64 and arm64")
+        chains = set(chain_doc.get("supported_chains", []))
+        if not {"bitcoin", "ethereum-evm", "xrpl", "solana"}.issubset(chains):
+            errors.append(
+                "blockchain-forensics.yaml: supported_chains must include bitcoin, ethereum-evm, xrpl, solana"
+            )
+        chain_groups = chain_doc.get("groups", {})
+        if not isinstance(chain_groups, dict):
+            errors.append("blockchain-forensics.yaml: groups must be a mapping")
+        else:
+            for req_group in ("onchain_tracing", "evm_smart_contracts", "multi_chain_dfir", "compliance_reporting"):
+                grp = chain_groups.get(req_group)
+                if not isinstance(grp, dict) or not grp.get("tools"):
+                    errors.append(
+                        f"blockchain-forensics.yaml: group '{req_group}' must define a non-empty tools list"
+                    )
 
     # Cross-check iot-nano headless profile & groups
     iot_doc = loaded.get("iot-nano.yaml")

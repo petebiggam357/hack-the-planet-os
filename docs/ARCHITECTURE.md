@@ -19,10 +19,10 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
 |   Blue/Defense: htp-blue (Sigma Hunt, IOC Scan, Harden Audit, AI Guard)     |
 +-----------------------------------------------------------------------------+
 | LAYER 3: AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)           |
-|   Ollama / llama.cpp • Edge-Nano -> GPU-Pro Tiers • 14-Tool htp-mcp Hub     |
+|   Ollama / llama.cpp • Edge-Nano -> GPU-Pro Tiers • 16-Tool htp-mcp Hub     |
 +-----------------------------------------------------------------------------+
 | LAYER 2: First-Party Security Core & Multi-Arch OCI Toolboxes               |
-|   Native/IoT Core + htp-box-{net,web,ad,re,ai,blue,iot} + htp-eng + htp-iot |
+|   Native/IoT Core + htp-box-{net,web,ad,re,ai,blue,iot,chain} + htp-{eng,iot,chain} |
 +-----------------------------------------------------------------------------+
 | LAYER 1: Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel & GPUs)      |
 |   libcosmic Applets • 7 Tiling Workspaces (incl. Blue/DFIR) • OpSec         |
@@ -49,10 +49,10 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
   - Automatic Linux sysfs DMI detection (`HardwareProfile.is_system76`, `system76_model`) in `src/htp/manifests.py`, exposed via `htp-setup detect-hw`, `htp-setup --flavor system76`, and `htp-setup apply --with-system76/--no-with-system76`, plus `live-build` chroot integration in `build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot`.
 
 ### Layer 2: First-Party Security Core & Multi-Arch Toolboxes
-Tools are split cleanly into declarative native host core/defense/IoT manifests (`manifests/core-native.yaml`, `manifests/blue-team.yaml`, `manifests/iot-nano.yaml`) and container toolboxes (`manifests/toolboxes.yaml`):
-1. **Native Host Core, Blue Team & IoT Nano Manifests**: Hardware-direct and high-frequency binaries installed cleanly via Pop!_OS/Ubuntu APT, Go, Rust, or isolated `uv` environments (`nmap`, `masscan`, `wireshark`/`tshark`, `aircrack-ng`, `hcxdumptool`, `hashcat`, `john`, `ghidra`, `gdb`, `mitmproxy`, `ffuf`, `nuclei`, `subfinder`, `httpx`, `ligolo-ng`, `chisel`, `podman`, `distrobox`), defensive tooling in `manifests/blue-team.yaml` (`detection_hunting`, `dfir_triage`, `hardening_posture`, `ai_defense`), and the sub-1 GB headless `manifests/iot-nano.yaml` profile (`hardware_bus`, `iot_protocols`, `firmware_triage`, `iot_blue_sensor` — zero COSMIC desktop).
+Tools are split cleanly into declarative native host core/defense/IoT/forensics manifests (`manifests/core-native.yaml`, `manifests/blue-team.yaml`, `manifests/iot-nano.yaml`, `manifests/blockchain-forensics.yaml`) and container toolboxes (`manifests/toolboxes.yaml`):
+1. **Native Host Core, Blue Team, IoT Nano & Blockchain Forensics Manifests**: Hardware-direct and high-frequency binaries installed cleanly via Pop!_OS/Ubuntu APT, Go, Rust, or isolated `uv` environments (`nmap`, `masscan`, `wireshark`/`tshark`, `aircrack-ng`, `hcxdumptool`, `hashcat`, `john`, `ghidra`, `gdb`, `mitmproxy`, `ffuf`, `nuclei`, `subfinder`, `httpx`, `ligolo-ng`, `chisel`, `podman`, `distrobox`), defensive tooling in `manifests/blue-team.yaml` (`detection_hunting`, `dfir_triage`, `hardening_posture`, `ai_defense`), the sub-1 GB headless `manifests/iot-nano.yaml` profile (`hardware_bus`, `iot_protocols`, `firmware_triage`, `iot_blue_sensor` — zero COSMIC desktop), and `manifests/blockchain-forensics.yaml` (`bitcoin`, `ethereum-evm`, `xrpl`, `solana`; `onchain_tracing`, `evm_smart_contracts`, `multi_chain_dfir`, `compliance_reporting`).
 2. **First-Party Multi-Arch OCI Toolboxes (`containers/htp-box-*`)**:
-   - Seven clean, first-party multi-arch (`linux/amd64` + `linux/arm64`) `Containerfile`s built strictly from `ubuntu:24.04` / `debian:bookworm-slim` bases:
+   - Eight clean, first-party multi-arch (`linux/amd64` + `linux/arm64`) `Containerfile`s built strictly from `ubuntu:24.04` / `debian:bookworm-slim` bases:
      - `htp-box-net`: Network pivoting, packet crafting, responder/relay, tunnel helpers.
      - `htp-box-web`: Web fuzzing, API auditing, headless proxy/scanner tooling.
      - `htp-box-ad`: Active Directory enumeration, Kerberos, SMB/LDAP, BloodHound/NetExec/Impacket workflows.
@@ -60,6 +60,7 @@ Tools are split cleanly into declarative native host core/defense/IoT manifests 
      - `htp-box-ai`: Isolated AI red-team container mirror (Garak, PyRIT, Promptfoo, DeepTeam, Inspect AI) for air-gapped or containerized runs.
      - `htp-box-blue`: Isolated Blue Team threat hunting, DFIR triage, and host/AI defense container (`yara`, `suricata`, `tshark`, `sleuthkit`, `lynis`, `ripgrep`, `jq`, and isolated Python venv with `volatility3` and `sigma-cli`).
      - `htp-box-iot`: Ultra-lean `debian:bookworm-slim` IoT & hardware security container (`binwalk`, `squashfs-tools`, `i2c-tools`, `can-utils`, `mosquitto-clients`, `tcpdump`, `yara`, `openocd`, `picocom`, `socat`, `jq`, Python `esptool` & `pyserial`).
+     - `htp-box-chain`: Multi-arch `ubuntu:24.04` Blockchain Forensics & Smart-Contract Auditing container (`sqlite3`, `jq`, `graphviz`, and isolated `/opt/htp-chain` venv with `slither-analyzer`, `web3`, `eth-abi`, `xrpl-py`, `base58`, `bech32`, `pyyaml`, `click`, `rich`).
 3. **Engagement Workspace Manager (`htp-eng`)**:
    - Scaffolds `~/.local/share/htp-os/engagements/<name>/{loot,scans,notes,evidence,reports}`, writes schema-validated `scope.yaml`, initializes a tamper-evident `audit.jsonl` hash chain, and tracks the active engagement.
 
@@ -74,7 +75,7 @@ Tools are split cleanly into declarative native host core/defense/IoT manifests 
   - Default `air_gap: true` in engagement policy guarantees zero outbound LLM API calls.
   - Operators can explicitly opt in (`air_gap: false`, `allow_cloud_fallback: true`) per engagement to route complex synthesis to a BYO API endpoint while keeping sensitive loot redacted or local-only.
 - **Scope-Guarded Security MCP Hub (`htp-mcp`)**:
-  - Standards-compliant JSON-RPC 2.0 stdio MCP server exposing **14 tools**: read-only parsing & forensics (`htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_engagement_status`, `htp_scope_check`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_generate_report`), read-only Blue Team & AI Defense (`htp_blue_hunt_logs`, `htp_blue_ai_guard`), and scope-guarded planning/execution (`htp_plan_scan`, `htp_run_scoped_probe`).
+  - Standards-compliant JSON-RPC 2.0 stdio MCP server exposing **16 tools**: read-only parsing & forensics (`htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_engagement_status`, `htp_scope_check`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_generate_report`), read-only Blue Team & AI Defense (`htp_blue_hunt_logs`, `htp_blue_ai_guard`), and scope-guarded planning/execution (`htp_plan_scan`, `htp_run_scoped_probe`).
 
 ### Layer 4: Purple Team AI Security (`manifests/ai-redteam.yaml`, `manifests/blue-team.yaml`, `htp-blue`)
 - **AI Red-Teaming (`manifests/ai-redteam.yaml` + `htp-box-ai`)**: Native isolated `uv` environments on the host for **NVIDIA Garak**, **Microsoft PyRIT**, **Promptfoo**, **DeepTeam**, and **Inspect AI**, pre-wired to target local `ollama` endpoints (`http://127.0.0.1:11434`) or explicitly scoped engagement endpoints.
@@ -97,19 +98,19 @@ A single manifest tree (`manifests/*.yaml`) powers both delivery tracks:
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `core-amd64` | Desktop / Laptop | `amd64` | UEFI `systemd-boot` `.iso` | ~4.5 GB | Native core + `uv` AI tools; pulls boxes & models on demand |
 | `core-amd64-nvidia` | NVIDIA GPU Laptop/Desktop | `amd64` | UEFI `systemd-boot` `.iso` | ~5.0 GB | Same as `core-amd64` + NVIDIA driver & CUDA container toolkit |
-| `full-amd64` | Air-Gap Workstation / USB | `amd64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | All 7 `htp-box-*` tarballs (incl. `htp-box-blue` & `htp-box-iot`) + default 7B/8B Q4 GGUF model |
+| `full-amd64` | Air-Gap Workstation / USB | `amd64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | All 8 `htp-box-*` tarballs (incl. `htp-box-blue`, `htp-box-iot`, `htp-box-chain`) + default 7B/8B Q4 GGUF model |
 | `full-amd64-nvidia` | Air-Gap NVIDIA Workstation | `amd64` | UEFI `systemd-boot` `.iso` | ~11.5 GB | Same as `full-amd64` + NVIDIA driver & CUDA runtime |
 | `core-arm64` | Apple Silicon VMs / ARM64 UEFI | `arm64` | UEFI `systemd-boot` `.iso` | ~4.2 GB | Native ARM64 core + `uv` AI tools |
-| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~10.5 GB | All 7 ARM64 `htp-box-*` tarballs + 3B/7B Q4 GGUF model |
-| `vbox-ova-amd64` | Oracle VirtualBox Appliance | `amd64` | `.ova` (VMDK + OVF) | ~12.0 GB | Full stack (6 toolboxes) + `virtualbox-guest-utils` + snapshot-ready state |
-| `qemu-qcow2-amd64` | QEMU / KVM / libvirt VM | `amd64` | `.qcow2` | ~11.5 GB | Full stack (6 toolboxes) + SPICE/VirtIO guest agents |
+| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~10.5 GB | All 8 ARM64 `htp-box-*` tarballs + 3B/7B Q4 GGUF model |
+| `vbox-ova-amd64` | Oracle VirtualBox Appliance | `amd64` | `.ova` (VMDK + OVF) | ~12.0 GB | Full stack (7 toolboxes incl. `htp-box-chain`) + `virtualbox-guest-utils` + snapshot-ready state |
+| `qemu-qcow2-amd64` | QEMU / KVM / libvirt VM | `amd64` | `.qcow2` | ~11.5 GB | Full stack (7 toolboxes incl. `htp-box-chain`) + SPICE/VirtIO guest agents |
 | `rpi5-arm64` | Raspberry Pi 5 Drop-Box | `arm64` | `.img.xz` (`rpi-uboot`) | ~5.5 GB | Headless/COSMIC-lite + `htp-box-net`/`web`/`blue` + `cpu-lite` 3B model |
 | `jetson-arm64` | NVIDIA Jetson Edge AI | `arm64` | `jetson-uefi` (Provisioner) | Overlay | Native JetPack CUDA + `htp-box-ai` + `jetson-cuda` 7B/8B model |
 | `iot-arm64` | Headless ARM64 IoT SBC / Sensor | `arm64` | `.img.xz` (`rpi-uboot`, headless) | ~850 MB (`0.85 GB`) | `iot-nano.yaml` + `htp-box-iot` + `edge-nano` AI tier (MCP-over-SSH) |
 | `iot-amd64` | Headless x86_64 IoT Probe / Sensor | `amd64` | UEFI `systemd-boot` `.iso` (headless) | ~900 MB (`0.90 GB`) | `iot-nano.yaml` + `htp-box-iot` + `edge-nano` AI tier (MCP-over-SSH) |
-| `system76-amd64` | System76 (Lemur / Darter / Pangolin / Thelio) | `amd64` | UEFI `systemd-boot` `.iso` | ~11.2 GB | System76 DKMS/power/scheduler + all 7 `htp-box-*` toolboxes + `cpu-lite` AI tier |
-| `system76-amd64-nvidia` | System76 NVIDIA (Oryx / Adder / Serval / Thelio) | `amd64` | UEFI `systemd-boot` `.iso` | ~11.8 GB | System76 DKMS/NVIDIA KMS/power/scheduler + all 7 `htp-box-*` toolboxes + `gpu-mid` AI tier |
-| `system76-arm64` | System76 Thelio Astra ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | System76 IO/power/scheduler + all 7 ARM64 `htp-box-*` toolboxes + `gpu-mid` AI tier |
+| `system76-amd64` | System76 (Lemur / Darter / Pangolin / Thelio) | `amd64` | UEFI `systemd-boot` `.iso` | ~11.2 GB | System76 DKMS/power/scheduler + all 8 `htp-box-*` toolboxes + `cpu-lite` AI tier |
+| `system76-amd64-nvidia` | System76 NVIDIA (Oryx / Adder / Serval / Thelio) | `amd64` | UEFI `systemd-boot` `.iso` | ~11.8 GB | System76 DKMS/NVIDIA KMS/power/scheduler + all 8 `htp-box-*` toolboxes + `gpu-mid` AI tier |
+| `system76-arm64` | System76 Thelio Astra ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | System76 IO/power/scheduler + all 8 ARM64 `htp-box-*` toolboxes + `gpu-mid` AI tier |
 
 ---
 

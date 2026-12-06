@@ -76,7 +76,7 @@
           </h1>
 
           <p class="hero-subtitle">
-            A first-party Pop!_OS 24.04 LTS (<code>noble</code>) <strong>Purple Team (Red Team + Blue Team + AI Offense &amp; AI Defense)</strong> security distribution built on the Rust-based COSMIC desktop—combining zero repo pollution, local-first GPU/VRAM AI inference, 6 multi-arch OCI toolboxes, DFIR threat hunting, and fail-closed MCP scope enforcement.
+            A first-party Pop!_OS 24.04 LTS (<code>noble</code>) <strong>Purple Team (Red Team + Blue Team + AI Offense &amp; AI Defense)</strong> security distribution built on the Rust-based COSMIC desktop—combining zero repo pollution, local-first GPU/VRAM AI inference, 8 multi-arch OCI toolboxes (incl. Blockchain Forensics), DFIR threat hunting, and fail-closed MCP scope enforcement.
           </p>
 
           <div class="hero-pills">
@@ -133,8 +133,8 @@
                 <span class="arch-layer-tag">Layer 2 • Multi-Arch Core, DFIR &amp; Labs</span>
                 <span class="arch-layer-pill">podman + distrobox</span>
               </div>
-              <div class="arch-layer-name">First-Party Security Core, Blue DFIR &amp; OCI Toolboxes</div>
-              <div class="arch-layer-items">htp-toolbox (6 OCI Boxes incl. htp-box-blue) • htp-blue • htp-eng • htp-kb • htp-lab • htp-report</div>
+              <div class="arch-layer-name">First-Party Security Core, Blue/Chain DFIR &amp; OCI Toolboxes</div>
+              <div class="arch-layer-items">htp-toolbox (8 OCI Boxes incl. htp-box-blue &amp; htp-box-chain) • htp-blue • htp-chain • htp-eng • htp-kb • htp-lab • htp-report</div>
             </button>
 
             <button type="button" class="arch-layer" data-layer="1" data-color="indigo">
@@ -361,6 +361,7 @@
           <button type="button" class="cli-tab" data-cli="htp-eng" role="tab">htp-eng</button>
           <button type="button" class="cli-tab" data-cli="htp-mcp" role="tab">htp-mcp</button>
           <button type="button" class="cli-tab" data-cli="htp-blue" role="tab">htp-blue</button>
+          <button type="button" class="cli-tab" data-cli="htp-chain" role="tab">htp-chain</button>
           <button type="button" class="cli-tab" data-cli="htp-iot" role="tab">htp-iot</button>
           <button type="button" class="cli-tab" data-cli="htp-kb" role="tab">htp-kb</button>
           <button type="button" class="cli-tab" data-cli="htp-lab" role="tab">htp-lab</button>
@@ -619,6 +620,54 @@
             </div>
             <p class="rt-desc">Rootless Ubuntu 24.04 OCI container packing YARA, Suricata, TShark, Sleuthkit, Lynis, Volatility3, and Sigma-CLI for COSMIC workspace 7 (<code>Blue/DFIR</code>).</p>
             <div class="rt-target">image: localhost/htp/htp-box-blue:0.0.1-alpha</div>
+          </article>
+        </div>
+
+        <div class="eyebrow" style="margin-top:28px;margin-bottom:14px;">Blockchain Forensics &amp; Smart-Contract Auditing (BTC • EVM • XRPL • Solana)</div>
+        <div class="redteam-grid">
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Multi-Chain Classifier</span>
+              <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.68rem;">htp-chain</span>
+            </div>
+            <p class="rt-desc">Offline indicator classification &amp; SHA-256d checksum verification across Bitcoin Base58Check/Bech32, Ethereum EVM <code>0x</code>, XRPL <code>r...</code>, Solana Base58 pubkeys, and <code>.eth</code> ENS names.</p>
+            <div class="rt-target">cmd: htp-chain classify &lt;indicator_or_file&gt; [--json]</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Fund-Flow &amp; Taint Tracer</span>
+              <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.68rem;">htp-chain</span>
+            </div>
+            <p class="rt-desc">Offline JSON/JSONL/CSV transaction graph engine detecting peel chains, smurfing bursts, circular wash loops, 1-hop/2-hop watchlist taint, and Mermaid diagrams.</p>
+            <div class="rt-target">cmd: htp-chain trace &lt;tx_file&gt; [--watchlist file]</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Calldata &amp; Drainer Audit</span>
+              <span class="badge badge-magenta" style="padding:2px 8px;font-size:0.68rem;">htp-chain</span>
+            </div>
+            <p class="rt-desc">Decodes EVM 4-byte selectors &amp; 32-byte ABI words to flag unlimited ERC-20 <code>approve</code> / <code>setApprovalForAll</code> drainers plus Solidity reentrancy, <code>tx.origin</code>, and rug-pull hooks.</p>
+            <div class="rt-target">cmd: htp-chain decode-calldata • audit-contract</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Wallet Artifact DFIR</span>
+              <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.68rem;">htp-chain</span>
+            </div>
+            <p class="rt-desc">Read-only DFIR scanner detecting Ethereum V3 keystores, WIF keys, <code>PRIVATE_KEY=</code>/<code>MNEMONIC=</code> leaks, and BIP-39 hints with automatic secret redaction.</p>
+            <div class="rt-target">cmd: htp-chain artifact-scan &lt;target_dir&gt; [--json]</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">htp-box-chain Multi-Arch</span>
+              <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.68rem;">amd64 + arm64</span>
+            </div>
+            <p class="rt-desc">Rootless Ubuntu 24.04 OCI container packing <code>slither-analyzer</code>, <code>web3</code>, <code>eth-abi</code>, <code>xrpl-py</code>, <code>base58</code>, <code>bech32</code>, <code>sqlite3</code>, <code>jq</code>, and <code>graphviz</code>.</p>
+            <div class="rt-target">image: localhost/htp/htp-box-chain:0.0.1-alpha</div>
           </article>
         </div>
 

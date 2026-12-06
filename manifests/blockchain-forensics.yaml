@@ -1,0 +1,46 @@
+version: "0.0.1-alpha"
+arches:
+  - amd64
+  - arm64
+authorized_use_only: true
+supported_chains:
+  - bitcoin
+  - ethereum-evm
+  - xrpl
+  - solana
+
+groups:
+  onchain_tracing:
+    description: "Multi-chain fund-flow graph tracing, peel-chain/taint clustering, and local forensic indexing"
+    arches: [amd64, arm64]
+    tools:
+      - htp-chain
+      - sqlite3
+      - jq
+      - graphviz
+
+  evm_smart_contracts:
+    description: "Offline EVM smart-contract static vulnerability scanning, Solidity compilation, and ABI inspection"
+    arches: [amd64, arm64]
+    tools:
+      - slither-analyzer
+      - crytic-compile
+      - solc-select
+      - foundry-cast
+
+  multi_chain_dfir:
+    description: "Bitcoin, Ethereum EVM, XRPL, and Solana address/calldata/artifact DFIR libraries"
+    arches: [amd64, arm64]
+    tools:
+      - web3
+      - eth-abi
+      - xrpl-py
+      - base58
+      - bech32
+
+  compliance_reporting:
+    description: "Tamper-evident engagement reporting, Mermaid/Graphviz fund-flow diagrams, and compliance export"
+    arches: [amd64, arm64]
+    tools:
+      - htp-report
+      - graphviz

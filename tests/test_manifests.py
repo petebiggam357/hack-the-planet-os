@@ -77,6 +77,48 @@ def test_blue_team_manifest_toolbox_and_cosmic_workspace() -> None:
     assert ws7[0]["tiling"] is True
 
 
+def test_blockchain_forensics_manifest_and_toolbox() -> None:
+    root = find_repo_root()
+    chain = load_manifest("blockchain-forensics.yaml", root)
+    assert chain["version"] == "0.0.1-alpha"
+    assert set(chain["arches"]) >= {"amd64", "arm64"}
+    assert chain["supported_chains"] == ["bitcoin", "ethereum-evm", "xrpl", "solana"]
+
+    groups = chain["groups"]
+    assert groups["onchain_tracing"]["tools"] == ["htp-chain", "sqlite3", "jq", "graphviz"]
+    assert groups["evm_smart_contracts"]["tools"] == ["slither-analyzer", "crytic-compile", "solc-select", "foundry-cast"]
+    assert groups["multi_chain_dfir"]["tools"] == ["web3", "eth-abi", "xrpl-py", "base58", "bech32"]
+    assert groups["compliance_reporting"]["tools"] == ["htp-report", "graphviz"]
+
+    toolboxes = load_manifest("toolboxes.yaml", root)["toolboxes"]
+    assert len(toolboxes) == 8
+    assert "htp-box-chain" in toolboxes
+    chain_box = toolboxes["htp-box-chain"]
+    assert set(chain_box["platforms"]) == {"linux/amd64", "linux/arm64"}
+    cf_path = root / chain_box["containerfile"]
+    assert cf_path.is_file()
+    cf_text = cf_path.read_text(encoding="utf-8")
+    assert "FROM ubuntu:24.04" in cf_text
+    assert "/opt/htp-chain" in cf_text
+    for pkg in ("sqlite3", "jq", "graphviz", "slither-analyzer", "web3", "eth-abi", "xrpl-py", "base58", "bech32"):
+        assert pkg in cf_text
+
+    flavors = load_manifest("flavors.yaml", root)["flavors"]
+    expected_flavors = (
+        "full-amd64",
+        "full-amd64-nvidia",
+        "full-arm64",
+        "system76-amd64",
+        "system76-amd64-nvidia",
+        "system76-arm64",
+        "vbox-ova-amd64",
+        "qemu-qcow2-amd64",
+    )
+    for fid in expected_flavors:
+        assert "htp-box-chain" in flavors[fid]["prebaked_toolboxes"]
+    assert set(chain_box["included_in_flavors"]) == set(expected_flavors)
+
+
 def test_ai_tier_recommendation() -> None:
     assert recommend_ai_tier("amd64", "none", 0.0) == "cpu-lite"
     assert recommend_ai_tier("amd64", "nvidia", 8.0) == "gpu-mid"

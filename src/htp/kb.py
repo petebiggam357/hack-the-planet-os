@@ -31,6 +31,7 @@ CATEGORIES: dict[str, str] = {
     "blue-hardening": "Host, Kernel, Container & Supply-Chain Hardening",
     "ai-defense": "AI Guardrails, RAG Defense & MCP Egress Security",
     "iot-hardware": "IoT Firmware Triage, Hardware Buses & Edge Sensor Hardening",
+    "blockchain-forensics": "Blockchain Forensics, Smart-Contract Auditing & Wallet DFIR",
 }
 
 
@@ -597,6 +598,66 @@ SEED_PLAYBOOKS: tuple[KBEntry, ...] = (
         mitigations=(
             "Run edge sensors headless without desktop services, isolate telemetry uplinks inside WireGuard tunnels, "
             "apply default-drop `nftables` egress filters, and forward signed logs/hashes to central DFIR storage."
+        ),
+    ),
+    # --- Blockchain Forensics & On-Chain DFIR ---
+    KBEntry(
+        slug="chain-onchain-tracing-clustering",
+        title="Multi-Chain Indicator Validation & On-Chain Fund-Flow Tracing",
+        category="blockchain-forensics",
+        tags="blockchain forensics tracing peel-chain smurfing taint btc evm xrpl solana",
+        reference="HTP-KB-CHAIN-001",
+        summary="Classify multi-chain addresses offline with checksum validation and trace peel chains, smurfing bursts, and 1/2-hop taint.",
+        content=(
+            "1. Validate and classify multi-chain indicators offline (EVM EIP-55, BTC Base58Check/Bech32, XRPL r..., Solana, ENS):\n"
+            "   htp-chain classify indicators.txt --json\n"
+            "2. Ingest JSON, JSONL, or CSV transaction exports to compute inflows, outflows, net flows, and heuristics:\n"
+            "   htp-chain trace transfers.jsonl --watchlist sanctioned.txt --json\n"
+            "3. Inspect detected peel chains, fan-out smurfing bursts, rapid pass-through hops, circular wash loops, "
+            "1-hop/2-hop watchlist taint propagation, and the generated Mermaid flowchart."
+        ),
+        mitigations=(
+            "Verify address checksums before attribution, quarantine 1-hop and 2-hop tainted counterparties for compliance review, "
+            "and preserve immutable hashes of raw ledger exports inside engagement evidence."
+        ),
+    ),
+    KBEntry(
+        slug="chain-smart-contract-drainer-forensics",
+        title="EVM Calldata Drainer Triage & Static Solidity Rug-Pull Auditing",
+        category="blockchain-forensics",
+        tags="blockchain evm calldata approve setApprovalForAll solidity reentrancy rugpull drainer",
+        reference="HTP-KB-CHAIN-002",
+        summary="Decode EVM transaction calldata for unlimited approvals and statically audit Solidity contracts for vulnerabilities and rug-pull hooks.",
+        content=(
+            "1. Decode suspicious transaction calldata offline to spot drainer approvals and proxy upgrades:\n"
+            "   htp-chain decode-calldata 0x095ea7b3... --json\n"
+            "   Flag `approve(..., 2^256-1)` and `setApprovalForAll(..., true)` drainer patterns immediately.\n"
+            "2. Scan Solidity contracts offline for reentrancy `.call{value:...}`, `tx.origin` auth, `delegatecall`, "
+            "`selfdestruct`, unchecked low-level returns, hidden mint/blacklist/fee hooks, and `block.timestamp` randomness:\n"
+            "   htp-chain audit-contract ./contracts --json"
+        ),
+        mitigations=(
+            "Revoke unlimited ERC-20 and ERC-721 approvals immediately (`approve(spender, 0)` / `setApprovalForAll(op, false)`), "
+            "enforce Checks-Effects-Interactions with `ReentrancyGuard`, replace `tx.origin` with `msg.sender`, and cap or renounce privileged mint/fee hooks."
+        ),
+    ),
+    KBEntry(
+        slug="chain-wallet-dfir-key-exposure",
+        title="Wallet Artifact DFIR & Secret-Redacted Key-Exposure Triage",
+        category="blockchain-forensics",
+        tags="blockchain dfir keystore wif bip39 mnemonic private-key redaction wallet",
+        reference="HTP-KB-CHAIN-003",
+        summary="Scan host artifacts read-only for Ethereum V3 keystores, WIF keys, env leaks, and BIP-39 hints with strict secret redaction.",
+        content=(
+            "1. Run a read-only DFIR scan across mounted forensic images or developer workspaces:\n"
+            "   htp-chain artifact-scan ./evidence_root --json\n"
+            "2. Review findings for Ethereum V3 Keystore JSONs (`crypto` + `ciphertext` + `kdf`), Bitcoin WIF private keys, "
+            "`PRIVATE_KEY=` / `MNEMONIC=` leaks, and 12/24-word BIP-39 recovery phrases.\n"
+            "3. Confirm all matched secrets remain strictly redacted in reports and engagement logs before sharing."
+        ),
+        mitigations=(
+            "Rotate compromised keys immediately by sweeping assets to hardware-backed multi-sig wallets, purge plaintext "
+            "`.env`/keystore backups from disk and VCS history, and enforce hardware security modules or KMS signing."
         ),
     ),
 )

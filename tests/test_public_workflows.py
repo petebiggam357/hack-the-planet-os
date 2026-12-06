@@ -166,6 +166,7 @@ def test_build_images_workflow_yaml_validity() -> None:
         "htp-box-ad",
         "htp-box-re",
         "htp-box-ai",
+        "htp-box-chain",
     ]
     oci_uses = "\n".join(str(step.get("uses", "")) for step in oci_job["steps"])
     assert "docker/setup-qemu-action" in oci_uses
