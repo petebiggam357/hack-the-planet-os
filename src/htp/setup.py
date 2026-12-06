@@ -21,6 +21,7 @@ from htp.manifests import (
     detect_hardware,
     find_repo_root,
     load_manifest,
+    recommend_flavor,
     validate_all_manifests,
 )
 
@@ -305,19 +306,32 @@ def cmd_validate() -> None:
 
 @cli.command("detect-hw")
 def cmd_detect_hw() -> None:
-    """Detect host OS, architecture, memory, GPU, and recommended local AI tier."""
+    """Detect host OS, architecture, CPU, memory, GPU, and recommended flavor/AI tier."""
     hw = detect_hardware()
+    arch_display = (
+        "amd64 (x86_64)"
+        if hw.arch == "amd64"
+        else ("arm64 (aarch64)" if hw.arch == "arm64" else hw.arch)
+    )
+    flavor_display = hw.recommended_flavor or recommend_flavor(
+        arch=hw.arch,
+        gpu_vendor=hw.gpu_vendor,
+        is_system76=hw.is_system76,
+        is_jetson=hw.is_jetson,
+    )
     table = Table(title=f"Hack the Planet OS Hardware Profile (v{__version__})")
     table.add_column("Property", style="cyan")
     table.add_column("Detected Value")
     table.add_row("OS", f"{hw.os_name} (id={hw.os_id}, pop_os={hw.is_pop_os})")
-    table.add_row("Architecture", hw.arch)
+    table.add_row("Architecture", arch_display)
+    table.add_row("CPU", hw.cpu_model or "Unknown")
     table.add_row("System RAM", f"{hw.ram_gb} GB")
     table.add_row("GPU", f"{hw.gpu_name} (vendor={hw.gpu_vendor}, vram={hw.vram_gb} GB)")
     table.add_row(
         "System76 Hardware",
         f"Yes ({hw.system76_model or 'System76'})" if hw.is_system76 else "No",
     )
+    table.add_row("Recommended Flavor", flavor_display)
     table.add_row("Recommended AI Tier", hw.ai_tier)
     console.print(table)
 

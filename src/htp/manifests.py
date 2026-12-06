@@ -57,6 +57,8 @@ class HardwareProfile:
     is_jetson: bool
     is_system76: bool = False
     system76_model: str = ""
+    cpu_model: str = ""
+    recommended_flavor: str = ""
 
 
 def find_repo_root(start: Path | None = None) -> Path:
@@ -329,6 +331,21 @@ def _read_ram_gb(path: Path = Path("/proc/meminfo")) -> float:
     return 0.0
 
 
+def _read_cpu_model(path: Path = Path("/proc/cpuinfo")) -> str:
+    try:
+        if not path.is_file():
+            return ""
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if ":" not in line:
+                continue
+            key, value = line.split(":", 1)
+            if key.strip().lower() == "model name":
+                return value.strip()
+    except OSError:
+        return ""
+    return ""
+
+
 def normalize_arch(machine: str | None = None) -> str:
     """Normalize `platform.machine()` to Debian/Pop!_OS arch (`amd64` or `arm64`)."""
     raw = (machine or platform.machine()).lower()
@@ -377,6 +394,28 @@ def recommend_ai_tier(arch: str, gpu_vendor: str, vram_gb: float, is_jetson: boo
     if gpu_vendor in {"nvidia", "amd"} and vram_gb >= 6.0:
         return "gpu-mid"
     return "cpu-lite"
+
+
+def recommend_flavor(
+    arch: str,
+    gpu_vendor: str,
+    is_system76: bool = False,
+    is_jetson: bool = False,
+) -> str:
+    """Select the recommended Hack the Planet OS flavor ID for detected hardware."""
+    if is_system76:
+        if arch == "arm64":
+            return "system76-arm64"
+        if gpu_vendor == "nvidia":
+            return "system76-amd64-nvidia"
+        return "system76-amd64"
+    if is_jetson and arch == "arm64":
+        return "jetson-arm64"
+    if arch == "arm64":
+        return "full-arm64"
+    if gpu_vendor == "nvidia":
+        return "full-amd64-nvidia"
+    return "full-amd64"
 
 
 _DMI_PLACEHOLDERS = {
@@ -445,11 +484,13 @@ def detect_hardware(
     meminfo_path: Path = Path("/proc/meminfo"),
     tegra_path: Path = Path("/etc/nv_tegra_release"),
     dmi_dir: Path = Path("/sys/class/dmi/id"),
+    cpuinfo_path: Path = Path("/proc/cpuinfo"),
 ) -> HardwareProfile:
-    """Detect OS, architecture, memory, GPU vendor/VRAM, System76 DMI, and recommended AI tier."""
+    """Detect OS, architecture, CPU, memory, GPU vendor/VRAM, System76 DMI, flavor, and AI tier."""
     os_id, os_name = _read_os_release(os_release_path)
     arch = normalize_arch()
     ram_gb = _read_ram_gb(meminfo_path)
+    cpu_model = _read_cpu_model(cpuinfo_path)
     is_jetson = tegra_path.is_file()
     is_system76, system76_model = _detect_system76_dmi(dmi_dir)
 
@@ -476,6 +517,12 @@ def detect_hardware(
         vram_gb = max(8.0, round(ram_gb * 0.6, 1)) if ram_gb > 0 else 8.0
 
     tier = recommend_ai_tier(arch=arch, gpu_vendor=gpu_vendor, vram_gb=vram_gb, is_jetson=is_jetson)
+    flavor = recommend_flavor(
+        arch=arch,
+        gpu_vendor=gpu_vendor,
+        is_system76=is_system76,
+        is_jetson=is_jetson,
+    )
     return HardwareProfile(
         os_id=os_id,
         os_name=os_name,
@@ -489,4 +536,6 @@ def detect_hardware(
         is_jetson=is_jetson,
         is_system76=is_system76,
         system76_model=system76_model,
+        cpu_model=cpu_model,
+        recommended_flavor=flavor,
     )

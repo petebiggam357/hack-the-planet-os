@@ -130,6 +130,8 @@ def collect_doctor_report(
             "is_jetson": hw.is_jetson,
             "is_system76": hw.is_system76,
             "system76_model": hw.system76_model,
+            "cpu_model": hw.cpu_model,
+            "recommended_flavor": hw.recommended_flavor,
         },
         "toolchain": {
             "installed": installed_count,

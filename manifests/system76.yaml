@@ -46,7 +46,7 @@ device_profiles:
     dmi_prefixes: ["lemp"]
     arch: "amd64"
     power_mode: "integrated"
-    recommended_flavor: "core-amd64"
+    recommended_flavor: "system76-amd64"
     driver_groups:
       - core_drivers
     oled: false
@@ -56,7 +56,7 @@ device_profiles:
     dmi_prefixes: ["darp"]
     arch: "amd64"
     power_mode: "integrated"
-    recommended_flavor: "full-amd64"
+    recommended_flavor: "system76-amd64"
     driver_groups:
       - core_drivers
     oled: false
@@ -66,7 +66,7 @@ device_profiles:
     dmi_prefixes: ["oryp"]
     arch: "amd64"
     power_mode: "hybrid"
-    recommended_flavor: "full-amd64-nvidia"
+    recommended_flavor: "system76-amd64-nvidia"
     driver_groups:
       - core_drivers
       - nvidia_graphics
@@ -77,18 +77,29 @@ device_profiles:
     dmi_prefixes: ["addw"]
     arch: "amd64"
     power_mode: "hybrid"
-    recommended_flavor: "full-amd64-nvidia"
+    recommended_flavor: "system76-amd64-nvidia"
     driver_groups:
       - core_drivers
       - nvidia_graphics
     oled: true
+
+  serval-ws:
+    description: "System76 Serval WS AMD Ryzen desktop-class x86_64 workstation laptop with discrete NVIDIA RTX GPU"
+    dmi_prefixes: ["serw"]
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "system76-amd64-nvidia"
+    driver_groups:
+      - core_drivers
+      - nvidia_graphics
+    oled: false
 
   pangolin:
     description: "System76 Pangolin AMD Ryzen APU laptop with integrated RDNA graphics"
     dmi_prefixes: ["pang"]
     arch: "amd64"
     power_mode: "integrated"
-    recommended_flavor: "full-amd64"
+    recommended_flavor: "system76-amd64"
     driver_groups:
       - core_drivers
     oled: false
@@ -98,7 +109,7 @@ device_profiles:
     dmi_prefixes: ["thelio"]
     arch: "amd64"
     power_mode: "compute"
-    recommended_flavor: "full-amd64-nvidia"
+    recommended_flavor: "system76-amd64-nvidia"
     driver_groups:
       - core_drivers
       - nvidia_graphics
@@ -109,7 +120,7 @@ device_profiles:
     dmi_prefixes: ["thelio-astra"]
     arch: "arm64"
     power_mode: "compute"
-    recommended_flavor: "full-arm64"
+    recommended_flavor: "system76-arm64"
     driver_groups:
       - core_drivers
       - thelio_arm64

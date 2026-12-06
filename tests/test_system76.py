@@ -94,12 +94,18 @@ def test_system76_manifest_structure_and_validation(tmp_path: Path) -> None:
         "darter-pro",
         "oryx-pro",
         "adder-ws",
+        "serval-ws",
         "pangolin",
         "thelio",
         "thelio-astra",
     }
     assert expected_devices.issubset(set(profiles.keys()))
+    assert profiles["serval-ws"]["arch"] == "amd64"
+    assert profiles["serval-ws"]["dmi_prefixes"] == ["serw"]
+    assert profiles["serval-ws"]["recommended_flavor"] == "system76-amd64-nvidia"
+    assert profiles["lemur-pro"]["recommended_flavor"] == "system76-amd64"
     assert profiles["thelio-astra"]["arch"] == "arm64"
+    assert profiles["thelio-astra"]["recommended_flavor"] == "system76-arm64"
     assert profiles["oryx-pro"]["oled"] is True
 
     # Verify validate_all_manifests catches missing etc_configs source paths
@@ -155,6 +161,10 @@ def test_system76_etc_templates_contents() -> None:
     for prefix, cfg in profiles.items():
         assert cfg["power_mode"] in {"hybrid", "compute", "integrated"}, f"{prefix} invalid power_mode"
         assert cfg["recommended_flavor"] in flavors_doc, f"{prefix} unknown flavor {cfg['recommended_flavor']}"
+    assert profiles["serw*"]["recommended_flavor"] == "system76-amd64-nvidia"
+    assert profiles["serw*"]["ai_tier_hint"] == "gpu-mid"
+    assert profiles["lemp*"]["recommended_flavor"] == "system76-amd64"
+    assert profiles["thelio-astra*"]["recommended_flavor"] == "system76-arm64"
 
 
 def test_system76_live_build_hook_and_staged_install(tmp_path: Path) -> None:
@@ -221,6 +231,72 @@ def test_detect_hardware_oryx_pro_amd64_nvidia(tmp_path: Path, monkeypatch: pyte
     assert hw.gpu_vendor == "nvidia"
     assert hw.vram_gb == 8.0
     assert hw.ai_tier == "gpu-mid"
+    assert hw.recommended_flavor == "system76-amd64-nvidia"
+
+
+def test_detect_hardware_serval_ws_serw12_amd64_nvidia(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    os_rel, meminfo, tegra, dmi_dir = _write_synthetic_host(
+        tmp_path,
+        sys_vendor="System76",
+        board_vendor="System76",
+        product_name="Serval WS",
+        product_version="serw12",
+        mem_kb=65740800,
+    )
+    cpuinfo = tmp_path / "cpuinfo"
+    cpuinfo.write_text(
+        "processor\t: 0\n"
+        "vendor_id\t: AuthenticAMD\n"
+        "model name\t: AMD Ryzen 9 3900 12-Core Processor\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("htp.manifests.normalize_arch", lambda machine=None: "amd64")
+
+    def fake_run_quiet(cmd: list[str]) -> str:
+        if cmd[0] == "lspci":
+            return (
+                "01:00.0 VGA compatible controller [0300]: NVIDIA Corporation "
+                "TU106M [GeForce RTX 2070 Mobile / Max-Q Refresh] [10de:1f14] (rev a1)"
+            )
+        if cmd[0] == "nvidia-smi":
+            return "8192"
+        return ""
+
+    monkeypatch.setattr("htp.manifests._run_quiet", fake_run_quiet)
+
+    hw = detect_hardware(
+        os_release_path=os_rel,
+        meminfo_path=meminfo,
+        tegra_path=tegra,
+        dmi_dir=dmi_dir,
+        cpuinfo_path=cpuinfo,
+    )
+    assert hw.is_system76 is True
+    assert hw.system76_model == "Serval WS (serw12)"
+    assert hw.arch == "amd64"
+    assert hw.cpu_model == "AMD Ryzen 9 3900 12-Core Processor"
+    assert hw.gpu_vendor == "nvidia"
+    assert hw.vram_gb == 8.0
+    assert hw.ai_tier == "gpu-mid"
+    assert hw.recommended_flavor == "system76-amd64-nvidia"
+
+    s76_manifest = load_manifest("system76.yaml", find_repo_root())
+    serval_profile = s76_manifest["device_profiles"]["serval-ws"]
+    assert serval_profile["arch"] == "amd64"
+    assert serval_profile["dmi_prefixes"] == ["serw"]
+    assert serval_profile["recommended_flavor"] == "system76-amd64-nvidia"
+
+    # Also verify htp-setup detect-hw renders CPU and Recommended Flavor rows
+    from click.testing import CliRunner
+    from htp.setup import cli as setup_cli
+
+    monkeypatch.setattr("htp.setup.detect_hardware", lambda: hw)
+    res = CliRunner().invoke(setup_cli, ["detect-hw"])
+    assert res.exit_code == 0, res.output
+    assert "amd64 (x86_64)" in res.output
+    assert "AMD Ryzen 9 3900 12-Core Processor" in res.output
+    assert "Yes (Serval WS (serw12))" in res.output
+    assert "system76-amd64-nvidia" in res.output
 
 
 def test_detect_hardware_lemur_pro_amd64(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -241,6 +317,7 @@ def test_detect_hardware_lemur_pro_amd64(tmp_path: Path, monkeypatch: pytest.Mon
     assert hw.arch == "amd64"
     assert hw.gpu_vendor == "none"
     assert hw.ai_tier == "cpu-lite"
+    assert hw.recommended_flavor == "system76-amd64"
 
 
 def test_detect_hardware_thelio_astra_arm64(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -260,6 +337,7 @@ def test_detect_hardware_thelio_astra_arm64(tmp_path: Path, monkeypatch: pytest.
     assert "thelio-astra-a1" in hw.system76_model
     assert hw.arch == "arm64"
     assert hw.is_jetson is False
+    assert hw.recommended_flavor == "system76-arm64"
 
 
 def test_detect_hardware_non_system76_and_backward_compatibility(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -295,3 +373,5 @@ def test_detect_hardware_non_system76_and_backward_compatibility(tmp_path: Path,
     )
     assert legacy_hw.is_system76 is False
     assert legacy_hw.system76_model == ""
+    assert legacy_hw.cpu_model == ""
+    assert legacy_hw.recommended_flavor == ""
