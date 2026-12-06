@@ -1,0 +1,46 @@
+version: "0.0.1-alpha"
+arches:
+  - amd64
+  - arm64
+authorized_use_only: true
+
+groups:
+  detection_hunting:
+    description: "Endpoint, network, and Sigma/YARA threat hunting and telemetry"
+    arches: [amd64, arm64]
+    tools:
+      - yara
+      - suricata
+      - zeek
+      - osquery
+      - sigma-cli
+
+  dfir_triage:
+    description: "Memory, disk, packet, auditd, and host posture DFIR triage"
+    arches: [amd64, arm64]
+    tools:
+      - volatility3
+      - sleuthkit
+      - tshark
+      - auditd
+      - lynis
+
+  hardening_posture:
+    description: "Kernel, MAC, sandboxing, integrity, and container vulnerability hardening"
+    arches: [amd64, arm64]
+    tools:
+      - nftables
+      - apparmor-utils
+      - firejail
+      - bubblewrap
+      - aide
+      - trivy
+
+  ai_defense:
+    description: "First-party LLM prompt guardrails, MCP tool pinning, model hash attestation, and air-gap egress defense"
+    arches: [amd64, arm64]
+    tools:
+      - prompt-guardrails
+      - mcp-tool-pinning
+      - model-hash-attestation
+      - airgap-egress

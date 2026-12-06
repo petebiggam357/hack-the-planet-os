@@ -21,6 +21,7 @@ EXPECTED_MANIFESTS: dict[str, list[str]] = {
     "core-native.yaml": ["version", "base_os", "codename", "arches", "packaging_policy", "groups"],
     "ai-native.yaml": ["version", "policy", "runtimes", "hardware_tiers", "byo_cloud_gateway", "mcp_hub"],
     "ai-redteam.yaml": ["version", "isolation", "arches", "authorized_use_only", "frameworks"],
+    "blue-team.yaml": ["version", "arches", "groups"],
     "toolboxes.yaml": ["version", "registry_prefix", "runtime", "toolboxes"],
     "cosmic-ux.yaml": ["version", "desktop_environment", "config_dir", "theme_file", "workspaces", "applets", "opsec"],
     "flavors.yaml": ["version", "flavors"],
@@ -157,6 +158,21 @@ def validate_all_manifests(repo_root: Path | None = None) -> list[str]:
                 tier = cfg.get("prebaked_ai_tier")
                 if tier is not None and ai_tiers and tier not in ai_tiers:
                     errors.append(f"flavors.yaml:{fid}: unknown ai tier '{tier}'")
+
+    # Cross-check blue-team manifest groups
+    blue_doc = loaded.get("blue-team.yaml")
+    if blue_doc:
+        blue_arches = set(blue_doc.get("arches", []))
+        if not {"amd64", "arm64"}.issubset(blue_arches):
+            errors.append("blue-team.yaml: arches must include both amd64 and arm64")
+        blue_groups = blue_doc.get("groups", {})
+        if not isinstance(blue_groups, dict):
+            errors.append("blue-team.yaml: groups must be a mapping")
+        else:
+            for req_group in ("detection_hunting", "dfir_triage", "hardening_posture", "ai_defense"):
+                grp = blue_groups.get(req_group)
+                if not isinstance(grp, dict) or not grp.get("tools"):
+                    errors.append(f"blue-team.yaml: group '{req_group}' must define a non-empty tools list")
 
     # Cross-check COSMIC theme & applet workspaces
     cosmic_doc = loaded.get("cosmic-ux.yaml")

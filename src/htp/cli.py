@@ -15,6 +15,7 @@ from rich.table import Table
 from htp import __version__
 from htp.ai import cli as ai_cli
 from htp.audit import cli as audit_cli
+from htp.blue import cli as blue_cli
 from htp.eng import cli as eng_cli
 from htp.eng import get_active_engagement_name, get_engagements_root
 from htp.kb import cli as kb_cli
@@ -212,6 +213,7 @@ cli.add_command(kb_cli, name="kb")
 cli.add_command(lab_cli, name="lab")
 cli.add_command(ai_cli, name="ai")
 cli.add_command(audit_cli, name="audit")
+cli.add_command(blue_cli, name="blue")
 cli.add_command(report_cli, name="report")
 cli.add_command(toolbox_cli, name="toolbox")
 

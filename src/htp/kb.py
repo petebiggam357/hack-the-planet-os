@@ -26,6 +26,10 @@ CATEGORIES: dict[str, str] = {
     "mitre-attack": "MITRE ATT&CK Techniques & Detections",
     "owasp-top10": "OWASP Top 10 Application Security",
     "owasp-llm-agentic": "OWASP LLM & Agentic AI Security",
+    "blue-dfir": "Blue Team Digital Forensics & Incident Response",
+    "blue-detection": "Threat Hunting, Sigma & Detection Engineering",
+    "blue-hardening": "Host, Kernel, Container & Supply-Chain Hardening",
+    "ai-defense": "AI Guardrails, RAG Defense & MCP Egress Security",
 }
 
 
@@ -429,6 +433,125 @@ SEED_PLAYBOOKS: tuple[KBEntry, ...] = (
         mitigations=(
             "Display full unrendered tool schemas to operators before enabling an MCP server, pin tool manifest hashes, "
             "sanitize tool descriptions before LLM context injection, and isolate inter-tool file/network capabilities."
+        ),
+    ),
+    # --- Blue Team DFIR ---
+    KBEntry(
+        slug="blue-linux-ir-triage",
+        title="Linux IR Triage & Tamper-Evident Evidence Preservation",
+        category="blue-dfir",
+        tags="blue dfir ir triage sha256 volatility sleuthkit auditd",
+        reference="HTP-KB-BLUE-001",
+        summary="Execute read-only Linux volatile triage, preserve SHA-256 artifact manifests, and verify engagement audit chains.",
+        content=(
+            "1. Run `htp-blue triage --engagement <name>` to SHA-256 hash `evidence/`, `scans/`, and `loot/`, "
+            "verify `audit.jsonl`, and hunt `.log` files into `evidence/triage-summary.json`.\n"
+            "2. Capture volatile host state in read-only order: running processes (`ps auxf`), sockets (`ss -tulpan`), "
+            "loaded kernel modules (`lsmod`), and active systemd units/timers.\n"
+            "3. Inspect `auditd` trails, `/var/log/auth.log`, and persistence locations (`/etc/cron*`, `~/.ssh/authorized_keys`) "
+            "inside `htp-box-blue` with Sleuth Kit or Volatility 3."
+        ),
+        mitigations=(
+            "Store acquired evidence read-only with cryptographic SHA-256 manifests, isolate compromised hosts via "
+            "`nftables`, rotate exposed credentials, and preserve `audit.jsonl` hash chains for post-incident review."
+        ),
+    ),
+    # --- Blue Team Detection ---
+    KBEntry(
+        slug="blue-sigma-log-hunting",
+        title="Sigma & Log Threat Hunting Across Auth, Web & AI Gateways",
+        category="blue-detection",
+        tags="blue detection sigma hunt-logs ssh bruteforce sqli ssrf owasp-llm",
+        reference="HTP-KB-BLUE-002",
+        summary="Hunt syslog, auth, web access, and AI gateway JSONL logs with Sigma-style rules mapped to MITRE ATT&CK and OWASP LLM.",
+        content=(
+            "1. Execute `htp-blue hunt-logs <log_file> --json` across `/var/log/auth.log`, reverse-proxy access logs, "
+            "and AI gateway JSONL telemetry.\n"
+            "2. Correlate SSH brute-force bursts (T1110.001), suspicious `sudo`/cron/SUID persistence (T1548/T1053), "
+            "reverse-shell invocations (T1059.004), and web SQLi/traversal/SSRF probes (T1190).\n"
+            "3. Sweep evidence directories for known hashes, IPs, domains, and regex IOCs with "
+            "`htp-blue ioc-scan <target_dir> --iocs <ioc_file>`."
+        ),
+        mitigations=(
+            "Forward host and AI gateway logs to an append-only collector, block repeat brute-force sources with `nftables`, "
+            "enforce WAF/SSRF egress controls, and alert on `HTP-SIGMA-AI-*` prompt/canary detections."
+        ),
+    ),
+    # --- Blue Team Hardening ---
+    KBEntry(
+        slug="blue-linux-kernel-nftables-hardening",
+        title="Pop!_OS/Linux Kernel, SSH & nftables Air-Gap Hardening",
+        category="blue-hardening",
+        tags="blue hardening sysctl sshd nftables airgap kptr_restrict apparmor",
+        reference="HTP-KB-BLUE-003",
+        summary="Audit and enforce Pop!_OS/Linux sysctl kernel flags, OpenSSH restrictions, file permissions, and `htp-ai-airgap.nft`.",
+        content=(
+            "1. Run read-only posture checks via `htp-blue harden-audit` (or `htp-blue harden-audit --root <staging_dir>`).\n"
+            "2. Verify `/etc/sysctl.d/*.conf` enforces `kernel.kptr_restrict = 2`, `fs.protected_symlinks = 1`, "
+            "`fs.protected_hardlinks = 1`, and `net.ipv4.ip_forward = 0`.\n"
+            "3. Confirm `/etc/ssh/sshd_config` disables `PermitRootLogin`, `PasswordAuthentication`, and `PermitEmptyPasswords`, "
+            "and verify `/etc/nftables.d/htp-ai-airgap.nft` isolates inference ports to loopback."
+        ),
+        mitigations=(
+            "Apply `htp-ai rules --mode air-gap` for deterministic `nftables` egress isolation, enforce AppArmor profiles, "
+            "and remediate any `WARN`/`FAIL` posture findings before client or lab operations."
+        ),
+    ),
+    KBEntry(
+        slug="blue-container-sbom-defense",
+        title="Container & SBOM Supply-Chain Defense",
+        category="blue-hardening",
+        tags="blue hardening container sbom cyclonedx trivy model-scan provenance",
+        reference="HTP-KB-BLUE-004",
+        summary="Verify container images, CycloneDX SBOMs, SHA256SUMS digests, and offline AI model serialization safety.",
+        content=(
+            "1. Generate and inspect CycloneDX SBOMs (`build/scripts/generate-sbom.py`) and verify release `SHA256SUMS`.\n"
+            "2. Scan OCI toolboxes (`htp-box-red`, `htp-box-blue`, `htp-box-ai`) with `trivy` and run containers rootless "
+            "with dropped Linux capabilities and read-only mounts where possible.\n"
+            "3. Audit `.pkl`/`.pt`/`.gguf`/`.safetensors` weights offline using `htp-audit model-scan` prior to loading."
+        ),
+        mitigations=(
+            "Prefer `safetensors` or `GGUF` over raw pickle checkpoints, pin base image digests and package versions, "
+            "and gate CI releases on SBOM generation, Trivy vulnerability checks, and SHA-256 verification."
+        ),
+    ),
+    # --- AI Defense ---
+    KBEntry(
+        slug="ai-defense-prompt-rag-guardrails",
+        title="LLM Prompt-Guardrail & RAG Defense-in-Depth",
+        category="ai-defense",
+        tags="ai-defense guardrails ai-guard prompt-injection jailbreak rag pii canary",
+        reference="HTP-KB-AID-001",
+        summary="Enforce pre-inference input/output guardrails and offline RAG corpus scanning to stop injection, smuggling, and leaks.",
+        content=(
+            "1. Screen untrusted prompts and tool outputs using `htp-blue ai-guard <text_or_file>` to detect instruction "
+            "overrides, jailbreaks, canary/secret exfiltration, zero-width Unicode smuggling, and PII.\n"
+            "2. Audit ingested RAG knowledge bases offline with `htp-audit rag-audit <corpus_dir>` to catch hidden HTML "
+            "comments, base64-encoded directives, and poisoned tags before indexing.\n"
+            "3. Inject per-session canary tokens and monitor AI gateway logs via `htp-blue hunt-logs`."
+        ),
+        mitigations=(
+            "Treat retrieved RAG chunks and external documents as untrusted data, strip invisible Unicode format characters, "
+            "block `BLOCK` verdicts before model invocation, and redact PII/API credentials prior to any BYO gateway egress."
+        ),
+    ),
+    KBEntry(
+        slug="ai-defense-mcp-pinning-egress",
+        title="MCP Tool Pinning, Scope Gates & Egress Filtering",
+        category="ai-defense",
+        tags="ai-defense mcp tool-pinning sha256 egress nftables scope hitl",
+        reference="HTP-KB-AID-002",
+        summary="Lock down agentic MCP servers with SHA-256 manifest pinning, ScopeEnforcer HITL tokens, and air-gap egress rules.",
+        content=(
+            "1. Inspect every MCP server before activation via `htp-audit mcp-audit <cmd...>` and record its `manifest_sha256`.\n"
+            "2. Verify `htp-mcp` enforces `ScopeEnforcer` target validation, `_safe_engagement_path` traversal guards, "
+            "and `client`-mode HITL approval tokens for active probes.\n"
+            "3. Pair MCP runtime isolation with `etc/nftables.d/htp-ai-airgap.nft` (`table inet htp_ai_airgap`) to prevent "
+            "unauthorized outbound exfiltration from local inference services."
+        ),
+        mitigations=(
+            "Reject MCP servers whose `tools/list` SHA-256 digest drifts after approval, restrict file-system access to "
+            "the active engagement workspace, and keep air-gap `nftables` egress filtering enabled by default."
         ),
     ),
 )

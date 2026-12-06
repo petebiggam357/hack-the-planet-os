@@ -111,3 +111,27 @@ toolboxes:
       - vbox-ova-amd64
       - qemu-qcow2-amd64
       - jetson-arm64
+
+  htp-box-blue:
+    image: "localhost/htp/htp-box-blue:0.0.1-alpha"
+    containerfile: "containers/htp-box-blue/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party Blue Team threat hunting, DFIR triage, and host/AI defense toolbox"
+    gpu_passthrough: false
+    host_network: false
+    exported_binaries:
+      - yara
+      - suricata
+      - tshark
+      - fls
+      - lynis
+      - sigma
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+      - rpi5-arm64

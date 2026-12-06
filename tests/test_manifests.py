@@ -39,6 +39,44 @@ def test_flavors_cover_iso_ova_and_arm64() -> None:
     assert flavors["vbox-ova-amd64"]["format"] == "ova"
 
 
+def test_blue_team_manifest_toolbox_and_cosmic_workspace() -> None:
+    root = find_repo_root()
+    blue = load_manifest("blue-team.yaml", root)
+    assert blue["version"] == "0.0.1-alpha"
+    assert set(blue["arches"]) >= {"amd64", "arm64"}
+    groups = blue["groups"]
+    assert groups["detection_hunting"]["tools"] == ["yara", "suricata", "zeek", "osquery", "sigma-cli"]
+    assert groups["dfir_triage"]["tools"] == ["volatility3", "sleuthkit", "tshark", "auditd", "lynis"]
+    assert groups["hardening_posture"]["tools"] == [
+        "nftables",
+        "apparmor-utils",
+        "firejail",
+        "bubblewrap",
+        "aide",
+        "trivy",
+    ]
+    assert groups["ai_defense"]["tools"] == [
+        "prompt-guardrails",
+        "mcp-tool-pinning",
+        "model-hash-attestation",
+        "airgap-egress",
+    ]
+
+    toolboxes = load_manifest("toolboxes.yaml", root)["toolboxes"]
+    assert "htp-box-blue" in toolboxes
+    assert (root / toolboxes["htp-box-blue"]["containerfile"]).is_file()
+
+    flavors = load_manifest("flavors.yaml", root)["flavors"]
+    for fid in ("full-amd64", "full-amd64-nvidia", "full-arm64", "vbox-ova-amd64", "qemu-qcow2-amd64", "rpi5-arm64"):
+        assert "htp-box-blue" in flavors[fid]["prebaked_toolboxes"]
+
+    cosmic = load_manifest("cosmic-ux.yaml", root)
+    ws7 = [ws for ws in cosmic["workspaces"] if ws["index"] == 7]
+    assert len(ws7) == 1
+    assert ws7[0]["name"] == "Blue/DFIR"
+    assert ws7[0]["tiling"] is True
+
+
 def test_ai_tier_recommendation() -> None:
     assert recommend_ai_tier("amd64", "none", 0.0) == "cpu-lite"
     assert recommend_ai_tier("amd64", "nvidia", 8.0) == "gpu-mid"

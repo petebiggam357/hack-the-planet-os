@@ -88,7 +88,7 @@ def test_build_rpi5_prepare_tree(tmp_path: Path) -> None:
     assert env_map["HTP_FLAVOR_ID"] == "rpi5-arm64"
     assert env_map["HTP_ARCH"] == "arm64"
     assert env_map["HTP_BOOTLOADER"] == "rpi-uboot"
-    assert env_map["HTP_PREBAKED_TOOLBOXES"] == "htp-box-net,htp-box-web"
+    assert env_map["HTP_PREBAKED_TOOLBOXES"] == "htp-box-net,htp-box-web,htp-box-blue"
     assert env_map["HTP_PREBAKED_AI_TIER"] == "cpu-lite"
 
     net_desc = yaml.safe_load((tree_dir / "toolboxes" / "htp-box-net.yaml").read_text(encoding="utf-8"))

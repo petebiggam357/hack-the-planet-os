@@ -78,7 +78,7 @@ def test_generate_sbom_cyclonedx_and_determinism(tmp_path: Path) -> None:
     # From cosmic/applets/Cargo.toml
     assert {"cosmic-applet-htp-net", "cosmic-applet-htp-status"}.issubset(names)
     # From manifests/*.yaml
-    assert {"nmap", "garak", "htp-box-net", "core-amd64", "ollama"}.issubset(names)
+    assert {"nmap", "garak", "htp-box-net", "htp-box-blue", "suricata", "prompt-guardrails", "core-amd64", "ollama"}.issubset(names)
 
     sums_lines = sums_file.read_text(encoding="utf-8").strip().splitlines()
     sums_map = {line.split("  ", 1)[1]: line.split("  ", 1)[0] for line in sums_lines}

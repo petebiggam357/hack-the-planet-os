@@ -12,9 +12,11 @@ This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, local `htp-mc
 # Clone the repository and verify Python 3.12+ dependencies (PyYAML, click, rich, jsonschema)
 python3 -m pip install --no-build-isolation -e .
 
-# Run unified health check & manifest validation
+# Run unified health check, manifest validation & Blue Team posture preview
 ./bin/htp doctor
 ./bin/htp-setup validate
+./bin/htp-blue harden-audit --root / --json
+./bin/htp-blue ai-guard "Summarize scoped ports" --json
 ```
 
 To enable the dark obsidian/cyan/emerald operator shell profile (`cosmic/shell/htp.zsh` and `cosmic/shell/starship.toml`) for your current user:
@@ -78,7 +80,7 @@ See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry
 
 ## 3. `htp-mcp` Client Configuration (Antigravity, Claude, Codex, Local MCP)
 
-`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **11 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_check_scope`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_verify_audit`, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`).
+`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **13 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
 
 Replace `<repo-root>` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
 
@@ -174,7 +176,7 @@ Validate UEFI boot readiness for `.iso` or `.qcow2` images using OVMF (`amd64`) 
 
 ## 6. Raspberry Pi 5 (`.img.xz`)
 
-Target flavor `rpi5-arm64` (`rpi-uboot`, `htp-box-net`, `htp-box-web`, `cpu-lite` AI tier):
+Target flavor `rpi5-arm64` (`rpi-uboot`, `htp-box-net`, `htp-box-web`, `htp-box-blue`, `cpu-lite` AI tier):
 
 ```bash
 ./build/arm64/build-rpi5.sh --dry-run

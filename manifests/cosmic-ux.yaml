@@ -22,6 +22,9 @@ workspaces:
   - index: 6
     name: "Notes/Report"
     tiling: false
+  - index: 7
+    name: "Blue/DFIR"
+    tiling: true
 
 applets:
   - name: "cosmic-applet-htp-net"

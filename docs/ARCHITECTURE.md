@@ -2,7 +2,7 @@
 
 **Version:** `0.0.1-alpha`  
 **Base Platform:** Pop!_OS 24.04 LTS (`noble`) + COSMIC Desktop Environment (Rust / `libcosmic`)  
-**Scope:** Authorized Security Assessment, CTF Operations, Defensive Engineering, and AI Red-Teaming
+**Scope:** Authorized Purple Team Security Assessment, CTF Operations, Blue Team / DFIR Incident Response, and AI Red-Teaming & AI Defense
 
 ---
 
@@ -14,17 +14,18 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
 
 ```text
 +-----------------------------------------------------------------------------+
-| LAYER 4: AI Red-Teaming & LLM Security Suite (Authorized Testing)           |
-|   NVIDIA Garak • Microsoft PyRIT • Promptfoo • DeepTeam • Inspect AI (uv)   |
+| LAYER 4: Purple Team AI Security (AI Red-Teaming & AI Runtime Defense)      |
+|   Red: NVIDIA Garak • Microsoft PyRIT • Promptfoo • DeepTeam • Inspect AI   |
+|   Blue/Defense: htp-blue (Sigma Hunt, IOC Scan, Harden Audit, AI Guard)     |
 +-----------------------------------------------------------------------------+
 | LAYER 3: AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)           |
-|   Ollama / llama.cpp • Auto-Tiered VRAM Profiles • Scope-Guarded htp-mcp    |
+|   Ollama / llama.cpp • Auto-Tiered VRAM Profiles • 13-Tool htp-mcp Hub      |
 +-----------------------------------------------------------------------------+
 | LAYER 2: First-Party Security Core & Multi-Arch OCI Toolboxes               |
-|   Native Host Core (APT/Go/Rust/uv) + htp-box-{net,web,ad,re,ai} + htp-eng  |
+|   Native Core (APT/Go/Rust/uv) + htp-box-{net,web,ad,re,ai,blue} + htp-eng  |
 +-----------------------------------------------------------------------------+
 | LAYER 1: Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel & GPUs)      |
-|   libcosmic Applets • Tiling Presets • systemd-boot/kernelstub • OpSec      |
+|   libcosmic Applets • 7 Tiling Workspaces (incl. Blue/DFIR) • OpSec         |
 +-----------------------------------------------------------------------------+
 ```
 
@@ -36,7 +37,7 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
 - **Base OS**: Ubuntu 24.04 (`noble`) packages + System76 kernel, hardware enablement, and GPU drivers (NVIDIA CUDA, AMD ROCm/Mesa, Intel Vulkan).
 - **Boot & Packaging**: UEFI `systemd-boot` managed via `kernelstub` (no GRUB on UEFI installs; Raspberry Pi 5 uses U-Boot/firmware boot; Jetson uses NVIDIA UEFI). Host packages use **APT + Flatpak** (no Snap).
 - **COSMIC Customization (`cosmic/`)**:
-  - Cyber-dark theme tokens (`cosmic/theme/htp-dark.ron`) and 6 auto-tiling workspace presets (`Recon`, `Web/Proxy`, `Exploit/Shell`, `AI Red-Team`, `Reverse Eng`, `Notes/Report`).
+  - Cyber-dark theme tokens (`cosmic/theme/htp-dark.ron`) and 7 workspace presets (`Recon`, `Web/Proxy`, `Exploit/Shell`, `AI Red-Team`, `Reverse Eng`, `Notes/Report`, and `Blue/DFIR`).
   - **2 Native `libcosmic` Rust Panel Applets**:
     - `cosmic-applet-htp-net`: VPN/WireGuard/Tor status, MAC spoof toggle, and `nftables` killswitch (`cosmic/opsec/htp-anon.sh`).
     - `cosmic-applet-htp-status`: Active engagement badge, active `scope.yaml` mode (`client` vs `lab`), local GPU VRAM telemetry, and Air-Gap toggle.
@@ -44,15 +45,16 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
   - **OpSec Defaults**: `nftables` egress killswitch helper, WireGuard/Tor routing helper, MAC randomization, and `firejail`/`bubblewrap` browser/analysis sandboxing.
 
 ### Layer 2: First-Party Security Core & Multi-Arch Toolboxes
-Tools are split cleanly into two tiers defined in `manifests/core-native.yaml` and `manifests/toolboxes.yaml`:
-1. **Native Host Core**: Hardware-direct and high-frequency binaries installed cleanly via Pop!_OS/Ubuntu APT, Go, Rust, or isolated `uv` environments (`nmap`, `masscan`, `wireshark`/`tshark`, `aircrack-ng`, `hcxdumptool`, `hashcat`, `john`, `ghidra`, `gdb`, `mitmproxy`, `ffuf`, `nuclei`, `subfinder`, `httpx`, `ligolo-ng`, `chisel`, `podman`, `distrobox`).
+Tools are split cleanly into declarative native host core/defense manifests (`manifests/core-native.yaml`, `manifests/blue-team.yaml`) and container toolboxes (`manifests/toolboxes.yaml`):
+1. **Native Host Core & Blue Team Manifests**: Hardware-direct and high-frequency binaries installed cleanly via Pop!_OS/Ubuntu APT, Go, Rust, or isolated `uv` environments (`nmap`, `masscan`, `wireshark`/`tshark`, `aircrack-ng`, `hcxdumptool`, `hashcat`, `john`, `ghidra`, `gdb`, `mitmproxy`, `ffuf`, `nuclei`, `subfinder`, `httpx`, `ligolo-ng`, `chisel`, `podman`, `distrobox`), plus defensive tooling in `manifests/blue-team.yaml` across `detection_hunting` (`yara`, `suricata`, `zeek`, `osquery`, `sigma-cli`), `dfir_triage` (`volatility3`, `sleuthkit`, `tshark`, `auditd`, `lynis`), `hardening_posture` (`nftables`, `apparmor-utils`, `firejail`, `bubblewrap`, `aide`, `trivy`), and `ai_defense` (`prompt-guardrails`, `mcp-tool-pinning`, `model-hash-attestation`, `airgap-egress`).
 2. **First-Party Multi-Arch OCI Toolboxes (`containers/htp-box-*`)**:
-   - Five clean, first-party multi-arch (`linux/amd64` + `linux/arm64`) `Containerfile`s built strictly from `ubuntu:24.04` / `debian:bookworm-slim` bases:
+   - Six clean, first-party multi-arch (`linux/amd64` + `linux/arm64`) `Containerfile`s built strictly from `ubuntu:24.04` / `debian:bookworm-slim` bases:
      - `htp-box-net`: Network pivoting, packet crafting, responder/relay, tunnel helpers.
      - `htp-box-web`: Web fuzzing, API auditing, headless proxy/scanner tooling.
      - `htp-box-ad`: Active Directory enumeration, Kerberos, SMB/LDAP, BloodHound/NetExec/Impacket workflows.
      - `htp-box-re`: Binary analysis, `pwndbg`, `rizin`, `binwalk`, firmware & memory forensics.
      - `htp-box-ai`: Isolated AI red-team container mirror (Garak, PyRIT, Promptfoo, DeepTeam, Inspect AI) for air-gapped or containerized runs.
+     - `htp-box-blue`: Isolated Blue Team threat hunting, DFIR triage, and host/AI defense container (`yara`, `suricata`, `tshark`, `sleuthkit`, `lynis`, `ripgrep`, `jq`, and isolated Python venv with `volatility3` and `sigma-cli`).
 3. **Engagement Workspace Manager (`htp-eng`)**:
    - Scaffolds `~/.local/share/htp-os/engagements/<name>/{loot,scans,notes,evidence,reports}`, writes schema-validated `scope.yaml`, initializes a tamper-evident `audit.jsonl` hash chain, and tracks the active engagement.
 
@@ -66,16 +68,16 @@ Tools are split cleanly into two tiers defined in `manifests/core-native.yaml` a
   - Default `air_gap: true` in engagement policy guarantees zero outbound LLM API calls.
   - Operators can explicitly opt in (`air_gap: false`, `allow_cloud_fallback: true`) per engagement to route complex synthesis to a BYO API endpoint while keeping sensitive loot redacted or local-only.
 - **Scope-Guarded Security MCP Hub (`htp-mcp`)**:
-  - Standards-compliant JSON-RPC 2.0 stdio MCP server exposing read-only parsing (`htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_engagement_status`, `htp_scope_check`, `htp_audit_verify`) and scope-guarded planning/execution (`htp_plan_scan`, `htp_run_scoped_probe`).
+  - Standards-compliant JSON-RPC 2.0 stdio MCP server exposing **13 tools**: read-only parsing & forensics (`htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_engagement_status`, `htp_scope_check`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`), read-only Blue Team & AI Defense (`htp_blue_hunt_logs`, `htp_blue_ai_guard`), and scope-guarded planning/execution (`htp_plan_scan`, `htp_run_scoped_probe`).
 
-### Layer 4: AI Red-Teaming & LLM Security Suite (`manifests/ai-redteam.yaml`)
-- Native isolated `uv` environments on the host (plus `htp-box-ai` multi-arch container) for:
-  - **NVIDIA Garak** (LLM vulnerability scanning)
-  - **Microsoft PyRIT** (multi-turn adversarial risk orchestration)
-  - **Promptfoo** (prompt injection, jailbreak, and guardrail regression testing)
-  - **DeepTeam** (structured red-teaming metrics and policy probing)
-  - **Inspect AI** (reproducible safety & capability evaluations)
-- Pre-wired to target either local `ollama` endpoints (`http://127.0.0.1:11434`) or explicitly scoped engagement endpoints.
+### Layer 4: Purple Team AI Security (`manifests/ai-redteam.yaml`, `manifests/blue-team.yaml`, `htp-blue`)
+- **AI Red-Teaming (`manifests/ai-redteam.yaml` + `htp-box-ai`)**: Native isolated `uv` environments on the host for **NVIDIA Garak**, **Microsoft PyRIT**, **Promptfoo**, **DeepTeam**, and **Inspect AI**, pre-wired to target local `ollama` endpoints (`http://127.0.0.1:11434`) or explicitly scoped engagement endpoints.
+- **Blue Team, DFIR & AI Defense (`htp-blue` / `htp blue` + `manifests/blue-team.yaml` + `htp-box-blue`)**:
+  - `hunt-logs`: Sigma-style log threat hunting across syslog/auth/web/JSONL logs mapped to MITRE ATT&CK and OWASP LLM IDs (`htp_blue_hunt_logs` in `htp-mcp`).
+  - `ioc-scan`: Read-only SHA-256 hash, IP, domain, and regex/pattern IOC scanner.
+  - `harden-audit`: Read-only Pop!_OS/Linux posture scorer for `sshd_config`, `sysctl`, `htp-ai-airgap.nft`, and sensitive file permissions.
+  - `triage`: Engagement evidence/scans/loot SHA-256 hashing, `audit.jsonl` verification, log hunting, and `evidence/triage-summary.json` generation.
+  - `ai-guard`: Defensive runtime guardrail (`ALLOW`/`WARN`/`BLOCK`) evaluating prompt injection, jailbreak overrides, canary/tool exfiltration, zero-width Unicode smuggling, and PII/secret leaks (`htp_blue_ai_guard` in `htp-mcp`).
 
 ---
 
@@ -89,13 +91,13 @@ A single manifest tree (`manifests/*.yaml`) powers both delivery tracks:
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `core-amd64` | Desktop / Laptop | `amd64` | UEFI `systemd-boot` `.iso` | ~4.5 GB | Native core + `uv` AI tools; pulls boxes & models on demand |
 | `core-amd64-nvidia` | NVIDIA GPU Laptop/Desktop | `amd64` | UEFI `systemd-boot` `.iso` | ~5.0 GB | Same as `core-amd64` + NVIDIA driver & CUDA container toolkit |
-| `full-amd64` | Air-Gap Workstation / USB | `amd64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | All 5 `htp-box-*` tarballs + default 7B/8B Q4 GGUF model |
+| `full-amd64` | Air-Gap Workstation / USB | `amd64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | All 6 `htp-box-*` tarballs (incl. `htp-box-blue`) + default 7B/8B Q4 GGUF model |
 | `full-amd64-nvidia` | Air-Gap NVIDIA Workstation | `amd64` | UEFI `systemd-boot` `.iso` | ~11.5 GB | Same as `full-amd64` + NVIDIA driver & CUDA runtime |
 | `core-arm64` | Apple Silicon VMs / ARM64 UEFI | `arm64` | UEFI `systemd-boot` `.iso` | ~4.2 GB | Native ARM64 core + `uv` AI tools |
-| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~10.5 GB | All 5 ARM64 `htp-box-*` tarballs + 3B/7B Q4 GGUF model |
-| `vbox-ova-amd64` | Oracle VirtualBox Appliance | `amd64` | `.ova` (VMDK + OVF) | ~12.0 GB | Full stack + `virtualbox-guest-utils` + snapshot-ready state |
-| `qemu-qcow2-amd64` | QEMU / KVM / libvirt VM | `amd64` | `.qcow2` | ~11.5 GB | Full stack + SPICE/VirtIO guest agents |
-| `rpi5-arm64` | Raspberry Pi 5 Drop-Box | `arm64` | `.img.xz` (`rpi-uboot`) | ~5.5 GB | Headless/COSMIC-lite + `htp-box-net`/`web` + `cpu-lite` 3B model |
+| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~10.5 GB | All 6 ARM64 `htp-box-*` tarballs + 3B/7B Q4 GGUF model |
+| `vbox-ova-amd64` | Oracle VirtualBox Appliance | `amd64` | `.ova` (VMDK + OVF) | ~12.0 GB | Full stack (6 toolboxes) + `virtualbox-guest-utils` + snapshot-ready state |
+| `qemu-qcow2-amd64` | QEMU / KVM / libvirt VM | `amd64` | `.qcow2` | ~11.5 GB | Full stack (6 toolboxes) + SPICE/VirtIO guest agents |
+| `rpi5-arm64` | Raspberry Pi 5 Drop-Box | `arm64` | `.img.xz` (`rpi-uboot`) | ~5.5 GB | Headless/COSMIC-lite + `htp-box-net`/`web`/`blue` + `cpu-lite` 3B model |
 | `jetson-arm64` | NVIDIA Jetson Edge AI | `arm64` | `jetson-uefi` (Provisioner) | Overlay | Native JetPack CUDA + `htp-box-ai` + `jetson-cuda` 7B/8B model |
 
 ---

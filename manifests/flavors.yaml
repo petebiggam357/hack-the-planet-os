@@ -35,8 +35,9 @@ flavors:
       - htp-box-ad
       - htp-box-re
       - htp-box-ai
+      - htp-box-blue
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready Live/Install ISO with all 5 amd64 toolboxes and 7B/8B Q4 local model"
+    description: "Air-gap ready Live/Install ISO with all 6 amd64 toolboxes and 7B/8B Q4 local model"
 
   full-amd64-nvidia:
     tier: "full"
@@ -51,8 +52,9 @@ flavors:
       - htp-box-ad
       - htp-box-re
       - htp-box-ai
+      - htp-box-blue
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 5 toolboxes, and 7B/8B Q4 model"
+    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 6 toolboxes, and 7B/8B Q4 model"
 
   core-arm64:
     tier: "core"
@@ -78,8 +80,9 @@ flavors:
       - htp-box-ad
       - htp-box-re
       - htp-box-ai
+      - htp-box-blue
     prebaked_ai_tier: "cpu-lite"
-    description: "Air-gap ready UEFI ARM64 ISO with all 5 ARM64 toolboxes and 3B Q4 local model"
+    description: "Air-gap ready UEFI ARM64 ISO with all 6 ARM64 toolboxes and 3B Q4 local model"
 
   vbox-ova-amd64:
     tier: "full"
@@ -94,6 +97,7 @@ flavors:
       - htp-box-ad
       - htp-box-re
       - htp-box-ai
+      - htp-box-blue
     prebaked_ai_tier: "cpu-lite"
     description: "Pre-configured VirtualBox OVA appliance with guest additions and full toolbox stack"
 
@@ -110,6 +114,7 @@ flavors:
       - htp-box-ad
       - htp-box-re
       - htp-box-ai
+      - htp-box-blue
     prebaked_ai_tier: "cpu-lite"
     description: "Pre-configured QEMU/KVM QCOW2 image with SPICE/VirtIO agents"
 
@@ -123,6 +128,7 @@ flavors:
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
+      - htp-box-blue
     prebaked_ai_tier: "cpu-lite"
     description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image"
 

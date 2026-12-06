@@ -14,6 +14,7 @@ import click
 
 from htp import __version__
 from htp.audit import scan_model_file
+from htp.blue import evaluate_ai_guard, hunt_log_file
 from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
 from htp.kb import CATEGORIES, get_default_kb_path, search_kb
 from htp.scope import ScopeEnforcer, compute_approval_token, load_scope, verify_audit_log
@@ -296,6 +297,30 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "htp_blue_hunt_logs",
+        "description": "Read-only: hunt an in-engagement log file (syslog/auth/web/JSONL) with built-in Sigma-style rules mapped to MITRE ATT&CK and OWASP LLM.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["relative_path"],
+            "properties": {
+                "relative_path": {"type": "string"},
+                "brute_force_threshold": {"type": "integer", "default": 5, "minimum": 2, "maximum": 100},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "htp_blue_ai_guard",
+        "description": "Read-only: evaluate text against defensive AI runtime guardrails (prompt injection, jailbreak overrides, canary/tool exfil, zero-width smuggling, PII/secrets).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["text"],
+            "properties": {
+                "text": {"type": "string"},
+            },
+        },
+    },
 ]
 
 
@@ -503,6 +528,17 @@ class HtpMcpServer:
             else:
                 raise ValueError("'formats' must be an array of 'md' and/or 'html'.")
             return generate_engagement_report(eng_dir, formats=formats, repo_root=self.repo_root)
+
+        if name == "htp_blue_hunt_logs":
+            eng_dir = self._resolve(engagement)
+            log_path = _safe_engagement_path(eng_dir, str(args["relative_path"]))
+            threshold = max(2, int(args.get("brute_force_threshold", 5)))
+            report = hunt_log_file(log_path, brute_force_threshold=threshold)
+            report["relative_path"] = str(log_path.relative_to(eng_dir.resolve()))
+            return report
+
+        if name == "htp_blue_ai_guard":
+            return evaluate_ai_guard(str(args["text"]))
 
         raise ValueError(f"Unknown tool: {name}")
 

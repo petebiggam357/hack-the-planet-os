@@ -285,6 +285,31 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
                     ],
                 )
 
+        elif stem == "blue-team":
+            for grp_name, grp in sorted((data.get("groups") or {}).items()):
+                for tool in grp.get("tools") or []:
+                    tool_name = str(tool)
+                    eco = "first-party" if grp_name == "ai_defense" else "apt"
+                    purl = (
+                        f"pkg:generic/{tool_name}@{VERSION}"
+                        if eco == "first-party"
+                        else f"pkg:deb/ubuntu/{tool_name}?distro=noble"
+                    )
+                    _add_component(
+                        registry,
+                        bom_ref=f"blue-team:{tool_name}",
+                        comp_type="application",
+                        name=tool_name,
+                        version=VERSION if eco == "first-party" else "noble",
+                        group=f"blue-team:{grp_name}",
+                        purl=purl,
+                        description=str(grp.get("description", "")) or None,
+                        properties=[
+                            {"name": "htp:source", "value": rel_path},
+                            {"name": "htp:ecosystem", "value": eco},
+                        ],
+                    )
+
         elif stem == "ai-native":
             for rt_key, rt in sorted((data.get("runtimes") or {}).items()):
                 _add_component(

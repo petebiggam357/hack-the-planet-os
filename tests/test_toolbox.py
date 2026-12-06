@@ -19,7 +19,7 @@ def test_toolbox_list_and_status() -> None:
     assert res_list.exit_code == 0, res_list.output
     data = json.loads(res_list.output)
     names = {item["name"] for item in data["toolboxes"]}
-    assert {"htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai"} == names
+    assert {"htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue"} == names
 
     res_status = runner.invoke(cli, ["status", "--json"])
     assert res_status.exit_code == 0, res_status.output

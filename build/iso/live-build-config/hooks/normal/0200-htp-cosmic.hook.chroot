@@ -21,6 +21,7 @@ cat <<'EOF' > /etc/htp-os/cosmic-workspaces.conf
 4=AI Red-Team:tiling
 5=Reverse Eng:tiling
 6=Notes/Report:floating
+7=Blue/DFIR:tiling
 EOF
 
 # 2. Configure default operator shell (zsh + starship)

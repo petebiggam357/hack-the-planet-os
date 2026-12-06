@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "htp-os"
 version = "0.0.1-alpha"
-description = "Hack the Planet OS: Pop!_OS 24.04 COSMIC + AI-Native & AI Red-Team Security Operating System"
+description = "Hack the Planet OS: Pop!_OS 24.04 COSMIC + AI-Native & Purple Team (Red + Blue + AI Defense) Security Operating System"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
@@ -20,6 +20,7 @@ dependencies = [
 htp = "htp.cli:main"
 htp-ai = "htp.ai:main"
 htp-audit = "htp.audit:main"
+htp-blue = "htp.blue:main"
 htp-eng = "htp.eng:main"
 htp-kb = "htp.kb:main"
 htp-lab = "htp.lab:main"
