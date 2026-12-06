@@ -39,14 +39,14 @@
 +-----------------------------------------------------------------------------+
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md) for the full technical design.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md), and [docs/ROADMAP.md](docs/ROADMAP.md) for architecture, deployment, verification, and roadmap details.
 
 ## Core Subsystems (`v0.0.1-alpha`)
 
 | Component | Entry Point / Path | Purpose |
 | :--- | :--- | :--- |
 | **Unified Operator CLI** | [`bin/htp`](bin/htp) | Umbrella CLI providing `htp version`, `htp doctor` (manifests, hardware/VRAM tier, 14-binary toolchain, active engagement), and subcommands (`setup`, `eng`, `mcp`, `kb`, `lab`, `ai`, `audit`, `report`, `toolbox`). |
-| **Transformer & Validator** | [`bin/htp-setup`](bin/htp-setup) | Validates all manifests/schemas, detects host OS/GPU/VRAM tier, compiles flavor plans, and previews Pop!_OS 24.04 provisioning (`--dry-run` default). |
+| **Transformer & Validator** | [`bin/htp-setup`](bin/htp-setup) | Validates all manifests/schemas, detects host OS/GPU/VRAM tier, compiles flavor plans, previews Pop!_OS 24.04 provisioning (`--dry-run` default), and stages non-destructive chroot trees via `apply --execute --target-root <dir>`. |
 | **Local AI & Air-Gap Manager** | [`bin/htp-ai`](bin/htp-ai) | Renders VRAM-tiered Ollama & llama.cpp `systemd` user units (`systemd/user/`) and `nftables` Air-Gap egress rules (`status`, `render-units`, `air-gap-rules`, `apply --dry-run`). |
 | **Offline AI Security Auditor** | [`bin/htp-audit`](bin/htp-audit) | Static `model-scan` (`.pkl`/`.pt`/`.bin` via `pickletools.genops`, `.safetensors` bounds, `.gguf` metadata/SSTI), live stdio `mcp-audit`, and `rag-audit` corpus scanner. |
 | **Engagement Manager** | [`bin/htp-eng`](bin/htp-eng) | Scaffolds scoped workspaces (`loot/`, `scans/`, `notes/`, `evidence/`, `reports/`), writes schema-validated `scope.yaml`, and manages SHA-256 hash-chained `audit.jsonl`. |
@@ -55,7 +55,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROAD
 | **Offline Knowledge Base** | [`bin/htp-kb`](bin/htp-kb) | Zero-network SQLite FTS5 (`porter unicode61`) security playbook database seeded with 21 curated entries across Linux PrivEsc, Web/API, MITRE ATT&CK, OWASP Top 10, and OWASP LLM & Agentic AI. |
 | **Offline AI Practice Labs** | [`bin/htp-lab`](bin/htp-lab) | Loopback/stdio vulnerable AI lab manager (`list`, `inspect`, `start --dry-run`, `stop --dry-run`) backing [`prompt-injection-lab`](labs/prompt-injection-lab/README.md), [`mcp-tool-audit-lab`](labs/mcp-tool-audit-lab/README.md), and [`rag-poison-lab`](labs/rag-poison-lab/README.md). |
 | **Multi-Arch Toolbox Manager** | [`bin/htp-toolbox`](bin/htp-toolbox) | Manages the 5 first-party `linux/amd64` + `linux/arm64` OCI toolboxes (`htp-box-net`, `htp-box-web`, `htp-box-ad`, `htp-box-re`, `htp-box-ai`) with `list`, `status`, `build`, `export-shims`, and `run` ([`containers/`](containers/htp-box-net/Containerfile)). |
-| **COSMIC Cyber UX & Packaging** | [`cosmic/`](cosmic/theme/htp-dark.ron) | `htp-dark.ron` theme, pure-Rust stdlib `cosmic-applet-htp-net` & `cosmic-applet-htp-status` telemetry applets, `.desktop` entries, `build-debs.sh`, `htp-anon.sh`, Plymouth splash, and COSMIC Greeter config. |
+| **COSMIC Cyber UX & Packaging** | [`cosmic/`](cosmic/applets/README.md) | `htp-dark.ron` theme, operator shell dotfiles (`cosmic/shell/starship.toml`, `cosmic/shell/htp.zsh`), pure-Rust stdlib `cosmic-applet-htp-net` & `cosmic-applet-htp-status` telemetry applets, `.desktop` entries, `build-debs.sh`, `htp-anon.sh`, Plymouth splash, and COSMIC Greeter config. |
 | **Build, SBOM & Release Pipeline** | [`build/`](build/scripts/generate-sbom.py) | Pop!_OS 24.04 `live-build` hooks & `--prepare-tree` staging (`build/iso/`), deterministic CycloneDX 1.5 SBOM & `SHA256SUMS` (`generate-sbom.py`), UEFI `qemu-smoke-test.sh`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), and [`.github/workflows/release-artifacts.yml`](.github/workflows/release-artifacts.yml). |
 
 ## Multi-Flavor & Multi-Arch Matrix
@@ -92,8 +92,9 @@ All artifacts are generated from [`manifests/flavors.yaml`](manifests/flavors.ya
 # 2. Detect host Pop!_OS / GPU / VRAM tier
 ./bin/htp-setup detect-hw
 
-# 3. Preview full provisioning plan (safe --dry-run default)
+# 3. Preview full provisioning plan (safe --dry-run default) or stage into a chroot/target dir
 ./bin/htp-setup apply --flavor full --dry-run
+./bin/htp-setup apply --flavor full --arch amd64-nvidia --ai-tier gpu-pro --execute --target-root /tmp/htp-stage
 
 # 4. Create a scoped engagement workspace, verify targets & generate reports
 ./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1
@@ -152,6 +153,7 @@ A self-contained, zero-CDN interactive web showcase lives in [`site/`](site/inde
 
 ## Release Staging & Verification
 
+- **Installation & Release Guides**: Follow [docs/INSTALLATION.md](docs/INSTALLATION.md) for staged Pop!_OS 24.04 provisioning, `htp-mcp` JSON client setup (Antigravity, Claude, Codex), ISO/OVA/QCOW2/RPi5/Jetson deployment, and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for pre-public `v0.0.1-alpha` verification, SBOM/checksums, QEMU smoke checks, and promotion criteria.
 - **Manual Release Staging Workflow ([`.github/workflows/release-artifacts.yml`](.github/workflows/release-artifacts.yml))**: Triggered on demand via `workflow_dispatch` (`flavor`: `core`/`full`, `arch`: `amd64`/`amd64-nvidia`/`arm64`) with `0.0.1-alpha` pinning. Runs full verification, builds `htp-cosmic-applets_0.0.1-alpha_<arch>.deb`, stages and archives the Pop!_OS 24.04 `live-build` preview tree (`build-iso.sh --prepare-tree`), emits CycloneDX 1.5 SBOM + `SHA256SUMS`, and uploads artifacts without altering repository visibility.
 
 Run the offline verification suite locally (zero external network access required):
@@ -164,4 +166,4 @@ cargo test --manifest-path cosmic/applets/Cargo.toml
 python3 build/scripts/generate-sbom.py --output /tmp/htp-sbom-check.json
 ```
 
-- Test coverage: **72 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_build_pipeline.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_release_staging.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`).
+- Test coverage: **75 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_build_pipeline.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_release_staging.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`).

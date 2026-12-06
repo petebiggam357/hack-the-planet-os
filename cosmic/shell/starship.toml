@@ -1,0 +1,124 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Starship Operator Prompt — Dark Obsidian / Neon Cyan / Emerald Cyber-Ops Theme
+# Palette aligned with cosmic/theme/htp-dark.ron
+
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = true
+command_timeout = 500
+palette = "htp_dark"
+
+format = """
+[┌─](bold muted)\
+[ ◈ htp-os ](bg:surface fg:cyan bold)\
+${custom.htp_engagement}\
+${custom.htp_airgap}\
+$container\
+$directory\
+$git_branch\
+$git_status\
+$python\
+$rust\
+$golang\
+$cmd_duration\
+$line_break\
+[└─](bold muted)$character"""
+
+[palettes.htp_dark]
+obsidian = "#070B14"
+surface = "#0F172A"
+surface_alt = "#1E293B"
+cyan = "#22D3EE"
+emerald = "#10B981"
+amber = "#F59E0B"
+magenta = "#EC4899"
+text = "#F8FAFC"
+muted = "#94A3B8"
+
+[character]
+success_symbol = "[❯](bold emerald)"
+error_symbol = "[❯](bold magenta)"
+vimcmd_symbol = "[❮](bold cyan)"
+
+[directory]
+style = "bold cyan"
+format = " [in $path]($style)[$read_only]($read_only_style)"
+truncation_length = 4
+truncate_to_repo = true
+read_only = " "
+read_only_style = "bold magenta"
+
+[container]
+symbol = "⬢ "
+style = "bold amber"
+format = " [$symbol$name]($style)"
+
+[git_branch]
+symbol = " "
+style = "bold emerald"
+format = " [on $symbol$branch]($style)"
+
+[git_status]
+style = "bold amber"
+format = '([ \[$all_status$ahead_behind\]]($style))'
+conflicted = "="
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+untracked = "?${count}"
+stashed = "*${count}"
+modified = "!${count}"
+staged = "+${count}"
+renamed = "»${count}"
+deleted = "✘${count}"
+
+[python]
+symbol = "py:"
+style = "muted"
+format = " [${symbol}${pyenv_prefix}(${version})]($style)"
+
+[rust]
+symbol = "rs:"
+style = "muted"
+format = " [${symbol}($version)]($style)"
+
+[golang]
+symbol = "go:"
+style = "muted"
+format = " [${symbol}($version)]($style)"
+
+[cmd_duration]
+min_time = 2000
+style = "amber"
+format = " [⏱ $duration]($style)"
+
+[custom.htp_engagement]
+description = "Active Hack the Planet OS engagement from .active pointer"
+command = """
+dir="${HTP_ENGAGEMENTS_DIR:-$HOME/.local/share/htp-os/engagements}"
+if [ -r "$dir/.active" ]; then
+  eng="$(tr -d '\\r\\n' < "$dir/.active")"
+  [ -n "$eng" ] && printf '%s' "$eng"
+fi
+"""
+when = """
+dir="${HTP_ENGAGEMENTS_DIR:-$HOME/.local/share/htp-os/engagements}"
+[ -s "$dir/.active" ]
+"""
+shell = ["sh"]
+style = "bg:surface_alt fg:emerald bold"
+format = "[ eng:$output ]($style)"
+
+[custom.htp_airgap]
+description = "Local AI Air-Gap / Gateway mode indicator"
+command = """
+if [ "${HTP_AIR_GAP:-1}" = "0" ]; then
+  printf 'CLOUD-GW'
+else
+  printf 'AIRGAP'
+fi
+"""
+when = "true"
+shell = ["sh"]
+style = "bg:surface_alt fg:cyan bold"
+format = "[ $output ]($style)"

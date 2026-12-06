@@ -1,0 +1,203 @@
+# Hack the Planet OS (`htp-os`) — Installation & Deployment Guide (`v0.0.1-alpha`)
+
+This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, local `htp-mcp` client integration, Pop!_OS `live-build` ISOs, VirtualBox `.ova` / QEMU `.qcow2` appliances, Raspberry Pi 5 `.img.xz`, and NVIDIA Jetson Edge AI deployment.
+
+> **Authorized Use & Host Safety (`v0.0.1-alpha`):** All mutating installers (`htp-setup apply`, `htp-ai apply`, `htp-anon.sh`, `build-iso.sh`, `build-debs.sh`) default to `--dry-run`. Bare host `htp-setup apply --execute` without `--target-root` is intentionally disabled in `v0.0.1-alpha` so running workstations are never modified accidentally.
+
+---
+
+## 1. Local Workspace & CLI Installation
+
+```bash
+# Clone the repository and verify Python 3.12+ dependencies (PyYAML, click, rich, jsonschema)
+python3 -m pip install --no-build-isolation -e .
+
+# Run unified health check & manifest validation
+./bin/htp doctor
+./bin/htp-setup validate
+```
+
+To enable the dark obsidian/cyan/emerald operator shell profile (`cosmic/shell/htp.zsh` and `cosmic/shell/starship.toml`) for your current user:
+
+```bash
+mkdir -p ~/.config/htp ~/.config/cosmic
+cp cosmic/theme/htp-dark.ron ~/.config/cosmic/htp-dark.ron
+cp cosmic/shell/starship.toml ~/.config/starship.toml
+cp cosmic/shell/htp.zsh ~/.config/htp/htp.zsh
+# Add to ~/.zshrc:
+#   source ~/.config/htp/htp.zsh
+```
+
+---
+
+## 2. Pop!_OS 24.04 (`noble`) Staged & Live Provisioning
+
+`htp-os` preserves Pop!_OS 24.04 LTS (`noble`), UEFI `systemd-boot` + `kernelstub`, and APT + Flatpak (zero Snap).
+
+### Hardware Detection & Dry-Run Preview
+
+```bash
+./bin/htp-setup detect-hw
+./bin/htp-setup plan --flavor full --arch auto --ai-tier auto
+./bin/htp-setup apply --flavor full --arch auto --ai-tier auto --dry-run
+```
+
+### Non-Destructive Staged Provisioning (`--target-root`)
+
+Use `--execute --target-root <dir>` to populate a chroot, container rootfs, or staging directory offline without touching the running host OS:
+
+```bash
+./bin/htp-setup apply \
+  --flavor full \
+  --arch amd64-nvidia \
+  --ai-tier gpu-pro \
+  --execute \
+  --target-root /tmp/htp-chroot-stage
+```
+
+This writes the deterministic flavor descriptor, executable chroot provisioner, air-gap firewall policy, systemd user units, COSMIC theme, Starship/Zsh dotfiles, and engagement schema into `<dir>`:
+- `etc/htp-os/flavor.yaml`
+- `etc/htp-os/htp-provision.sh` (`chmod 0755`, defaults to `--dry-run`)
+- `etc/nftables.d/htp-ai-airgap.nft` (`table inet htp_ai_airgap`)
+- `usr/lib/systemd/user/htp-ollama.service`
+- `usr/lib/systemd/user/htp-llama-server.service`
+- `etc/skel/.config/cosmic/htp-dark.ron`
+- `etc/skel/.config/starship.toml`
+- `etc/skel/.config/htp/htp.zsh`
+- `schemas/scope.schema.json`
+
+### Live Pop!_OS Chroot Provisioning
+
+Inside a Pop!_OS 24.04 target chroot (or dedicated build VM), review the staged `etc/htp-os/htp-provision.sh` and `build/iso/live-build-config/hooks/normal/*.hook.chroot` scripts, then invoke `htp-provision.sh --execute` inside the chroot only.
+
+### COSMIC Applets & `.deb` Installation
+
+See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry builds, `.deb` generation (`./cosmic/packaging/build-debs.sh --out-dir build/out --execute`), and optional online `libcosmic` panel widget integration.
+
+---
+
+## 3. `htp-mcp` Client Configuration (Antigravity, Claude, Codex, Local MCP)
+
+`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **11 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_check_scope`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_verify_audit`, `htp_kb_search`, `htp_model_scan`, `htp_generate_report`).
+
+Replace `/path/to/hack-the-planet-os` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
+
+### Antigravity / Claude Desktop / Generic MCP JSON (`mcpServers`)
+
+```json
+{
+  "mcpServers": {
+    "htp-os": {
+      "command": "/path/to/hack-the-planet-os/bin/htp-mcp",
+      "args": [],
+      "env": {
+        "HTP_ENGAGEMENTS_DIR": "/home/YOUR_USER/.local/share/htp-os/engagements"
+      }
+    }
+  }
+}
+```
+
+### Claude Code (`.mcp.json` or CLI)
+
+Use the exact `mcpServers` JSON above in project `.mcp.json`, or register via CLI:
+
+```bash
+claude mcp add htp-os \
+  -e HTP_ENGAGEMENTS_DIR="$HOME/.local/share/htp-os/engagements" \
+  -- /path/to/hack-the-planet-os/bin/htp-mcp
+```
+
+### OpenAI Codex CLI (`~/.codex/config.toml` & JSON Equivalent)
+
+```toml
+[mcp_servers.htp_os]
+command = "/path/to/hack-the-planet-os/bin/htp-mcp"
+args = []
+
+[mcp_servers.htp_os.env]
+HTP_ENGAGEMENTS_DIR = "/home/YOUR_USER/.local/share/htp-os/engagements"
+```
+
+Verify the server handshake offline before connecting a client:
+
+```bash
+printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' | ./bin/htp-mcp
+```
+
+---
+
+## 4. Pop!_OS 24.04 ISO (`live-build`)
+
+`build/iso/build-iso.sh` supports non-root `live-build` workspace staging (`--prepare-tree`) and all 6 ISO profiles from `manifests/flavors.yaml`:
+
+| Flavor | Arch | Command |
+| :--- | :--- | :--- |
+| `core-amd64` | `amd64` | `./build/iso/build-iso.sh --flavor core --arch amd64 --dry-run` |
+| `core-amd64-nvidia` | `amd64` | `./build/iso/build-iso.sh --flavor core --arch amd64-nvidia --dry-run` |
+| `full-amd64` | `amd64` | `./build/iso/build-iso.sh --flavor full --arch amd64 --dry-run` |
+| `full-amd64-nvidia` | `amd64` | `./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run` |
+| `core-arm64` | `arm64` | `./build/iso/build-iso.sh --flavor core --arch arm64 --dry-run` |
+| `full-arm64` | `arm64` | `./build/iso/build-iso.sh --flavor full --arch arm64 --dry-run` |
+
+Stage a reproducible `live-build` directory (non-root, offline-safe):
+
+```bash
+./build/iso/build-iso.sh --flavor core --arch amd64 --prepare-tree /tmp/htp-live-build
+```
+
+This populates `config/` (bootloaders, `0100-htp-policy`, `0200-htp-cosmic`, `0300-htp-ai-stack` chroot hooks, `htp-core.list.chroot`), `manifests/`, `schemas/`, `cosmic/{theme,plymouth,greeter}/`, and `htp-flavor.env`.
+
+---
+
+## 5. VirtualBox `.ova` & QEMU `.qcow2` Appliances
+
+Packer HCL2 templates live in [`build/ova/htp-vbox.pkr.hcl`](../build/ova/htp-vbox.pkr.hcl) (`virtualbox-iso` -> `.ova` with EFI/VMSVGA and `qemu` -> `.qcow2` with EFI/KVM):
+
+```bash
+packer init build/ova/htp-vbox.pkr.hcl
+packer validate build/ova/htp-vbox.pkr.hcl
+
+# Build both appliances from full-amd64 ISO
+packer build build/ova/htp-vbox.pkr.hcl
+```
+
+Validate UEFI boot readiness for `.iso` or `.qcow2` images using OVMF (`amd64`) or AAVMF (`arm64`):
+
+```bash
+./build/scripts/qemu-smoke-test.sh --arch amd64 --format iso --dry-run
+./build/scripts/qemu-smoke-test.sh --arch amd64 --format qcow2 --dry-run
+./build/scripts/qemu-smoke-test.sh --arch arm64 --format iso --dry-run
+```
+
+---
+
+## 6. Raspberry Pi 5 (`.img.xz`)
+
+Target flavor `rpi5-arm64` (`rpi-uboot`, `htp-box-net`, `htp-box-web`, `cpu-lite` AI tier):
+
+```bash
+./build/arm64/build-rpi5.sh --dry-run
+```
+
+Once assembled into `build/out/htp-os-0.0.1-alpha-rpi5-arm64.img.xz`, verify `SHA256SUMS` and flash to microSD/NVMe:
+
+```bash
+sha256sum -c build/out/SHA256SUMS --ignore-missing
+xzcat build/out/htp-os-0.0.1-alpha-rpi5-arm64.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+```
+
+---
+
+## 7. NVIDIA Jetson Edge AI Setup (`jetson-arm64`)
+
+Target flavor `jetson-arm64` (`jetson-uefi`, JetPack CUDA, `htp-box-ai`, `jetson-cuda` 7B–8B quantized local inference):
+
+```bash
+# Verify Jetson hardware & JetPack release detection
+./bin/htp-setup detect-hw
+./bin/htp-ai render-units --tier jetson-cuda
+./build/arm64/setup-jetson.sh --dry-run
+```
+
+On a live NVIDIA Jetson (`/etc/nv_tegra_release` present), verify JetPack CUDA and `nvidia-smi` / `tegrastats` availability before enabling `htp-ollama.service` in air-gapped loopback mode (`127.0.0.1:11434`).
