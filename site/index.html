@@ -143,7 +143,7 @@
                 <span class="arch-layer-pill">systemd-boot</span>
               </div>
               <div class="arch-layer-name">COSMIC Rust Desktop &amp; System76 Hardware Stack</div>
-              <div class="arch-layer-items">htp-dark.ron • 7 Workspaces (incl. Blue/DFIR) • libcosmic Applets • htp-anon.sh</div>
+              <div class="arch-layer-items">htp-dark.ron • System76 DKMS/Power/Scheduler (/etc) • 7 Workspaces • libcosmic Applets</div>
             </button>
           </div>
 
@@ -164,14 +164,15 @@
           <div class="eyebrow">Multi-Arch Build Matrix</div>
           <h2 class="section-title">Interactive Flavor &amp; Multi-Arch Selector</h2>
           <p class="section-desc">
-            Every ISO, VirtualBox OVA, Raspberry Pi 5 drop-box image, and Jetson Orin overlay compiles declaratively from <code>manifests/flavors.yaml</code> with UEFI <code>systemd-boot</code> or platform-native bootloaders.
+            Every ISO (including dedicated System76 Oryx/Thelio &amp; Thelio Astra hardware targets), VirtualBox OVA, Raspberry Pi 5 drop-box image, and Jetson Orin overlay compiles declaratively from <code>manifests/flavors.yaml</code> with UEFI <code>systemd-boot</code>, System76 DKMS/Power/Scheduler <code>/etc</code> optimization, or platform-native bootloaders.
           </p>
         </div>
 
         <div class="filter-bar" role="group" aria-label="Filter flavors by target capability">
-          <button type="button" class="filter-pill is-active" data-filter="all">All Targets (7)</button>
+          <button type="button" class="filter-pill is-active" data-filter="all">All Targets (9)</button>
           <button type="button" class="filter-pill" data-filter="amd64">amd64</button>
           <button type="button" class="filter-pill" data-filter="arm64">arm64</button>
+          <button type="button" class="filter-pill" data-filter="system76">System76 Hardware</button>
           <button type="button" class="filter-pill" data-filter="iot">IoT Nano (&lt;900 MB)</button>
           <button type="button" class="filter-pill" data-filter="nvidia">NVIDIA CUDA</button>
           <button type="button" class="filter-pill" data-filter="airgap">Prebaked / Air-Gap</button>
@@ -222,6 +223,21 @@
                 <button type="button" class="copy-btn" data-copy="#insp-build-cmd">Copy</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div class="policy-row" style="margin-top:24px;">
+          <div class="policy-card">
+            <h4>System76 DKMS &amp; Kernel Modules</h4>
+            <p>Provisions <code>system76-dkms</code>, <code>system76-acpi-dkms</code>, and <code>system76-io-dkms</code> with <code>/etc/modules-load.d/system76.conf</code>, NVIDIA DRM KMS <code>modprobe.d</code>, and Thelio IO/OLED <code>udev</code> rules.</p>
+          </div>
+          <div class="policy-card">
+            <h4>System76 Power &amp; Scheduler /etc Tuning</h4>
+            <p>Configures <code>system76-power</code> graphics/compute modes and <code>/etc/system76-scheduler/assignments/htp-os.ron</code> to prioritize <code>cosmic-comp</code>, <code>ollama</code>, <code>llama-server</code>, <code>hashcat</code>, <code>tshark</code>, and <code>htp-mcp</code>.</p>
+          </div>
+          <div class="policy-card">
+            <h4>Oryx/Thelio &amp; Thelio Astra ISOs</h4>
+            <p>Dedicated <code>system76-amd64-nvidia</code> (Oryx Pro, Adder WS, Serval WS, Thelio) and <code>system76-arm64</code> (Thelio Astra) ISOs pack all 7 OCI toolboxes with DMI auto-detection in <code>htp-setup</code>.</p>
           </div>
         </div>
       </div>

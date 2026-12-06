@@ -31,6 +31,7 @@ on:
         options:
           - core
           - full
+          - system76
       iso_arch:
         description: "Target architecture for live-build staging"
         required: false
@@ -115,6 +116,16 @@ jobs:
           test -f "${TREE_DIR}/htp-flavor.env"
           test -f "${TREE_DIR}/config/bootloaders/systemd-boot/loader.conf"
           ./build/scripts/qemu-smoke-test.sh --arch amd64 --format iso --dry-run
+
+      - name: Stage and verify System76 NVIDIA ISO workspace
+        run: |
+          S76_TREE_DIR="build/out/live-build-system76-amd64-nvidia"
+          ./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --prepare-tree "${S76_TREE_DIR}"
+          test -f "${S76_TREE_DIR}/htp-flavor.env"
+          test -f "${S76_TREE_DIR}/config/bootloaders/systemd-boot/loader.conf"
+          test -f "${S76_TREE_DIR}/config/hooks/normal/0150-htp-system76.hook.chroot"
+          test -d "${S76_TREE_DIR}/cosmic/system76"
+          test -d "${S76_TREE_DIR}/config/includes.chroot/usr/share/htp-os/system76"
 
       - name: Upload staged live-build ISO workspace
         uses: actions/upload-artifact@v4

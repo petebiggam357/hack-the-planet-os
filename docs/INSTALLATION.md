@@ -1,6 +1,6 @@
 # Hack the Planet OS (`htp-os`) — Installation & Deployment Guide (`v0.0.1-alpha`)
 
-This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, local `htp-mcp` client integration, Pop!_OS `live-build` ISOs, VirtualBox `.ova` / QEMU `.qcow2` appliances, Raspberry Pi 5 `.img.xz`, NVIDIA Jetson Edge AI, and sub-1 GB headless `iot-nano` (`iot-arm64` / `iot-amd64`) deployment.
+This guide covers staged Pop!_OS 24.04 LTS (`noble`) provisioning, dedicated System76 hardware tuning (`system76-amd64`, `system76-amd64-nvidia`, `system76-arm64`), local `htp-mcp` client integration, Pop!_OS `live-build` ISOs, VirtualBox `.ova` / QEMU `.qcow2` appliances, Raspberry Pi 5 `.img.xz`, NVIDIA Jetson Edge AI, and sub-1 GB headless `iot-nano` (`iot-arm64` / `iot-amd64`) deployment.
 
 > **Authorized Use & Host Safety (`v0.0.1-alpha`):** All mutating installers (`htp-setup apply`, `htp-ai apply`, `htp-anon.sh`, `build-iso.sh`, `build-debs.sh`) default to `--dry-run`. Bare host `htp-setup apply --execute` without `--target-root` is intentionally disabled in `v0.0.1-alpha` so running workstations are never modified accidentally.
 
@@ -43,12 +43,14 @@ cp cosmic/shell/htp.zsh ~/.config/htp/htp.zsh
 ```bash
 ./bin/htp-setup detect-hw
 ./bin/htp-setup plan --flavor full --arch auto --ai-tier auto
+./bin/htp-setup plan --flavor system76 --arch amd64-nvidia --ai-tier auto
 ./bin/htp-setup apply --flavor full --arch auto --ai-tier auto --dry-run
+./bin/htp-setup apply --flavor system76 --arch amd64-nvidia --dry-run
 ```
 
 ### Non-Destructive Staged Provisioning (`--target-root`)
 
-Use `--execute --target-root <dir>` to populate a chroot, container rootfs, or staging directory offline without touching the running host OS:
+Use `--execute --target-root <dir>` to populate a chroot, container rootfs, or staging directory offline without touching the running host OS. System76 driver packages and `/etc` tuning files are automatically included when `--flavor system76` is selected, `--with-system76` is passed, or `htp-setup detect-hw` identifies System76 DMI hardware (disable with `--no-with-system76` on non-`system76` flavors):
 
 ```bash
 ./bin/htp-setup apply \
@@ -57,6 +59,13 @@ Use `--execute --target-root <dir>` to populate a chroot, container rootfs, or s
   --ai-tier gpu-pro \
   --execute \
   --target-root /tmp/htp-chroot-stage
+
+# Or stage with dedicated System76 drivers + /etc configs (or --flavor core --with-system76)
+./bin/htp-setup apply \
+  --flavor system76 \
+  --arch amd64-nvidia \
+  --execute \
+  --target-root /tmp/htp-system76-stage
 ```
 
 This writes the deterministic flavor descriptor, executable chroot provisioner, air-gap firewall policy, systemd user units, COSMIC theme, Starship/Zsh dotfiles, and engagement schema into `<dir>`:
@@ -69,6 +78,12 @@ This writes the deterministic flavor descriptor, executable chroot provisioner, 
 - `etc/skel/.config/starship.toml`
 - `etc/skel/.config/htp/htp.zsh`
 - `schemas/scope.schema.json`
+- When `--flavor system76`, `--with-system76`, or System76 DMI is active:
+  - `etc/modules-load.d/system76.conf`
+  - `etc/modprobe.d/system76-htp.conf`
+  - `etc/udev/rules.d/60-system76-htp.rules`
+  - `etc/system76-scheduler/assignments/htp-os.ron`
+  - `etc/htp-os/system76-profiles.yaml`
 
 ### Live Pop!_OS Chroot Provisioning
 
@@ -133,7 +148,7 @@ printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"
 
 ## 4. Pop!_OS 24.04 ISO (`live-build`)
 
-`build/iso/build-iso.sh` supports non-root `live-build` workspace staging (`--prepare-tree`) and all 6 ISO profiles from `manifests/flavors.yaml`:
+`build/iso/build-iso.sh` supports non-root `live-build` workspace staging (`--prepare-tree`) and all 9 ISO profiles from `manifests/flavors.yaml`:
 
 | Flavor | Arch | Command |
 | :--- | :--- | :--- |
@@ -143,14 +158,18 @@ printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"
 | `full-amd64-nvidia` | `amd64` | `./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run` |
 | `core-arm64` | `arm64` | `./build/iso/build-iso.sh --flavor core --arch arm64 --dry-run` |
 | `full-arm64` | `arm64` | `./build/iso/build-iso.sh --flavor full --arch arm64 --dry-run` |
+| `system76-amd64` | `amd64` | `./build/iso/build-iso.sh --flavor system76 --arch amd64 --dry-run` |
+| `system76-amd64-nvidia` | `amd64` | `./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --dry-run` |
+| `system76-arm64` | `arm64` | `./build/iso/build-iso.sh --flavor system76 --arch arm64 --dry-run` |
 
 Stage a reproducible `live-build` directory (non-root, offline-safe):
 
 ```bash
 ./build/iso/build-iso.sh --flavor core --arch amd64 --prepare-tree /tmp/htp-live-build
+./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --prepare-tree /tmp/htp-s76-live-build
 ```
 
-This populates `config/` (bootloaders, `0100-htp-policy`, `0200-htp-cosmic`, `0300-htp-ai-stack` chroot hooks, `htp-core.list.chroot`), `manifests/`, `schemas/`, `cosmic/{theme,plymouth,greeter}/`, and `htp-flavor.env`.
+This populates `config/` (bootloaders, `0100-htp-policy`, `0150-htp-system76`, `0200-htp-cosmic`, `0300-htp-ai-stack` chroot hooks, `htp-core.list.chroot`), `manifests/`, `schemas/`, `cosmic/{theme,plymouth,greeter,system76}/`, and `htp-flavor.env`.
 
 ---
 
@@ -227,3 +246,20 @@ Target flavors `iot-arm64` (~850 MB, `.img.xz`, `rpi-uboot`) and `iot-amd64` (~9
 ./bin/htp-iot bus-check --json
 ./bin/htp-iot sensor-config --mode purple-edge --iface eth0 --dry-run
 ```
+
+---
+
+## 9. System76 Hardware Optimization (`system76-amd64`, `system76-amd64-nvidia`, `system76-arm64`)
+
+[`manifests/system76.yaml`](../manifests/system76.yaml), [`cosmic/system76/`](../cosmic/system76/system76-profiles.yaml), and [`build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot`](../build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot) provide first-party hardware tuning for System76 laptops and workstations while preserving UEFI `systemd-boot` + `kernelstub` (zero GRUB):
+
+- **Dedicated System76 ISO Flavors**:
+  - `system76-amd64` (~11.2 GB, `cpu-lite`): Lemur Pro, Darter Pro, Pangolin, and non-NVIDIA Thelio systems with all 7 toolboxes.
+  - `system76-amd64-nvidia` (~11.8 GB, `gpu-mid`): Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with `nvidia_graphics` (`system76-driver-nvidia`, `system76-oled`) and Wayland KMS (`nvidia-drm modeset=1`).
+  - `system76-arm64` (~11.0 GB, `gpu-mid`): System76 Thelio Astra ARM64 workstation with `thelio_arm64` (`system76-io-dkms`, `system76-power`, `system76-scheduler`) and all 7 ARM64 toolboxes.
+- **Staged `/etc` Driver, Power & Scheduler Stack**:
+  - `cosmic/system76/modules-load.d/system76.conf` -> `/etc/modules-load.d/system76.conf`
+  - `cosmic/system76/modprobe.d/system76-htp.conf` -> `/etc/modprobe.d/system76-htp.conf`
+  - `cosmic/system76/udev/60-system76-htp.rules` -> `/etc/udev/rules.d/60-system76-htp.rules`
+  - `cosmic/system76/scheduler/htp-os.ron` -> `/etc/system76-scheduler/assignments/htp-os.ron`
+  - `cosmic/system76/system76-profiles.yaml` -> `/etc/htp-os/system76-profiles.yaml`

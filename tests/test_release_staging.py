@@ -115,6 +115,77 @@ def test_build_iso_prepare_tree(
     assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-{flavor}-{arch}.iso"
 
 
+@pytest.mark.parametrize(
+    ("arch", "expected_base_arch", "expected_nvidia"),
+    [
+        ("amd64-nvidia", "amd64", "true"),
+        ("arm64", "arm64", "false"),
+    ],
+)
+def test_build_iso_system76_prepare_tree(
+    tmp_path: Path,
+    arch: str,
+    expected_base_arch: str,
+    expected_nvidia: str,
+) -> None:
+    tree_dir = tmp_path / f"live-build-system76-{arch}"
+    proc = subprocess.run(
+        [
+            "bash",
+            str(ISO_SCRIPT),
+            "--flavor",
+            "system76",
+            "--arch",
+            arch,
+            "--prepare-tree",
+            str(tree_dir),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert f"Staged Pop!_OS 24.04 live-build workspace: {tree_dir}" in proc.stdout
+    assert "[DRY-RUN]" in proc.stdout
+
+    expected_system76_files = [
+        tree_dir / "htp-flavor.env",
+        tree_dir / "config" / "includes.chroot" / "etc" / "htp-os" / "htp-flavor.env",
+        tree_dir / "config" / "hooks" / "normal" / "0150-htp-system76.hook.chroot",
+        tree_dir / "manifests" / "system76.yaml",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "manifests" / "system76.yaml",
+        tree_dir / "cosmic" / "system76" / "modules-load.d" / "system76.conf",
+        tree_dir / "cosmic" / "system76" / "modprobe.d" / "system76-htp.conf",
+        tree_dir / "cosmic" / "system76" / "udev" / "60-system76-htp.rules",
+        tree_dir / "cosmic" / "system76" / "scheduler" / "htp-os.ron",
+        tree_dir / "cosmic" / "system76" / "system76-profiles.yaml",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "system76" / "modules-load.d" / "system76.conf",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "system76" / "modprobe.d" / "system76-htp.conf",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "system76" / "udev" / "60-system76-htp.rules",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "system76" / "scheduler" / "htp-os.ron",
+        tree_dir / "config" / "includes.chroot" / "usr" / "share" / "htp-os" / "system76" / "system76-profiles.yaml",
+    ]
+    for path in expected_system76_files:
+        assert path.is_file(), f"Missing System76 staged file: {path}"
+
+    s76_hook = tree_dir / "config" / "hooks" / "normal" / "0150-htp-system76.hook.chroot"
+    assert os.access(s76_hook, os.X_OK), f"Staged hook must be executable: {s76_hook}"
+
+    env_map = _parse_env_file(tree_dir / "htp-flavor.env")
+    assert env_map["HTP_VERSION"] == "0.0.1-alpha"
+    assert env_map["HTP_FLAVOR"] == "system76"
+    assert env_map["HTP_FLAVOR_ID"] == f"system76-{arch}"
+    assert env_map["HTP_ARCH"] == expected_base_arch
+    assert env_map["HTP_TARGET_ARCH"] == arch
+    assert env_map["HTP_TIER"] == "system76"
+    assert env_map["HTP_BOOTLOADER"] == "systemd-boot"
+    assert env_map["HTP_NVIDIA_DRIVER"] == expected_nvidia
+    assert env_map["HTP_SYSTEM76_DRIVERS"] == "true"
+    assert env_map["HTP_PREBAKED_TOOLBOXES"] == "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot"
+    assert env_map["HTP_PREBAKED_AI_TIER"] == "gpu-mid"
+    assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-system76-{arch}.iso"
+
+
 def test_build_iso_default_dry_run_preserved() -> None:
     proc = subprocess.run(
         ["bash", str(ISO_SCRIPT)],
@@ -209,6 +280,11 @@ def test_site_cli_showcase_and_zero_cdn() -> None:
         assert f'data-cli="{data_cli}"' in html, f"Missing CLI tab attribute {data_cli} in site/index.html"
         assert f">{label}</button>" in html, f"Missing CLI tab label {label} in site/index.html"
         assert f'"{data_cli}":' in js, f"Missing CLI_TABS key {data_cli} in site/app.js"
+
+    assert "system76-amd64-nvidia" in js
+    assert "system76-arm64" in js
+    assert "Thelio Astra" in js
+    assert "System76 DKMS" in html
 
     node_bin = shutil.which("node")
     if node_bin:

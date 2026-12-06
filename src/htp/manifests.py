@@ -25,6 +25,7 @@ EXPECTED_MANIFESTS: dict[str, list[str]] = {
     "iot-nano.yaml": ["version", "desktop_environment", "size_budget_mb", "arches", "groups"],
     "toolboxes.yaml": ["version", "registry_prefix", "runtime", "toolboxes"],
     "cosmic-ux.yaml": ["version", "desktop_environment", "config_dir", "theme_file", "workspaces", "applets", "opsec"],
+    "system76.yaml": ["version", "vendor", "arches", "groups", "etc_configs", "device_profiles"],
     "flavors.yaml": ["version", "flavors"],
 }
 
@@ -43,6 +44,8 @@ class HardwareProfile:
     ai_tier: str
     is_pop_os: bool
     is_jetson: bool
+    is_system76: bool = False
+    system76_model: str = ""
 
 
 def find_repo_root(start: Path | None = None) -> Path:
@@ -207,6 +210,35 @@ def validate_all_manifests(repo_root: Path | None = None) -> list[str]:
             if not apath or not (root / apath / "Cargo.toml").is_file():
                 errors.append(f"cosmic-ux.yaml: missing applet Cargo.toml in '{apath}'")
 
+    # Cross-check System76 hardware drivers, /etc config templates, and device profiles
+    s76_doc = loaded.get("system76.yaml")
+    if s76_doc:
+        if s76_doc.get("vendor") != "System76":
+            errors.append("system76.yaml: vendor must be 'System76'")
+        s76_arches = set(s76_doc.get("arches", []))
+        if not {"amd64", "arm64"}.issubset(s76_arches):
+            errors.append("system76.yaml: arches must include both amd64 and arm64")
+        s76_groups = s76_doc.get("groups", {})
+        if not isinstance(s76_groups, dict):
+            errors.append("system76.yaml: groups must be a mapping")
+        else:
+            for req_group in ("core_drivers", "nvidia_graphics", "thelio_arm64"):
+                grp = s76_groups.get(req_group)
+                if not isinstance(grp, dict) or not grp.get("packages"):
+                    errors.append(f"system76.yaml: group '{req_group}' must define a non-empty packages list")
+        etc_configs = s76_doc.get("etc_configs", {})
+        if not isinstance(etc_configs, dict) or not etc_configs:
+            errors.append("system76.yaml: etc_configs must be a non-empty mapping")
+        else:
+            for src_rel, target_path in etc_configs.items():
+                if not src_rel or not (root / src_rel).is_file():
+                    errors.append(f"system76.yaml: missing etc_configs template '{src_rel}'")
+                if not str(target_path).startswith("/etc/"):
+                    errors.append(f"system76.yaml: etc_configs target '{target_path}' must start with '/etc/'")
+        profiles = s76_doc.get("device_profiles", {})
+        if not isinstance(profiles, dict) or not profiles:
+            errors.append("system76.yaml: device_profiles must be a non-empty mapping")
+
     return errors
 
 
@@ -285,16 +317,79 @@ def recommend_ai_tier(arch: str, gpu_vendor: str, vram_gb: float, is_jetson: boo
     return "cpu-lite"
 
 
+_DMI_PLACEHOLDERS = {
+    "",
+    "none",
+    "not applicable",
+    "not specified",
+    "default string",
+    "to be filled by o.e.m.",
+    "system version",
+    "system product name",
+    "1.0",
+    "0.0",
+}
+
+
+def _read_dmi_field(dmi_dir: Path, field: str) -> str:
+    path = dmi_dir / field
+    try:
+        if not path.is_file():
+            return ""
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def _detect_system76_dmi(dmi_dir: Path = Path("/sys/class/dmi/id")) -> tuple[bool, str]:
+    """Detect System76 vendor and model identifier from Linux sysfs DMI files."""
+    if not dmi_dir.is_dir():
+        return (False, "")
+
+    sys_vendor = _read_dmi_field(dmi_dir, "sys_vendor")
+    board_vendor = _read_dmi_field(dmi_dir, "board_vendor")
+    if "system76" not in sys_vendor.lower() and "system76" not in board_vendor.lower():
+        return (False, "")
+
+    product_name = _read_dmi_field(dmi_dir, "product_name")
+    product_version = _read_dmi_field(dmi_dir, "product_version")
+    board_name = _read_dmi_field(dmi_dir, "board_name")
+    product_family = _read_dmi_field(dmi_dir, "product_family")
+
+    clean_name = "" if product_name.lower() in _DMI_PLACEHOLDERS else product_name
+    clean_ver = "" if product_version.lower() in _DMI_PLACEHOLDERS else product_version
+    clean_board = "" if board_name.lower() in _DMI_PLACEHOLDERS else board_name
+    clean_family = "" if product_family.lower() in _DMI_PLACEHOLDERS else product_family
+
+    if clean_name and clean_ver:
+        if clean_ver.lower() in clean_name.lower():
+            return (True, clean_name)
+        if clean_name.lower() in clean_ver.lower():
+            return (True, clean_ver)
+        return (True, f"{clean_name} ({clean_ver})")
+    if clean_ver:
+        return (True, clean_ver)
+    if clean_name:
+        return (True, clean_name)
+    if clean_board:
+        return (True, clean_board)
+    if clean_family:
+        return (True, clean_family)
+    return (True, "System76")
+
+
 def detect_hardware(
     os_release_path: Path = Path("/etc/os-release"),
     meminfo_path: Path = Path("/proc/meminfo"),
     tegra_path: Path = Path("/etc/nv_tegra_release"),
+    dmi_dir: Path = Path("/sys/class/dmi/id"),
 ) -> HardwareProfile:
-    """Detect OS, architecture, memory, GPU vendor/VRAM, and recommended local AI tier."""
+    """Detect OS, architecture, memory, GPU vendor/VRAM, System76 DMI, and recommended AI tier."""
     os_id, os_name = _read_os_release(os_release_path)
     arch = normalize_arch()
     ram_gb = _read_ram_gb(meminfo_path)
     is_jetson = tegra_path.is_file()
+    is_system76, system76_model = _detect_system76_dmi(dmi_dir)
 
     gpu_vendor = "none"
     gpu_name = "CPU-only / Integrated"
@@ -308,7 +403,7 @@ def detect_hardware(
                 gpu_name = line.split(":", 2)[-1].strip()
                 vram_gb = _estimate_nvidia_vram_gb(gpu_name)
                 break
-            if re.search(r"amd|ati|radeon", line, re.IGNORECASE) and gpu_vendor == "none":
+            if re.search(r"\b(?:amd|ati|radeon)\b", line, re.IGNORECASE) and gpu_vendor == "none":
                 gpu_vendor = "amd"
                 gpu_name = line.split(":", 2)[-1].strip()
                 vram_gb = 8.0
@@ -330,4 +425,6 @@ def detect_hardware(
         ai_tier=tier,
         is_pop_os=(os_id == "pop"),
         is_jetson=is_jetson,
+        is_system76=is_system76,
+        system76_model=system76_model,
     )

@@ -1,0 +1,94 @@
+version: "0.0.1-alpha"
+vendor: "System76"
+description: "DMI hardware prefix mappings to system76-power mode and recommended Hack the Planet OS flavor"
+
+profiles:
+  "oryp*":
+    model_name: "Oryx Pro"
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+    nvidia: true
+    oled_capable: true
+    ai_tier_hint: "gpu-mid"
+
+  "lemp*":
+    model_name: "Lemur Pro"
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "core-amd64"
+    nvidia: false
+    oled_capable: false
+    ai_tier_hint: "cpu-lite"
+
+  "darp*":
+    model_name: "Darter Pro"
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "full-amd64"
+    nvidia: false
+    oled_capable: false
+    ai_tier_hint: "cpu-lite"
+
+  "gaze*":
+    model_name: "Gazelle"
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+    nvidia: true
+    oled_capable: false
+    ai_tier_hint: "gpu-mid"
+
+  "addw*":
+    model_name: "Adder WS"
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+    nvidia: true
+    oled_capable: true
+    ai_tier_hint: "gpu-mid"
+
+  "serw*":
+    model_name: "Serval WS"
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+    nvidia: true
+    oled_capable: false
+    ai_tier_hint: "gpu-pro"
+
+  "bonw*":
+    model_name: "Bonobo WS"
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+    nvidia: true
+    oled_capable: false
+    ai_tier_hint: "gpu-pro"
+
+  "pang*":
+    model_name: "Pangolin"
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "full-amd64"
+    nvidia: false
+    oled_capable: false
+    ai_tier_hint: "cpu-lite"
+
+  "thelio-astra*":
+    model_name: "Thelio Astra"
+    arch: "arm64"
+    power_mode: "compute"
+    recommended_flavor: "full-arm64"
+    nvidia: true
+    oled_capable: false
+    ai_tier_hint: "gpu-pro"
+
+  "thelio*":
+    model_name: "Thelio"
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+    nvidia: true
+    oled_capable: false
+    ai_tier_hint: "gpu-pro"

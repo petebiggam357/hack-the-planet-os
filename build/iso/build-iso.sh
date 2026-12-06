@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hack the Planet OS (htp-os) v0.0.1-alpha
 # Dual-Track Pop!_OS 24.04 (noble) systemd-boot + kernelstub ISO Builder Skeleton
-# Reads manifests/flavors.yaml and constructs either 'core' or 'full' ISOs for amd64/amd64-nvidia/arm64.
+# Reads manifests/flavors.yaml and constructs 'core', 'full', or 'system76' ISOs for amd64/amd64-nvidia/arm64.
 
 set -euo pipefail
 
@@ -20,10 +20,10 @@ usage() {
 Hack the Planet OS ISO Builder v${VERSION}
 
 Usage:
-  build-iso.sh --flavor <core|full> --arch <amd64|amd64-nvidia|arm64> [--dry-run|--execute] [--prepare-tree DIR]
+  build-iso.sh --flavor <core|full|system76> --arch <amd64|amd64-nvidia|arm64> [--dry-run|--execute] [--prepare-tree DIR]
 
 Options:
-  --flavor             ISO flavor tier (core ~4.5 GB, full ~11 GB air-gap ready)
+  --flavor             ISO flavor tier (core ~4.5 GB, full ~11 GB air-gap ready, system76 ~11-11.8 GB System76-tuned)
   --arch               Target architecture profile (amd64, amd64-nvidia, arm64)
   --dry-run            Print validated build plan without invoking live-build (default)
   --execute            Run live-build + distinst + systemd-boot ISO assembly (requires root & Pop!_OS build deps)
@@ -66,8 +66,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "${FLAVOR}" in
-    core|full) ;;
-    *) echo "Invalid --flavor '${FLAVOR}' (expected core or full)" >&2; exit 2 ;;
+    core|full|system76) ;;
+    *) echo "Invalid --flavor '${FLAVOR}' (expected core, full, or system76)" >&2; exit 2 ;;
 esac
 
 case "${ARCH}" in
@@ -109,6 +109,7 @@ prepare_live_build_tree() {
     local theme_src="${REPO_ROOT}/cosmic/theme"
     local plymouth_src="${REPO_ROOT}/cosmic/plymouth"
     local greeter_src="${REPO_ROOT}/cosmic/greeter"
+    local system76_src="${REPO_ROOT}/cosmic/system76"
 
     for req_dir in "${lb_src}" "${manifests_src}" "${schemas_src}" "${theme_src}" "${plymouth_src}" "${greeter_src}"; do
         if [[ ! -d "${req_dir}" ]]; then
@@ -148,6 +149,14 @@ prepare_live_build_tree() {
     cp -a "${greeter_src}/." "${target_dir}/cosmic/greeter/"
     cp -a "${greeter_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/greeter/"
 
+    if [[ -d "${system76_src}" ]]; then
+        mkdir -p \
+            "${target_dir}/cosmic/system76" \
+            "${target_dir}/config/includes.chroot/usr/share/htp-os/system76"
+        cp -a "${system76_src}/." "${target_dir}/cosmic/system76/"
+        cp -a "${system76_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/system76/"
+    fi
+
     python3 - "${FLAVORS_FILE}" "${FLAVOR_ID}" "${FLAVOR}" "${ARCH}" "${VERSION}" "${ISO_NAME}" "${target_dir}/htp-flavor.env" <<'PY'
 import sys
 import yaml
@@ -160,6 +169,7 @@ cfg = data["flavors"][flavor_id]
 boxes = ",".join(cfg.get("prebaked_toolboxes", []) or [])
 ai_tier = cfg.get("prebaked_ai_tier") or "on-demand"
 nvidia = "true" if cfg.get("nvidia_driver") else "false"
+s76_drivers = "true" if cfg.get("system76_drivers") else "false"
 desc = str(cfg.get("description", "")).replace('"', '\\"')
 
 lines = [
@@ -176,6 +186,7 @@ lines = [
     f"HTP_BOOTLOADER={cfg['bootloader']}",
     f"HTP_SIZE_BUDGET_GB={cfg['size_budget_gb']}",
     f"HTP_NVIDIA_DRIVER={nvidia}",
+    f"HTP_SYSTEM76_DRIVERS={s76_drivers}",
     f'HTP_PREBAKED_TOOLBOXES="{boxes}"',
     f'HTP_PREBAKED_AI_TIER="{ai_tier}"',
     f'HTP_ISO_NAME="{iso_name}"',
@@ -191,6 +202,9 @@ PY
     echo "  - config/ (bootloaders, hooks, package-lists, includes.chroot)"
     echo "  - manifests/ & schemas/"
     echo "  - cosmic/{theme,plymouth,greeter}"
+    if [[ -d "${system76_src}" ]]; then
+        echo "  - cosmic/system76 (System76 DKMS, modprobe, udev & scheduler configs)"
+    fi
     echo "  - htp-flavor.env (${FLAVOR_ID})"
 }
 
@@ -206,7 +220,10 @@ fi
 if [[ "${DRY_RUN}" == "true" ]]; then
     echo "[DRY-RUN] Step 1: Bootstrap Pop!_OS 24.04 (noble) chroot via live-build + APT/Flatpak policy (no Snap)"
     echo "[DRY-RUN] Step 2: Run htp-setup manifest provisioning inside chroot (${FLAVOR_ID})"
-    if [[ "${FLAVOR}" == "full" ]]; then
+    if [[ "${FLAVOR}" == "system76" ]]; then
+        echo "[DRY-RUN] Step 2b: Apply System76 DKMS/ACPI/IO drivers, power profiles & scheduler /etc configs"
+    fi
+    if [[ "${FLAVOR}" == "full" || "${FLAVOR}" == "system76" ]]; then
         echo "[DRY-RUN] Step 3: Export & seed multi-arch OCI toolboxes (htp-box-*) + quantized GGUF weights"
     else
         echo "[DRY-RUN] Step 3: Seed core native tools + uv AI red-team environments (on-demand pull)"

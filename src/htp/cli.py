@@ -126,6 +126,8 @@ def collect_doctor_report(
             "ai_tier": hw.ai_tier,
             "is_pop_os": hw.is_pop_os,
             "is_jetson": hw.is_jetson,
+            "is_system76": hw.is_system76,
+            "system76_model": hw.system76_model,
         },
         "toolchain": {
             "installed": installed_count,

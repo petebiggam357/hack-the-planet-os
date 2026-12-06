@@ -27,11 +27,30 @@ from htp.manifests import (
 console = Console()
 
 
+def _resolve_system76_packages(
+    system76_doc: dict[str, Any],
+    base_arch: str,
+    include_nvidia: bool,
+) -> list[str]:
+    """Collect System76 driver, firmware, power, and scheduler packages for the target arch."""
+    packages: list[str] = []
+    for group_name, group_cfg in system76_doc.get("groups", {}).items():
+        if base_arch not in group_cfg.get("arches", []):
+            continue
+        if group_name == "nvidia_graphics" and not include_nvidia:
+            continue
+        for pkg in group_cfg.get("packages", []):
+            if pkg not in packages:
+                packages.append(pkg)
+    return packages
+
+
 def build_provisioning_plan(
     flavor: str,
     arch: str,
     ai_tier: str,
     repo_root: Path | None = None,
+    with_system76: bool = False,
 ) -> dict[str, Any]:
     """Compile an ordered, deterministic provisioning plan from `manifests/*.yaml`."""
     root = repo_root or find_repo_root()
@@ -47,12 +66,16 @@ def build_provisioning_plan(
     if flavor_key not in flavors_doc["flavors"]:
         raise click.ClickException(f"Unsupported flavor/arch combination: {flavor_key}")
     flavor_cfg = flavors_doc["flavors"][flavor_key]
+    include_system76 = with_system76 or (flavor == "system76")
+    include_nvidia = (arch == "amd64-nvidia") or bool(flavor_cfg.get("nvidia_driver", False))
 
     apt_packages: list[str] = []
     go_packages: list[str] = []
     rust_packages: list[str] = []
     uv_tools: list[str] = []
     redteam_tools: list[str] = []
+    system76_packages: list[str] = []
+    system76_etc_configs: dict[str, str] = {}
 
     tier_cfg = ai_native["hardware_tiers"].get(ai_tier)
     if tier_cfg is None:
@@ -157,6 +180,27 @@ def build_provisioning_plan(
             },
         ]
 
+    if include_system76:
+        system76_doc = load_manifest("system76.yaml", root)
+        system76_packages = _resolve_system76_packages(
+            system76_doc,
+            base_arch=base_arch,
+            include_nvidia=include_nvidia,
+        )
+        for pkg in system76_packages:
+            if pkg not in apt_packages:
+                apt_packages.append(pkg)
+        system76_etc_configs = dict(system76_doc.get("etc_configs", {}))
+        steps.append(
+            {
+                "phase": "7. System76 Hardware & COSMIC Tuning",
+                "detail": (
+                    f"{len(system76_packages)} System76 DKMS/power/scheduler packages + "
+                    f"{len(system76_etc_configs)} /etc configs (modules-load, modprobe, udev, scheduler, profiles)"
+                ),
+            }
+        )
+
     return {
         "version": __version__,
         "flavor_id": flavor_key,
@@ -165,6 +209,9 @@ def build_provisioning_plan(
         "desktop_environment": desktop_env,
         "size_budget_gb": flavor_cfg.get("size_budget_gb"),
         "default_model": tier_cfg["default_model"],
+        "system76_drivers": include_system76,
+        "system76_packages": system76_packages,
+        "system76_etc_configs": system76_etc_configs,
         "apt_packages": apt_packages,
         "go_packages": go_packages,
         "rust_packages": rust_packages,
@@ -181,12 +228,30 @@ def _resolve_arch_and_tier(
     hw: HardwareProfile,
     flavor: str = "core",
 ) -> tuple[str, str]:
-    resolved_arch = hw.arch if arch == "auto" else arch
+    if arch == "auto":
+        if hw.arch == "amd64" and hw.gpu_vendor == "nvidia" and flavor in {"core", "full", "system76"}:
+            resolved_arch = "amd64-nvidia"
+        else:
+            resolved_arch = hw.arch
+    else:
+        resolved_arch = arch
     if ai_tier == "auto":
         resolved_tier = "edge-nano" if flavor == "iot" else hw.ai_tier
     else:
         resolved_tier = ai_tier
     return resolved_arch, resolved_tier
+
+
+def _resolve_system76_enabled(
+    flavor: str,
+    with_system76: bool | None,
+    hw: HardwareProfile,
+) -> bool:
+    if flavor == "system76":
+        return True
+    if with_system76 is not None:
+        return with_system76
+    return hw.is_system76 and flavor != "iot"
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
@@ -218,19 +283,34 @@ def cmd_detect_hw() -> None:
     table.add_row("Architecture", hw.arch)
     table.add_row("System RAM", f"{hw.ram_gb} GB")
     table.add_row("GPU", f"{hw.gpu_name} (vendor={hw.gpu_vendor}, vram={hw.vram_gb} GB)")
+    table.add_row(
+        "System76 Hardware",
+        f"Yes ({hw.system76_model or 'System76'})" if hw.is_system76 else "No",
+    )
     table.add_row("Recommended AI Tier", hw.ai_tier)
     console.print(table)
 
 
 @cli.command("plan")
-@click.option("--flavor", type=click.Choice(["core", "full", "iot"]), default="core", show_default=True)
+@click.option("--flavor", type=click.Choice(["core", "full", "iot", "system76"]), default="core", show_default=True)
 @click.option("--arch", type=click.Choice(["auto", "amd64", "amd64-nvidia", "arm64"]), default="auto", show_default=True)
 @click.option("--ai-tier", type=click.Choice(["auto", "edge-nano", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]), default="auto", show_default=True)
-def cmd_plan(flavor: str, arch: str, ai_tier: str) -> None:
+@click.option(
+    "--with-system76/--no-with-system76",
+    default=None,
+    help="Include System76 drivers and /etc hardware configs (auto-enabled for --flavor system76 or System76 DMI).",
+)
+def cmd_plan(flavor: str, arch: str, ai_tier: str, with_system76: bool | None) -> None:
     """Render the ordered provisioning plan for a flavor, arch, and AI tier."""
     hw = detect_hardware()
     resolved_arch, resolved_tier = _resolve_arch_and_tier(arch, ai_tier, hw, flavor=flavor)
-    plan = build_provisioning_plan(flavor=flavor, arch=resolved_arch, ai_tier=resolved_tier)
+    system76_active = _resolve_system76_enabled(flavor=flavor, with_system76=with_system76, hw=hw)
+    plan = build_provisioning_plan(
+        flavor=flavor,
+        arch=resolved_arch,
+        ai_tier=resolved_tier,
+        with_system76=system76_active,
+    )
 
     table = Table(title=f"Provisioning Plan: {plan['flavor_id']} (AI tier: {plan['ai_tier']})")
     table.add_column("Phase", style="cyan")
@@ -299,6 +379,7 @@ def stage_target_root(
     arch: str,
     ai_tier: str,
     repo_root: Path | None = None,
+    with_system76: bool = False,
 ) -> dict[str, Any]:
     """Stage Hack the Planet OS configuration, units, firewall, and dotfiles into `target_root`."""
     root = repo_root or find_repo_root()
@@ -310,7 +391,14 @@ def stage_target_root(
     if errors:
         raise click.ClickException("Manifest validation failed:\n" + "\n".join(errors))
 
-    plan = build_provisioning_plan(flavor=flavor, arch=arch, ai_tier=ai_tier, repo_root=root)
+    include_system76 = with_system76 or (flavor == "system76")
+    plan = build_provisioning_plan(
+        flavor=flavor,
+        arch=arch,
+        ai_tier=ai_tier,
+        repo_root=root,
+        with_system76=include_system76,
+    )
     units_result = render_systemd_units(tier=ai_tier, air_gap=True, repo_root=root)
     nft_result = render_air_gap_rules(mode="air-gap", repo_root=root)
 
@@ -326,6 +414,11 @@ def stage_target_root(
             "etc/skel/.config/htp/htp.zsh": root / "cosmic" / "shell" / "htp.zsh",
             "schemas/scope.schema.json": root / "schemas" / "scope.schema.json",
         }
+    if include_system76:
+        system76_doc = load_manifest("system76.yaml", root)
+        for src_rel, target_path in system76_doc.get("etc_configs", {}).items():
+            dest_rel = str(target_path).lstrip("/")
+            asset_sources[dest_rel] = root / src_rel
     for rel, src_path in asset_sources.items():
         if not src_path.is_file():
             raise click.ClickException(f"Missing required staging asset for '{rel}': {src_path}")
@@ -341,6 +434,8 @@ def stage_target_root(
         "desktop_environment": plan["desktop_environment"],
         "size_budget_gb": plan["size_budget_gb"],
         "default_model": plan["default_model"],
+        "system76_drivers": include_system76,
+        "system76_packages": plan["system76_packages"],
         "air_gap_default": True,
         "apt_packages": plan["apt_packages"],
         "go_packages": plan["go_packages"],
@@ -385,14 +480,20 @@ def stage_target_root(
         "flavor_id": plan["flavor_id"],
         "arch": plan["arch"],
         "ai_tier": plan["ai_tier"],
+        "system76_drivers": include_system76,
         "files": sorted(written_paths),
     }
 
 
 @cli.command("apply")
-@click.option("--flavor", type=click.Choice(["core", "full", "iot"]), default="core", show_default=True)
+@click.option("--flavor", type=click.Choice(["core", "full", "iot", "system76"]), default="core", show_default=True)
 @click.option("--arch", type=click.Choice(["auto", "amd64", "amd64-nvidia", "arm64"]), default="auto", show_default=True)
 @click.option("--ai-tier", type=click.Choice(["auto", "edge-nano", "cpu-lite", "gpu-mid", "gpu-pro", "jetson-cuda"]), default="auto", show_default=True)
+@click.option(
+    "--with-system76/--no-with-system76",
+    default=None,
+    help="Include System76 drivers and /etc hardware configs (auto-enabled for --flavor system76 or System76 DMI).",
+)
 @click.option(
     "--target-root",
     type=click.Path(file_okay=False, path_type=Path),
@@ -405,6 +506,7 @@ def cmd_apply(
     flavor: str,
     arch: str,
     ai_tier: str,
+    with_system76: bool | None,
     target_root: Path | None,
     dry_run: bool,
     force: bool,
@@ -417,13 +519,21 @@ def cmd_apply(
 
     hw = detect_hardware()
     resolved_arch, resolved_tier = _resolve_arch_and_tier(arch, ai_tier, hw, flavor=flavor)
-    plan = build_provisioning_plan(flavor=flavor, arch=resolved_arch, ai_tier=resolved_tier, repo_root=root)
+    system76_active = _resolve_system76_enabled(flavor=flavor, with_system76=with_system76, hw=hw)
+    plan = build_provisioning_plan(
+        flavor=flavor,
+        arch=resolved_arch,
+        ai_tier=resolved_tier,
+        repo_root=root,
+        with_system76=system76_active,
+    )
 
     if dry_run:
         target_note = f" (would stage into {target_root})" if target_root is not None else ""
+        s76_note = ", system76=enabled" if system76_active else ""
         console.print(
             f"[bold yellow][DRY-RUN][/bold yellow] Validated plan for {plan['flavor_id']} "
-            f"(AI tier: {plan['ai_tier']}){target_note}. No host changes made."
+            f"(AI tier: {plan['ai_tier']}{s76_note}){target_note}. No host changes made."
         )
         for step in plan["steps"]:
             console.print(f"  - {step['phase']}: {step['detail']}")
@@ -443,6 +553,7 @@ def cmd_apply(
         arch=resolved_arch,
         ai_tier=resolved_tier,
         repo_root=root,
+        with_system76=system76_active,
     )
     console.print(
         f"[bold green][STAGED][/bold green] Provisioned {staged['flavor_id']} (AI tier: {staged['ai_tier']}) "

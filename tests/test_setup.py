@@ -23,6 +23,7 @@ def test_setup_validate_and_detect_hw() -> None:
 
     res_hw = runner.invoke(cli, ["detect-hw"])
     assert res_hw.exit_code == 0, res_hw.output
+    assert "System76 Hardware" in res_hw.output
     assert "Recommended AI Tier" in res_hw.output
 
 
@@ -205,3 +206,121 @@ def test_setup_iot_flavor_and_edge_nano_tier(tmp_path: Path) -> None:
     assert (target / "etc/systemd/system/htp-iot-sensor.service").is_file()
     assert (target / "etc/nftables.d/htp-iot-drop.nft").is_file()
     assert not (target / "etc/skel/.config/cosmic/htp-dark.ron").exists()
+
+
+def test_setup_system76_flavor_and_with_system76_flag(tmp_path: Path, monkeypatch) -> None:
+    runner = CliRunner()
+
+    res_plan = runner.invoke(cli, ["plan", "--flavor", "system76", "--arch", "amd64-nvidia"])
+    assert res_plan.exit_code == 0, res_plan.output
+    assert "system76-amd64-nvidia" in res_plan.output
+    assert "System76" in res_plan.output
+
+    s76_target = tmp_path / "s76-nvidia-stage"
+    res_s76 = runner.invoke(
+        cli,
+        [
+            "apply",
+            "--flavor",
+            "system76",
+            "--arch",
+            "amd64-nvidia",
+            "--execute",
+            "--target-root",
+            str(s76_target),
+        ],
+    )
+    assert res_s76.exit_code == 0, res_s76.output
+    assert "[STAGED]" in res_s76.output
+    assert "system76-amd64-nvidia" in res_s76.output
+
+    s76_etc_files = [
+        "etc/modules-load.d/system76.conf",
+        "etc/modprobe.d/system76-htp.conf",
+        "etc/udev/rules.d/60-system76-htp.rules",
+        "etc/system76-scheduler/assignments/htp-os.ron",
+        "etc/htp-os/system76-profiles.yaml",
+    ]
+    for rel in s76_etc_files:
+        path = s76_target / rel
+        assert path.is_file(), f"Missing staged System76 file: {rel}"
+        assert path.read_text(encoding="utf-8").strip(), f"Empty staged System76 file: {rel}"
+
+    s76_flavor = yaml.safe_load((s76_target / "etc/htp-os/flavor.yaml").read_text(encoding="utf-8"))
+    assert s76_flavor["flavor_id"] == "system76-amd64-nvidia"
+    assert s76_flavor["system76_drivers"] is True
+    assert "system76-driver" in s76_flavor["apt_packages"]
+    assert "system76-driver-nvidia" in s76_flavor["apt_packages"]
+    assert "system76-scheduler" in s76_flavor["apt_packages"]
+
+    core_s76_target = tmp_path / "core-with-s76-stage"
+    res_core_s76 = runner.invoke(
+        cli,
+        [
+            "apply",
+            "--flavor",
+            "core",
+            "--arch",
+            "amd64",
+            "--with-system76",
+            "--execute",
+            "--target-root",
+            str(core_s76_target),
+        ],
+    )
+    assert res_core_s76.exit_code == 0, res_core_s76.output
+    assert "[STAGED]" in res_core_s76.output
+    for rel in s76_etc_files:
+        assert (core_s76_target / rel).is_file(), f"Missing --with-system76 staged file: {rel}"
+
+    core_s76_flavor = yaml.safe_load((core_s76_target / "etc/htp-os/flavor.yaml").read_text(encoding="utf-8"))
+    assert core_s76_flavor["flavor_id"] == "core-amd64"
+    assert core_s76_flavor["system76_drivers"] is True
+    assert "system76-driver" in core_s76_flavor["apt_packages"]
+    assert "system76-driver-nvidia" not in core_s76_flavor["apt_packages"]
+
+    # Verify auto-detection when hw.is_system76 is True and opt-out with --no-with-system76
+    from htp.manifests import HardwareProfile
+
+    monkeypatch.setattr(
+        "htp.setup.detect_hardware",
+        lambda: HardwareProfile(
+            os_id="pop",
+            os_name="Pop!_OS 24.04 LTS",
+            arch="amd64",
+            ram_gb=32.0,
+            gpu_vendor="nvidia",
+            gpu_name="NVIDIA RTX 4070",
+            vram_gb=8.0,
+            ai_tier="gpu-mid",
+            is_pop_os=True,
+            is_jetson=False,
+            is_system76=True,
+            system76_model="Oryx Pro (oryp12)",
+        ),
+    )
+    auto_target = tmp_path / "auto-s76-stage"
+    res_auto = runner.invoke(
+        cli,
+        ["apply", "--flavor", "core", "--arch", "amd64", "--execute", "--target-root", str(auto_target)],
+    )
+    assert res_auto.exit_code == 0, res_auto.output
+    assert (auto_target / "etc/htp-os/system76-profiles.yaml").is_file()
+
+    opt_out_target = tmp_path / "no-s76-stage"
+    res_opt_out = runner.invoke(
+        cli,
+        [
+            "apply",
+            "--flavor",
+            "core",
+            "--arch",
+            "amd64",
+            "--no-with-system76",
+            "--execute",
+            "--target-root",
+            str(opt_out_target),
+        ],
+    )
+    assert res_opt_out.exit_code == 0, res_opt_out.output
+    assert not (opt_out_target / "etc/htp-os/system76-profiles.yaml").exists()

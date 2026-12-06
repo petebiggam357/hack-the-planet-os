@@ -335,6 +335,30 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
                         ],
                     )
 
+        elif stem == "system76":
+            for grp_name, grp in sorted((data.get("groups") or {}).items()):
+                arches = ",".join(str(a) for a in (grp.get("arches") or []))
+                for pkg in (grp.get("packages") or grp.get("tools") or []):
+                    pkg_name = str(pkg)
+                    props = [
+                        {"name": "htp:source", "value": rel_path},
+                        {"name": "htp:ecosystem", "value": "apt"},
+                        {"name": "htp:group", "value": grp_name},
+                    ]
+                    if arches:
+                        props.append({"name": "htp:arches", "value": arches})
+                    _add_component(
+                        registry,
+                        bom_ref=f"system76:{pkg_name}",
+                        comp_type="application",
+                        name=pkg_name,
+                        version="noble",
+                        group=f"system76:{grp_name}",
+                        purl=f"pkg:deb/ubuntu/{pkg_name}?distro=noble",
+                        description=str(grp.get("description", "")) or None,
+                        properties=props,
+                    )
+
         elif stem == "ai-native":
             for rt_key, rt in sorted((data.get("runtimes") or {}).items()):
                 _add_component(

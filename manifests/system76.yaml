@@ -1,0 +1,116 @@
+version: "0.0.1-alpha"
+vendor: "System76"
+arches:
+  - amd64
+  - arm64
+
+groups:
+  core_drivers:
+    description: "Core System76 hardware drivers, DKMS modules, power daemon, scheduler, and open-firmware management"
+    arches: [amd64, arm64]
+    packages:
+      - system76-driver
+      - system76-dkms
+      - system76-acpi-dkms
+      - system76-io-dkms
+      - system76-power
+      - system76-scheduler
+      - system76-firmware-cli
+      - firmware-manager
+
+  nvidia_graphics:
+    description: "System76 NVIDIA driver integration, CUDA Wayland KMS support, and OLED backlight control"
+    arches: [amd64]
+    packages:
+      - system76-driver-nvidia
+      - system76-oled
+
+  thelio_arm64:
+    description: "System76 Thelio Astra ARM64 workstation I/O telemetry, power, and scheduler stack"
+    arches: [arm64]
+    packages:
+      - system76-io-dkms
+      - system76-power
+      - system76-scheduler
+
+etc_configs:
+  "cosmic/system76/modules-load.d/system76.conf": "/etc/modules-load.d/system76.conf"
+  "cosmic/system76/modprobe.d/system76-htp.conf": "/etc/modprobe.d/system76-htp.conf"
+  "cosmic/system76/udev/60-system76-htp.rules": "/etc/udev/rules.d/60-system76-htp.rules"
+  "cosmic/system76/scheduler/htp-os.ron": "/etc/system76-scheduler/assignments/htp-os.ron"
+  "cosmic/system76/system76-profiles.yaml": "/etc/htp-os/system76-profiles.yaml"
+
+device_profiles:
+  lemur-pro:
+    description: "System76 Lemur Pro ultraportable Intel laptop (open firmware, long battery life)"
+    dmi_prefixes: ["lemp"]
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "core-amd64"
+    driver_groups:
+      - core_drivers
+    oled: false
+
+  darter-pro:
+    description: "System76 Darter Pro Intel developer & security field laptop"
+    dmi_prefixes: ["darp"]
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "full-amd64"
+    driver_groups:
+      - core_drivers
+    oled: false
+
+  oryx-pro:
+    description: "System76 Oryx Pro hybrid NVIDIA RTX workstation laptop (COSMIC Wayland + CUDA)"
+    dmi_prefixes: ["oryp"]
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+    driver_groups:
+      - core_drivers
+      - nvidia_graphics
+    oled: true
+
+  adder-ws:
+    description: "System76 Adder WS mobile workstation with OLED display and discrete NVIDIA GPU"
+    dmi_prefixes: ["addw"]
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+    driver_groups:
+      - core_drivers
+      - nvidia_graphics
+    oled: true
+
+  pangolin:
+    description: "System76 Pangolin AMD Ryzen APU laptop with integrated RDNA graphics"
+    dmi_prefixes: ["pang"]
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "full-amd64"
+    driver_groups:
+      - core_drivers
+    oled: false
+
+  thelio:
+    description: "System76 Thelio desktop workstation with Thelio Io fan/thermal controller"
+    dmi_prefixes: ["thelio"]
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+    driver_groups:
+      - core_drivers
+      - nvidia_graphics
+    oled: false
+
+  thelio-astra:
+    description: "System76 Thelio Astra ARM64 Ampere workstation with Thelio Io & PCIe GPU support"
+    dmi_prefixes: ["thelio-astra"]
+    arch: "arm64"
+    power_mode: "compute"
+    recommended_flavor: "full-arm64"
+    driver_groups:
+      - core_drivers
+      - thelio_arm64
+    oled: false

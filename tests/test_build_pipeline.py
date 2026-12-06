@@ -78,7 +78,24 @@ def test_generate_sbom_cyclonedx_and_determinism(tmp_path: Path) -> None:
     # From cosmic/applets/Cargo.toml
     assert {"cosmic-applet-htp-net", "cosmic-applet-htp-status"}.issubset(names)
     # From manifests/*.yaml
-    assert {"nmap", "garak", "htp-box-net", "htp-box-blue", "suricata", "prompt-guardrails", "core-amd64", "ollama"}.issubset(names)
+    assert {
+        "nmap",
+        "garak",
+        "htp-box-net",
+        "htp-box-blue",
+        "suricata",
+        "prompt-guardrails",
+        "core-amd64",
+        "ollama",
+        "system76-driver",
+        "system76-dkms",
+        "system76-power",
+        "system76-scheduler",
+        "system76-driver-nvidia",
+        "system76-amd64",
+        "system76-amd64-nvidia",
+        "system76-arm64",
+    }.issubset(names)
 
     sums_lines = sums_file.read_text(encoding="utf-8").strip().splitlines()
     sums_map = {line.split("  ", 1)[1]: line.split("  ", 1)[0] for line in sums_lines}
@@ -108,6 +125,25 @@ def test_build_iso_all_six_dry_run_combos(flavor: str, arch: str) -> None:
     expected_iso = f"htp-os-0.0.1-alpha-{flavor}-{arch}.iso"
     assert expected_iso in proc.stdout
     assert "systemd-boot" in proc.stdout
+    assert "[DRY-RUN]" in proc.stdout
+
+
+@pytest.mark.parametrize(
+    "arch",
+    ["amd64", "amd64-nvidia", "arm64"],
+)
+def test_build_iso_system76_dry_run(arch: str) -> None:
+    proc = subprocess.run(
+        ["bash", str(ISO_SCRIPT), "--flavor", "system76", "--arch", arch, "--dry-run"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    expected_iso = f"htp-os-0.0.1-alpha-system76-{arch}.iso"
+    assert expected_iso in proc.stdout
+    assert "systemd-boot" in proc.stdout
+    assert "System76" in proc.stdout
     assert "[DRY-RUN]" in proc.stdout
 
 

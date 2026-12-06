@@ -1,0 +1,16 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# udev rules for System76 Thelio Io controllers, OLED/backlight brightness,
+# and DRM video/render group access for COSMIC Wayland & local AI inference.
+
+# System76 Thelio Io & USB HID / serial MCU interfaces (USB VID 3384)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3384", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3384", MODE="0660", GROUP="dialout", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="3384", MODE="0664", GROUP="plugdev", TAG+="uaccess"
+
+# System76 OLED / display and keyboard backlight permissions for video group (system76-oled)
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight|amdgpu_bl*|nvidia_*|system76*", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*kbd_backlight*", RUN+="/bin/chgrp video /sys/class/leds/%k/brightness", RUN+="/bin/chmod g+w /sys/class/leds/%k/brightness"
+
+# DRM render & primary GPU nodes for video/render group access (COSMIC, Ollama, llama-server, hashcat)
+SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="render", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="drm", KERNEL=="card*", GROUP="video", MODE="0660", TAG+="uaccess"

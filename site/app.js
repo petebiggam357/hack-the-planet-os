@@ -143,8 +143,8 @@
       text: "Zero third-party repo pollution: APT/Go/Rust/uv native host tools + htp-toolbox (6 multi-arch OCI Containerfiles incl. htp-box-blue), htp-blue DFIR & threat hunting, htp-eng workspaces, htp-kb FTS5 playbooks, htp-lab testbeds, and htp-report.",
     },
     1: {
-      label: "Layer 1 — Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel)",
-      text: "Preserves Pop!_OS 24.04 (noble), UEFI systemd-boot + kernelstub, APT + Flatpak (no Snap), System76 GPU power profiles, htp-dark.ron theme, 7 workspaces (incl. Blue/DFIR), libcosmic applets, and htp-anon.sh OpSec killswitch.",
+      label: "Layer 1 — Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 DKMS/Power/Scheduler)",
+      text: "Preserves Pop!_OS 24.04 (noble), UEFI systemd-boot + kernelstub, APT + Flatpak (no Snap), System76 DKMS/ACPI/IO drivers, system76-power profiles, system76-scheduler /etc priority tuning, htp-dark.ron theme, 7 workspaces (incl. Blue/DFIR), libcosmic applets, and htp-anon.sh OpSec killswitch.",
     },
   };
 
@@ -272,6 +272,40 @@
       tags: ["all", "arm64", "nvidia", "airgap"],
     },
     {
+      id: "system76-amd64-nvidia",
+      tier: "system76",
+      arch: "amd64",
+      target: "System76 Oryx/Thelio (NVIDIA)",
+      format: "ISO",
+      bootloader: "systemd-boot",
+      sizeGb: 11.8,
+      nvidia: true,
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot"],
+      aiTier: "gpu-mid (6–16 GB VRAM)",
+      defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
+      description: "Dedicated System76 NVIDIA ISO optimized for Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with CUDA, System76 DKMS/Power/Scheduler /etc tuning, and all 7 toolboxes.",
+      planCmd: "./bin/htp-setup apply --flavor system76 --arch amd64-nvidia --dry-run",
+      buildCmd: "./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --dry-run",
+      tags: ["all", "amd64", "nvidia", "airgap", "system76"],
+    },
+    {
+      id: "system76-arm64",
+      tier: "system76",
+      arch: "arm64",
+      target: "Thelio Astra (System76 ARM64)",
+      format: "ISO",
+      bootloader: "systemd-boot",
+      sizeGb: 11.0,
+      nvidia: false,
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot"],
+      aiTier: "gpu-mid (ARM64 Workstation)",
+      defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
+      description: "Dedicated System76 Thelio Astra ARM64 workstation ISO with System76 IO/Power/Scheduler /etc optimization, all 7 toolboxes, and gpu-mid local AI.",
+      planCmd: "./bin/htp-setup apply --flavor system76 --arch arm64 --dry-run",
+      buildCmd: "./build/iso/build-iso.sh --flavor system76 --arch arm64 --dry-run",
+      tags: ["all", "arm64", "airgap", "system76"],
+    },
+    {
       id: "iot-arm64",
       tier: "iot-nano",
       arch: "arm64",
@@ -343,7 +377,9 @@
       f.sizeGb < 1
         ? `~${Math.round(f.sizeGb * 1000)} MB (${f.sizeGb.toFixed(2)} GB, ${f.arch})`
         : `~${f.sizeGb.toFixed(1)} GB (${f.arch})`;
-    document.getElementById("insp-cuda").textContent = f.nvidia ? "Pre-integrated CUDA" : "Standard Kernel/GPU";
+    document.getElementById("insp-cuda").textContent = f.nvidia
+      ? (f.tier === "system76" ? "Pre-integrated CUDA + System76 DKMS" : "Pre-integrated CUDA")
+      : (f.tier === "system76" ? "System76 IO/ACPI DKMS Kernel" : "Standard Kernel/GPU");
     document.getElementById("insp-ai").textContent = `${f.aiTier} → ${f.defaultModel}`;
 
     const boxesEl = document.getElementById("insp-boxes");

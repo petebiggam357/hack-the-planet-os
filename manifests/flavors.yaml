@@ -170,3 +170,60 @@ flavors:
       - htp-box-iot
     prebaked_ai_tier: "edge-nano"
     description: "Sub-900 MB headless x86_64 IoT field probe & Blue Team edge sensor ISO"
+
+  system76-amd64:
+    tier: "system76"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 11.2
+    nvidia_driver: false
+    system76_drivers: true
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+      - htp-box-blue
+      - htp-box-iot
+    prebaked_ai_tier: "cpu-lite"
+    description: "Dedicated System76 amd64 ISO (Lemur Pro, Darter Pro, Pangolin, Thelio) with System76 DKMS/power/scheduler /etc optimization and all 7 toolboxes"
+
+  system76-amd64-nvidia:
+    tier: "system76"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 11.8
+    nvidia_driver: true
+    system76_drivers: true
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+      - htp-box-blue
+      - htp-box-iot
+    prebaked_ai_tier: "gpu-mid"
+    description: "Dedicated System76 NVIDIA ISO optimized for Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with CUDA, DKMS/power/scheduler, and all 7 toolboxes"
+
+  system76-arm64:
+    tier: "system76"
+    arch: "arm64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 11.0
+    nvidia_driver: false
+    system76_drivers: true
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+      - htp-box-blue
+      - htp-box-iot
+    prebaked_ai_tier: "gpu-mid"
+    description: "Dedicated System76 Thelio Astra ARM64 workstation ISO with System76 IO/power/scheduler optimization, all 7 toolboxes, and gpu-mid AI tier"

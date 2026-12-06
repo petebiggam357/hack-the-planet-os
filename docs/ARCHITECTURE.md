@@ -43,6 +43,10 @@ Traditional security distributions often sacrifice desktop polish, GPU accelerat
     - `cosmic-applet-htp-status`: Active engagement badge, active `scope.yaml` mode (`client` vs `lab`), local GPU VRAM telemetry, and Air-Gap toggle.
   - **Operator Terminal Stack**: `zsh` + `Starship` (displaying VPN IP, active engagement name, and Air-Gap status) + `zellij`/`tmux` + `ripgrep`, `fd`, `bat`, `eza`, `fzf`, `jq`.
   - **OpSec Defaults**: `nftables` egress killswitch helper, WireGuard/Tor routing helper, MAC randomization, and `firejail`/`bubblewrap` browser/analysis sandboxing.
+- **System76 Hardware & `/etc` Optimization Stack (`manifests/system76.yaml`, `cosmic/system76/`, `0150-htp-system76.hook.chroot`)**:
+  - Declarative driver groups (`core_drivers`, `nvidia_graphics`, `thelio_arm64`) and 7 device profiles (`lemur-pro`, `darter-pro`, `oryx-pro`, `adder-ws`, `pangolin`, `thelio`, `thelio-astra`).
+  - Staged `/etc` configurations: `etc/modules-load.d/system76.conf` (`system76_acpi`, `system76_io`, `system76`), `etc/modprobe.d/system76-htp.conf` (`nvidia-drm modeset=1` for COSMIC Wayland), `etc/udev/rules.d/60-system76-htp.rules` (Thelio Io USB, OLED backlight, DRM render/video permissions), `etc/system76-scheduler/assignments/htp-os.ron` (priority boosts for `cosmic-comp`, `ollama`, `llama-server`, `hashcat`, `tshark`, `htp-mcp`), and `etc/htp-os/system76-profiles.yaml` (DMI prefix to `system76-power` mode mapping).
+  - Automatic Linux sysfs DMI detection (`HardwareProfile.is_system76`, `system76_model`) in `src/htp/manifests.py`, exposed via `htp-setup detect-hw`, `htp-setup --flavor system76`, and `htp-setup apply --with-system76/--no-with-system76`, plus `live-build` chroot integration in `build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot`.
 
 ### Layer 2: First-Party Security Core & Multi-Arch Toolboxes
 Tools are split cleanly into declarative native host core/defense/IoT manifests (`manifests/core-native.yaml`, `manifests/blue-team.yaml`, `manifests/iot-nano.yaml`) and container toolboxes (`manifests/toolboxes.yaml`):
@@ -103,6 +107,9 @@ A single manifest tree (`manifests/*.yaml`) powers both delivery tracks:
 | `jetson-arm64` | NVIDIA Jetson Edge AI | `arm64` | `jetson-uefi` (Provisioner) | Overlay | Native JetPack CUDA + `htp-box-ai` + `jetson-cuda` 7B/8B model |
 | `iot-arm64` | Headless ARM64 IoT SBC / Sensor | `arm64` | `.img.xz` (`rpi-uboot`, headless) | ~850 MB (`0.85 GB`) | `iot-nano.yaml` + `htp-box-iot` + `edge-nano` AI tier (MCP-over-SSH) |
 | `iot-amd64` | Headless x86_64 IoT Probe / Sensor | `amd64` | UEFI `systemd-boot` `.iso` (headless) | ~900 MB (`0.90 GB`) | `iot-nano.yaml` + `htp-box-iot` + `edge-nano` AI tier (MCP-over-SSH) |
+| `system76-amd64` | System76 (Lemur / Darter / Pangolin / Thelio) | `amd64` | UEFI `systemd-boot` `.iso` | ~11.2 GB | System76 DKMS/power/scheduler + all 7 `htp-box-*` toolboxes + `cpu-lite` AI tier |
+| `system76-amd64-nvidia` | System76 NVIDIA (Oryx / Adder / Serval / Thelio) | `amd64` | UEFI `systemd-boot` `.iso` | ~11.8 GB | System76 DKMS/NVIDIA KMS/power/scheduler + all 7 `htp-box-*` toolboxes + `gpu-mid` AI tier |
+| `system76-arm64` | System76 Thelio Astra ARM64 Workstation | `arm64` | UEFI `systemd-boot` `.iso` | ~11.0 GB | System76 IO/power/scheduler + all 7 ARM64 `htp-box-*` toolboxes + `gpu-mid` AI tier |
 
 ---
 

@@ -1,0 +1,49 @@
+// Hack the Planet OS (htp-os) v0.0.1-alpha
+// system76-scheduler priority assignments boosting COSMIC Wayland, local-first AI runtimes,
+// packet capture, GPU cracking, and the htp-mcp security orchestrator.
+(
+    assignments: {
+        "cosmic-comp": (
+            nice: -10,
+            io: (
+                class: BestEffort,
+                priority: 0,
+            ),
+        ),
+        "ollama": (
+            nice: -5,
+            io: (
+                class: BestEffort,
+                priority: 2,
+            ),
+        ),
+        "llama-server": (
+            nice: -5,
+            io: (
+                class: BestEffort,
+                priority: 2,
+            ),
+        ),
+        "hashcat": (
+            nice: -2,
+            io: (
+                class: BestEffort,
+                priority: 3,
+            ),
+        ),
+        "tshark": (
+            nice: -5,
+            io: (
+                class: BestEffort,
+                priority: 1,
+            ),
+        ),
+        "htp-mcp": (
+            nice: -4,
+            io: (
+                class: BestEffort,
+                priority: 2,
+            ),
+        ),
+    },
+)

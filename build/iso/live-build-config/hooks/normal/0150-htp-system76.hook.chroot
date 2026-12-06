@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# live-build chroot hook 0150: System76 hardware drivers, /etc kernel/udev/scheduler configs,
+# and system76-power + com.system76.Scheduler systemd activation (UEFI systemd-boot + kernelstub).
+
+set -euo pipefail
+
+VERSION="0.0.1-alpha"
+TARGET_ROOT="${HTP_CHROOT_ROOT:-}"
+SRC_DIR="${HTP_SYSTEM76_SRC:-${TARGET_ROOT}/usr/share/htp-os/system76}"
+
+echo "[htp-system76] Installing System76 hardware /etc configs & service defaults (v${VERSION})..."
+
+mkdir -p \
+    "${TARGET_ROOT}/etc/modules-load.d" \
+    "${TARGET_ROOT}/etc/modprobe.d" \
+    "${TARGET_ROOT}/etc/udev/rules.d" \
+    "${TARGET_ROOT}/etc/system76-scheduler/assignments" \
+    "${TARGET_ROOT}/etc/htp-os"
+
+install_or_fallback() {
+    local src_rel="$1"
+    local dst_path="$2"
+    if [[ -n "${SRC_DIR}" && -f "${SRC_DIR}/${src_rel}" ]]; then
+        install -m 0644 "${SRC_DIR}/${src_rel}" "${dst_path}"
+        return 0
+    fi
+    return 1
+}
+
+if ! install_or_fallback "modules-load.d/system76.conf" "${TARGET_ROOT}/etc/modules-load.d/system76.conf"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/modules-load.d/system76.conf"
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# System76 kernel modules loaded at boot for laptop ACPI, EC, and Thelio Io telemetry.
+system76_acpi
+system76_io
+system76
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/modules-load.d/system76.conf"
+fi
+
+if ! install_or_fallback "modprobe.d/system76-htp.conf" "${TARGET_ROOT}/etc/modprobe.d/system76-htp.conf"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/modprobe.d/system76-htp.conf"
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Kernel module options for System76 NVIDIA DRM KMS (required by COSMIC Wayland)
+# and System76 ACPI/embedded-controller integration.
+
+# Enable kernel mode setting for NVIDIA DRM so cosmic-comp Wayland compositing
+# and hybrid graphics switching operate cleanly.
+options nvidia-drm modeset=1
+
+# system76_acpi:
+# Loaded via /etc/modules-load.d/system76.conf for System76 open-firmware / EC
+# keyboard backlight, airplane mode, and battery charge threshold interfaces.
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/modprobe.d/system76-htp.conf"
+fi
+
+if ! install_or_fallback "udev/60-system76-htp.rules" "${TARGET_ROOT}/etc/udev/rules.d/60-system76-htp.rules"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/udev/rules.d/60-system76-htp.rules"
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# udev rules for System76 Thelio Io controllers, OLED/backlight brightness,
+# and DRM video/render group access for COSMIC Wayland & local AI inference.
+
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3384", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="3384", MODE="0660", GROUP="dialout", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="3384", MODE="0664", GROUP="plugdev", TAG+="uaccess"
+
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight|amdgpu_bl*|nvidia_*|system76*", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*kbd_backlight*", RUN+="/bin/chgrp video /sys/class/leds/%k/brightness", RUN+="/bin/chmod g+w /sys/class/leds/%k/brightness"
+
+SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="render", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="drm", KERNEL=="card*", GROUP="video", MODE="0660", TAG+="uaccess"
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/udev/rules.d/60-system76-htp.rules"
+fi
+
+if ! install_or_fallback "scheduler/htp-os.ron" "${TARGET_ROOT}/etc/system76-scheduler/assignments/htp-os.ron"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/system76-scheduler/assignments/htp-os.ron"
+// Hack the Planet OS (htp-os) v0.0.1-alpha
+// system76-scheduler priority assignments boosting COSMIC Wayland, local-first AI runtimes,
+// packet capture, GPU cracking, and the htp-mcp security orchestrator.
+(
+    assignments: {
+        "cosmic-comp": (
+            nice: -10,
+            io: (class: BestEffort, priority: 0),
+        ),
+        "ollama": (
+            nice: -5,
+            io: (class: BestEffort, priority: 2),
+        ),
+        "llama-server": (
+            nice: -5,
+            io: (class: BestEffort, priority: 2),
+        ),
+        "hashcat": (
+            nice: -2,
+            io: (class: BestEffort, priority: 3),
+        ),
+        "tshark": (
+            nice: -5,
+            io: (class: BestEffort, priority: 1),
+        ),
+        "htp-mcp": (
+            nice: -4,
+            io: (class: BestEffort, priority: 2),
+        ),
+    },
+)
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/system76-scheduler/assignments/htp-os.ron"
+fi
+
+if ! install_or_fallback "system76-profiles.yaml" "${TARGET_ROOT}/etc/htp-os/system76-profiles.yaml"; then
+    cat <<'EOF' > "${TARGET_ROOT}/etc/htp-os/system76-profiles.yaml"
+version: "0.0.1-alpha"
+vendor: "System76"
+description: "DMI hardware prefix mappings to system76-power mode and recommended Hack the Planet OS flavor"
+profiles:
+  "oryp*":
+    model_name: "Oryx Pro"
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+  "lemp*":
+    model_name: "Lemur Pro"
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "core-amd64"
+  "darp*":
+    model_name: "Darter Pro"
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "full-amd64"
+  "gaze*":
+    model_name: "Gazelle"
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+  "addw*":
+    model_name: "Adder WS"
+    arch: "amd64"
+    power_mode: "hybrid"
+    recommended_flavor: "full-amd64-nvidia"
+  "serw*":
+    model_name: "Serval WS"
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+  "bonw*":
+    model_name: "Bonobo WS"
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+  "pang*":
+    model_name: "Pangolin"
+    arch: "amd64"
+    power_mode: "integrated"
+    recommended_flavor: "full-amd64"
+  "thelio-astra*":
+    model_name: "Thelio Astra"
+    arch: "arm64"
+    power_mode: "compute"
+    recommended_flavor: "full-arm64"
+  "thelio*":
+    model_name: "Thelio"
+    arch: "amd64"
+    power_mode: "compute"
+    recommended_flavor: "full-amd64-nvidia"
+EOF
+    chmod 0644 "${TARGET_ROOT}/etc/htp-os/system76-profiles.yaml"
+fi
+
+# Note: UEFI boot parameters (systemd-boot + kernelstub) are managed via /etc/kernelstub/configuration
+# (see 0100-htp-policy.hook.chroot). Add nvidia-drm.modeset=1 when kernelstub is installed on NVIDIA targets.
+if [[ -z "${TARGET_ROOT}" ]] && command -v kernelstub >/dev/null 2>&1; then
+    echo "[htp-system76] UEFI systemd-boot + kernelstub detected."
+fi
+
+# Enable System76 power & scheduler daemons when installed inside the live-build chroot
+if [[ -z "${TARGET_ROOT}" ]] && command -v systemctl >/dev/null 2>&1; then
+    if systemctl list-unit-files system76-power.service >/dev/null 2>&1; then
+        systemctl enable system76-power.service || true
+    fi
+    if systemctl list-unit-files com.system76.Scheduler.service >/dev/null 2>&1; then
+        systemctl enable com.system76.Scheduler.service || true
+    fi
+fi
+
+echo "[htp-system76] Completed System76 driver & /etc configuration provisioning."
