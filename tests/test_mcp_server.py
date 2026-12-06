@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import pickle
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -70,6 +72,8 @@ def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
         "htp_parse_nuclei_jsonl",
         "htp_list_loot",
         "htp_audit_verify",
+        "htp_kb_search",
+        "htp_model_scan",
         "htp_plan_scan",
         "htp_run_scoped_probe",
     }.issubset(names)
@@ -173,3 +177,55 @@ def test_mcp_stdio_subprocess_roundtrip(tmp_path: Path) -> None:
     assert len(lines) == 2
     assert lines[0]["result"]["serverInfo"]["name"] == "htp-mcp"
     assert lines[1]["result"]["structuredContent"]["valid"] is True
+
+
+def test_mcp_kb_search_and_model_scan(tmp_path: Path) -> None:
+    eng_dir = create_engagement(tmp_path, "ai-lab", "lab", ["127.0.0.1"])
+    kb_db = tmp_path / "kb.sqlite"
+    server = HtpMcpServer(engagements_root=tmp_path, kb_db=kb_db)
+
+    kb_res = _call_tool(
+        server,
+        20,
+        "htp_kb_search",
+        {"query": "prompt injection", "category": "owasp-llm-agentic", "limit": 5},
+    )
+    assert kb_res["isError"] is False
+    kb_payload = kb_res["structuredContent"]
+    assert kb_payload["count"] >= 1
+    assert any(hit["slug"] == "llm01-prompt-injection" for hit in kb_payload["results"])
+
+    # Invalid/empty-token KB search returns tool error cleanly
+    bad_kb = _call_tool(server, 21, "htp_kb_search", {"query": "!!!"})
+    assert bad_kb["isError"] is True
+
+    # Build a synthetic malicious pickle inside engagement evidence/
+    class EvilReduce:
+        def __reduce__(self):
+            return (os.system, ("id",))
+
+    evil_pkl = eng_dir / "evidence" / "evil_weights.pkl"
+    evil_pkl.write_bytes(pickle.dumps(EvilReduce()))
+
+    scan_evil = _call_tool(server, 22, "htp_model_scan", {"relative_path": "evidence/evil_weights.pkl"})
+    assert scan_evil["isError"] is False
+    evil_data = scan_evil["structuredContent"]
+    assert evil_data["verdict"] == "FAIL"
+    assert evil_data["relative_path"] == "evidence/evil_weights.pkl"
+    assert any(f["rule_id"] == "PICKLE_DANGEROUS_GLOBAL" for f in evil_data["findings"])
+
+    # Build a clean minimal .safetensors artifact inside engagement evidence/
+    tensor_bytes = b"\x00" * 8
+    header_json = json.dumps({"w": {"dtype": "F32", "shape": [2], "data_offsets": [0, 8]}}).encode("utf-8")
+    safe_st = eng_dir / "evidence" / "clean.safetensors"
+    safe_st.write_bytes(struct.pack("<Q", len(header_json)) + header_json + tensor_bytes)
+
+    scan_safe = _call_tool(server, 23, "htp_model_scan", {"relative_path": "evidence/clean.safetensors"})
+    assert scan_safe["isError"] is False
+    assert scan_safe["structuredContent"]["verdict"] == "PASS"
+    assert scan_safe["structuredContent"]["tensor_count"] == 1
+
+    # Path traversal out of engagement workspace must fail closed
+    trav = _call_tool(server, 24, "htp_model_scan", {"relative_path": "../../etc/passwd"})
+    assert trav["isError"] is True
+    assert "traversal" in trav["content"][0]["text"].lower()

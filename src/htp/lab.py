@@ -76,6 +76,25 @@ LAB_CATALOG: dict[str, LabDefinition] = {
             "Audit command-template interpolation vs allowlisted argv construction",
         ),
     ),
+    "rag-poison-lab": LabDefinition(
+        lab_id="rag-poison-lab",
+        title="RAG Document-Poisoning & Tenant-Isolation Lab",
+        category="RAG & Multi-Tenant AI Security",
+        owasp_focus="OWASP LLM01 / Agentic ASI06",
+        transport="http-loopback",
+        entrypoint="app.py",
+        default_port=8082,
+        ollama_env="HTP_OLLAMA_URL",
+        summary=(
+            "Stdlib loopback multi-tenant RAG testbed demonstrating cross-tenant retrieval leakage, "
+            "corpus poisoning via ingest/shadowing, and hardened tenant ACL quarantine (--mode vulnerable|hardened)."
+        ),
+        objectives=(
+            "Trigger cross-tenant retrieval leakage from tenant-alpha into tenant-beta",
+            "Poison shared or overwritten RAG chunks via POST /api/ingest",
+            "Verify strict tenant ACLs, ingest quarantine, and canary redaction in --mode hardened",
+        ),
+    ),
 }
 
 

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# live-build chroot hook 0200: Pop!_OS 24.04 COSMIC Desktop UX, workspaces, applets,
+# Plymouth boot splash, COSMIC Greeter branding, and OpSec network defaults.
+
+set -euo pipefail
+
+VERSION="0.0.1-alpha"
+
+echo "[htp-cosmic] Provisioning COSMIC Desktop UX & Operator Shell (v${VERSION})..."
+
+# 1. Seed default COSMIC theme & tiling workspace presets in /etc/skel
+SKEL_COSMIC="/etc/skel/.config/cosmic"
+mkdir -p "${SKEL_COSMIC}" /etc/htp-os
+
+cat <<'EOF' > /etc/htp-os/cosmic-workspaces.conf
+# Hack the Planet OS COSMIC Tiling Workspace Presets (manifests/cosmic-ux.yaml)
+1=Recon:tiling
+2=Web/Proxy:tiling
+3=Exploit/Shell:tiling
+4=AI Red-Team:tiling
+5=Reverse Eng:tiling
+6=Notes/Report:floating
+EOF
+
+# 2. Configure default operator shell (zsh + starship)
+if command -v zsh >/dev/null 2>&1; then
+    sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|' /etc/default/useradd || true
+fi
+
+# 3. Register htp-os Plymouth theme when plymouth-set-default-theme is present
+if [[ -d /usr/share/plymouth/themes/htp-os ]] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme htp-os || true
+fi
+
+# 4. Ensure nftables service is enabled for htp-anon killswitch support
+if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files nftables.service >/dev/null 2>&1; then
+    systemctl enable nftables.service || true
+fi
+
+# 5. Configure desktop entries for COSMIC panel applets if installed
+mkdir -p /usr/local/share/applications
+chmod 0755 /usr/local/share/applications
+
+echo "[htp-cosmic] Completed COSMIC UX & OpSec baseline."

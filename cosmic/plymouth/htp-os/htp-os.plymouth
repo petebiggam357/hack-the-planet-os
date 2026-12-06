@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Hack the Planet OS
+Description=Cyber-dark obsidian and neon cyan boot splash theme for Hack the Planet OS (v0.0.1-alpha)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/htp-os
+ScriptFile=/usr/share/plymouth/themes/htp-os/htp-os.script

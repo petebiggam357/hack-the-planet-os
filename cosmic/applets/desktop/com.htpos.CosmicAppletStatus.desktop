@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Hack the Planet Status
+Comment=COSMIC panel applet for active engagement scope mode, Air-Gap policy, and RAM/VRAM telemetry
+Type=Application
+Exec=cosmic-applet-htp-status --panel
+Icon=security-high-symbolic
+Terminal=false
+Categories=System;Security;Utility;
+Keywords=engagement;scope;airgap;vram;telemetry;htp-os;
+NoDisplay=true
+StartupNotify=false
+X-CosmicApplet=true
+X-CosmicHoverPopup=Auto
+X-HTP-Version=0.0.1-alpha

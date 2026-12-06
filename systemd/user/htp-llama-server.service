@@ -1,0 +1,25 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# VRAM-Tiered llama.cpp Systemd User Unit (tier=cpu-lite, air_gap=true)
+[Unit]
+Description=Hack the Planet OS Local llama.cpp Server (cpu-lite)
+Documentation=https://github.com/petebiggam357/hack-the-planet-os
+After=network-online.target
+
+[Service]
+Type=simple
+Environment="HTP_AI_TIER=cpu-lite"
+Environment="HTP_AI_AIR_GAP=true"
+ExecStart=/usr/bin/env llama-server --host 127.0.0.1 --port 11435 --ctx-size 8192 --n-gpu-layers 0 --threads 4 --parallel 1 -m %h/.local/share/htp/models/qwen2.5-coder-3b-instruct-q4_K_M.gguf
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/share/htp
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=default.target

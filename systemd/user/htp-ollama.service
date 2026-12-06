@@ -1,0 +1,32 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# VRAM-Tiered Ollama Systemd User Unit (tier=cpu-lite, air_gap=true)
+[Unit]
+Description=Hack the Planet OS Local Ollama Inference (cpu-lite)
+Documentation=https://github.com/petebiggam357/hack-the-planet-os
+After=network-online.target
+
+[Service]
+Type=simple
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+Environment="OLLAMA_CONTEXT_LENGTH=8192"
+Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
+Environment="OLLAMA_NO_CLOUD=1"
+Environment="HTTP_PROXY="
+Environment="HTTPS_PROXY="
+Environment="ALL_PROXY="
+ExecStart=/usr/bin/env ollama serve
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.ollama
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Offline COSMIC Rust Applets & Visual Assets .deb Packager
+# Defaults to --dry-run; never installs packages onto the host system.
+
+set -euo pipefail
+
+VERSION="0.0.1-alpha"
+PKG_NAME="htp-cosmic-applets"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COSMIC_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+APPLETS_DIR="${COSMIC_DIR}/applets"
+MANIFEST_PATH="${APPLETS_DIR}/Cargo.toml"
+
+detect_arch() {
+    if command -v dpkg >/dev/null 2>&1; then
+        dpkg --print-architecture
+        return 0
+    fi
+    case "$(uname -m)" in
+        x86_64|amd64) echo "amd64" ;;
+        aarch64|arm64) echo "arm64" ;;
+        *) uname -m ;;
+    esac
+}
+
+DRY_RUN=true
+OUT_DIR="${SCRIPT_DIR}/out"
+ARCH="$(detect_arch)"
+
+usage() {
+    cat <<EOF
+Hack the Planet OS COSMIC .deb Packager v${VERSION}
+
+Usage:
+  build-debs.sh [--out-dir DIR] [--arch <amd64|arm64>] [--dry-run|--execute]
+
+Options:
+  --out-dir DIR   Directory to write the built .deb package (default: ${SCRIPT_DIR}/out)
+  --arch ARCH     Target Debian architecture (default: detected '${ARCH}')
+  --dry-run       Print packaging plan and staged layout without building (default)
+  --execute       Compile release binaries offline and build .deb via dpkg-deb (never installs)
+  -h, --help      Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --out-dir)
+            OUT_DIR="${2:?missing directory after --out-dir}"
+            shift 2
+            ;;
+        --arch)
+            ARCH="${2:?missing architecture after --arch}"
+            shift 2
+            ;;
+        --dry-run)
+            DRY_RUN=true
+            shift
+            ;;
+        --execute)
+            DRY_RUN=false
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+case "${ARCH}" in
+    amd64|arm64) ;;
+    *)
+        echo "Unsupported --arch '${ARCH}' (expected amd64 or arm64)" >&2
+        exit 2
+        ;;
+esac
+
+DEB_FILENAME="${PKG_NAME}_${VERSION}_${ARCH}.deb"
+DEB_PATH="${OUT_DIR}/${DEB_FILENAME}"
+
+echo "=== Hack the Planet OS .deb Packager v${VERSION} ==="
+echo "Package : ${PKG_NAME}"
+echo "Version : ${VERSION}"
+echo "Arch    : ${ARCH}"
+echo "Output  : ${DEB_PATH}"
+echo "Mode    : $([[ "${DRY_RUN}" == "true" ]] && echo "dry-run" || echo "execute")"
+
+if [[ "${DRY_RUN}" == "true" ]]; then
+    cat <<EOF
+[DRY-RUN] Would run:
+  1. cargo build --release --offline --manifest-path "${MANIFEST_PATH}"
+  2. Stage Debian package root:
+     - /usr/bin/cosmic-applet-htp-net
+     - /usr/bin/cosmic-applet-htp-status
+     - /usr/libexec/htp-os/htp-anon.sh
+     - /usr/share/applications/com.htpos.CosmicAppletNet.desktop
+     - /usr/share/applications/com.htpos.CosmicAppletStatus.desktop
+     - /usr/share/htp-os/theme/htp-dark.ron
+     - /usr/share/htp-os/greeter/htp-greeter.ron
+     - /usr/share/plymouth/themes/htp-os/htp-os.plymouth
+     - /usr/share/plymouth/themes/htp-os/htp-os.script
+  3. dpkg-deb --build <staging_dir> "${DEB_PATH}"
+EOF
+    exit 0
+fi
+
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "Error: cargo is required for --execute mode." >&2
+    exit 1
+fi
+if ! command -v dpkg-deb >/dev/null 2>&1; then
+    echo "Error: dpkg-deb is required for --execute mode." >&2
+    exit 1
+fi
+
+mkdir -p "${OUT_DIR}"
+STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/htp-deb-staging.XXXXXX")"
+chmod 0755 "${STAGING_DIR}"
+trap 'rm -rf "${STAGING_DIR}"' EXIT
+
+echo "[1/3] Compiling release binaries offline..."
+cargo build --release --offline --manifest-path "${MANIFEST_PATH}"
+
+RELEASE_DIR="${APPLETS_DIR}/target/release"
+for bin in cosmic-applet-htp-net cosmic-applet-htp-status; do
+    if [[ ! -x "${RELEASE_DIR}/${bin}" ]]; then
+        echo "Error: expected compiled binary missing: ${RELEASE_DIR}/${bin}" >&2
+        exit 1
+    fi
+done
+
+echo "[2/3] Staging package payload..."
+install -d "${STAGING_DIR}/DEBIAN"
+install -d "${STAGING_DIR}/usr/bin"
+install -d "${STAGING_DIR}/usr/libexec/htp-os"
+install -d "${STAGING_DIR}/usr/share/applications"
+install -d "${STAGING_DIR}/usr/share/htp-os/theme"
+install -d "${STAGING_DIR}/usr/share/htp-os/greeter"
+install -d "${STAGING_DIR}/usr/share/plymouth/themes/htp-os"
+
+install -m 0755 "${RELEASE_DIR}/cosmic-applet-htp-net" "${STAGING_DIR}/usr/bin/cosmic-applet-htp-net"
+install -m 0755 "${RELEASE_DIR}/cosmic-applet-htp-status" "${STAGING_DIR}/usr/bin/cosmic-applet-htp-status"
+install -m 0755 "${COSMIC_DIR}/opsec/htp-anon.sh" "${STAGING_DIR}/usr/libexec/htp-os/htp-anon.sh"
+
+install -m 0644 "${APPLETS_DIR}/desktop/com.htpos.CosmicAppletNet.desktop" "${STAGING_DIR}/usr/share/applications/com.htpos.CosmicAppletNet.desktop"
+install -m 0644 "${APPLETS_DIR}/desktop/com.htpos.CosmicAppletStatus.desktop" "${STAGING_DIR}/usr/share/applications/com.htpos.CosmicAppletStatus.desktop"
+
+install -m 0644 "${COSMIC_DIR}/theme/htp-dark.ron" "${STAGING_DIR}/usr/share/htp-os/theme/htp-dark.ron"
+install -m 0644 "${COSMIC_DIR}/greeter/htp-greeter.ron" "${STAGING_DIR}/usr/share/htp-os/greeter/htp-greeter.ron"
+install -m 0644 "${COSMIC_DIR}/plymouth/htp-os/htp-os.plymouth" "${STAGING_DIR}/usr/share/plymouth/themes/htp-os/htp-os.plymouth"
+install -m 0644 "${COSMIC_DIR}/plymouth/htp-os/htp-os.script" "${STAGING_DIR}/usr/share/plymouth/themes/htp-os/htp-os.script"
+
+INSTALLED_SIZE_KB="$(du -sk "${STAGING_DIR}/usr" | awk '{print $1}')"
+
+cat > "${STAGING_DIR}/DEBIAN/control" <<EOF
+Package: ${PKG_NAME}
+Version: ${VERSION}
+Section: utils
+Priority: optional
+Architecture: ${ARCH}
+Installed-Size: ${INSTALLED_SIZE_KB}
+Maintainer: Hack the Planet OS Team <ops@htp-os.local>
+Description: Hack the Planet OS COSMIC panel applets and cyber-dark visual assets
+ Provides cosmic-applet-htp-net, cosmic-applet-htp-status, htp-anon.sh,
+ desktop entries, COSMIC greeter theme, and Plymouth boot splash assets.
+EOF
+
+echo "[3/3] Building .deb package..."
+if dpkg-deb --help 2>&1 | grep -q -- '--root-owner-group'; then
+    dpkg-deb --root-owner-group --build "${STAGING_DIR}" "${DEB_PATH}"
+else
+    dpkg-deb --build "${STAGING_DIR}" "${DEB_PATH}"
+fi
+
+echo "Built package: ${DEB_PATH}"

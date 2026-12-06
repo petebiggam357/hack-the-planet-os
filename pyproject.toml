@@ -17,6 +17,8 @@ dependencies = [
 ]
 
 [project.scripts]
+htp-ai = "htp.ai:main"
+htp-audit = "htp.audit:main"
 htp-eng = "htp.eng:main"
 htp-kb = "htp.kb:main"
 htp-lab = "htp.lab:main"

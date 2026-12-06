@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# live-build chroot hook 0100: Base Pop!_OS 24.04 (noble) APT + Flatpak policy, zero Snap,
+# and UEFI systemd-boot + kernelstub bootloader configuration.
+
+set -euo pipefail
+
+VERSION="0.0.1-alpha"
+
+echo "[htp-policy] Enforcing Pop!_OS 24.04 (noble) APT + Flatpak policy (zero Snap)..."
+
+# 1. Remove snapd if present and pin it to negative priority so APT never pulls Snap
+if dpkg -l snapd >/dev/null 2>&1; then
+    apt-get purge -y snapd || true
+fi
+
+mkdir -p /etc/apt/preferences.d
+cat <<'EOF' > /etc/apt/preferences.d/nosnap.pref
+# Hack the Planet OS policy: strictly APT + Flatpak, zero Snap
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10
+EOF
+
+# 2. Configure Flathub remote when flatpak is installed
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+fi
+
+# 3. Record first-party Hack the Planet OS release metadata
+cat <<EOF > /etc/htp-release
+NAME="Hack the Planet OS"
+ID="htp-os"
+ID_LIKE="pop ubuntu debian"
+VERSION="${VERSION}"
+VERSION_CODENAME="noble"
+BASE_OS="pop-os-24.04"
+BOOTLOADER="systemd-boot+kernelstub"
+PACKAGING_POLICY="apt+flatpak"
+EOF
+
+# 4. Enforce UEFI systemd-boot + kernelstub boot configuration (no GRUB on UEFI)
+mkdir -p /etc/kernelstub
+if [[ ! -f /etc/kernelstub/configuration ]]; then
+    cat <<'EOF' > /etc/kernelstub/configuration
+{
+  "default": {
+    "kernel_options": [
+      "quiet",
+      "splash",
+      "systemd.show_status=auto"
+    ],
+    "esp_path": "/boot/efi",
+    "setup_loader": false,
+    "manage_mode": false,
+    "force_update": false,
+    "live_mode": false
+  },
+  "user": {
+    "kernel_options": [
+      "quiet",
+      "splash"
+    ],
+    "esp_path": "/boot/efi",
+    "setup_loader": true,
+    "manage_mode": true,
+    "force_update": false,
+    "live_mode": false
+  }
+}
+EOF
+fi
+
+echo "[htp-policy] Completed policy & UEFI systemd-boot/kernelstub setup (v${VERSION})."

@@ -1,0 +1,100 @@
+// Hack the Planet OS (htp-os) v0.0.1-alpha
+// Plymouth Boot Splash Script — Obsidian (#070B14) & Neon Cyan (#22D3EE)
+
+Window.SetBackgroundTopColor(0.027, 0.043, 0.078);     // #070B14 Obsidian
+Window.SetBackgroundBottomColor(0.059, 0.090, 0.165);  // #0F172A Deep Slate
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+center_x = screen_w / 2;
+center_y = screen_h / 2;
+
+// Primary brand headline (#22D3EE Neon Cyan)
+title_img = Image.Text("HACK THE PLANET OS", 0.133, 0.827, 0.933, 1.0, "JetBrains Mono Bold 24");
+title_sprite = Sprite(title_img);
+title_sprite.SetPosition(center_x - title_img.GetWidth() / 2, center_y - 72, 10);
+
+// Version & security posture subtitle (#94A3B8 Muted Slate)
+subtitle_img = Image.Text("v0.0.1-alpha  •  OFFLINE-FIRST AI & SECURITY WORKSTATION", 0.580, 0.639, 0.722, 1.0, "JetBrains Mono 11");
+subtitle_sprite = Sprite(subtitle_img);
+subtitle_sprite.SetPosition(center_x - subtitle_img.GetWidth() / 2, center_y - 34, 10);
+
+// Progress bar track (#1E293B) and active cyan fill (#22D3EE)
+bar_w = 320;
+bar_h = 6;
+bar_x = center_x - bar_w / 2;
+bar_y = center_y + 12;
+
+track_img = Image(bar_w, bar_h);
+for (x = 0; x < bar_w; x++) {
+    for (y = 0; y < bar_h; y++) {
+        track_img.SetPixel(x, y, 0.118, 0.161, 0.231, 1.0);
+    }
+}
+track_sprite = Sprite(track_img);
+track_sprite.SetPosition(bar_x, bar_y, 5);
+
+fill_sprite = Sprite();
+fill_sprite.SetPosition(bar_x, bar_y, 8);
+
+status_sprite = Sprite();
+prompt_sprite = Sprite();
+bullets_sprite = Sprite();
+
+fun boot_progress_callback(duration, progress) {
+    if (progress < 0.0) progress = 0.0;
+    if (progress > 1.0) progress = 1.0;
+
+    fill_w = Math.Int(bar_w * progress);
+    if (fill_w < 2) fill_w = 2;
+
+    fill_img = Image(fill_w, bar_h);
+    for (x = 0; x < fill_w; x++) {
+        for (y = 0; y < bar_h; y++) {
+            fill_img.SetPixel(x, y, 0.133, 0.827, 0.933, 1.0);
+        }
+    }
+    fill_sprite.SetImage(fill_img);
+}
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
+fun message_callback(text) {
+    msg_img = Image.Text(text, 0.973, 0.980, 0.988, 1.0, "JetBrains Mono 10");
+    status_sprite.SetImage(msg_img);
+    status_sprite.SetPosition(center_x - msg_img.GetWidth() / 2, bar_y + 24, 10);
+}
+Plymouth.SetMessageFunction(message_callback);
+
+fun display_password_callback(prompt, bullets) {
+    prompt_text = prompt;
+    if (!prompt_text || prompt_text == "") {
+        prompt_text = "LUKS Disk Passphrase:";
+    }
+    p_img = Image.Text(prompt_text, 0.961, 0.620, 0.043, 1.0, "JetBrains Mono 11");
+    prompt_sprite.SetImage(p_img);
+    prompt_sprite.SetPosition(center_x - p_img.GetWidth() / 2, bar_y + 52, 12);
+
+    dots = "";
+    for (i = 0; i < bullets; i++) {
+        dots = dots + "• ";
+    }
+    b_img = Image.Text(dots, 0.133, 0.827, 0.933, 1.0, "JetBrains Mono Bold 14");
+    bullets_sprite.SetImage(b_img);
+    bullets_sprite.SetPosition(center_x - b_img.GetWidth() / 2, bar_y + 76, 12);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    prompt_sprite.SetOpacity(0);
+    bullets_sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+fun quit_callback() {
+    title_sprite.SetOpacity(0);
+    subtitle_sprite.SetOpacity(0);
+    track_sprite.SetOpacity(0);
+    fill_sprite.SetOpacity(0);
+    status_sprite.SetOpacity(0);
+}
+Plymouth.SetQuitFunction(quit_callback);

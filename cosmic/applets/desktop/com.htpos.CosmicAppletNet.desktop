@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Hack the Planet Net OpSec
+Comment=COSMIC panel applet for WireGuard/Tor status, MAC randomization, and nftables killswitch
+Type=Application
+Exec=cosmic-applet-htp-net --panel
+Icon=network-vpn-symbolic
+Terminal=false
+Categories=System;Security;Utility;
+Keywords=wireguard;tor;vpn;mac;killswitch;opsec;htp-os;
+NoDisplay=true
+StartupNotify=false
+X-CosmicApplet=true
+X-CosmicHoverPopup=Auto
+X-HTP-Version=0.0.1-alpha

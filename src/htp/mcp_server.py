@@ -13,7 +13,9 @@ from typing import Any
 import click
 
 from htp import __version__
+from htp.audit import scan_model_file
 from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
+from htp.kb import CATEGORIES, get_default_kb_path, search_kb
 from htp.scope import ScopeEnforcer, compute_approval_token, load_scope, verify_audit_log
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -227,6 +229,31 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "htp_kb_search",
+        "description": "Read-only: search the offline SQLite FTS5 Security Knowledge Base (htp-kb).",
+        "inputSchema": {
+            "type": "object",
+            "required": ["query"],
+            "properties": {
+                "query": {"type": "string"},
+                "category": {"type": "string", "enum": sorted(CATEGORIES.keys())},
+                "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 50},
+            },
+        },
+    },
+    {
+        "name": "htp_model_scan",
+        "description": "Read-only: statically scan an in-engagement model artifact (.pkl/.pt/.bin/.safetensors/.gguf) via htp-audit.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["relative_path"],
+            "properties": {
+                "relative_path": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "htp_plan_scan",
         "description": "Validate target against scope.yaml, build safe argv for a supported scan profile, and issue HITL approval token if in client mode.",
         "inputSchema": {
@@ -260,9 +287,15 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 class HtpMcpServer:
     """In-process and stdio JSON-RPC 2.0 MCP server for Hack the Planet OS."""
 
-    def __init__(self, engagements_root: Path | None = None, repo_root: Path | None = None) -> None:
+    def __init__(
+        self,
+        engagements_root: Path | None = None,
+        repo_root: Path | None = None,
+        kb_db: Path | None = None,
+    ) -> None:
         self.engagements_root = engagements_root or get_engagements_root()
         self.repo_root = repo_root
+        self.kb_db = kb_db
 
     def _resolve(self, engagement: str | None = None) -> Path:
         try:
@@ -322,6 +355,34 @@ class HtpMcpServer:
             eng_dir = self._resolve(engagement)
             valid, count, err = verify_audit_log(eng_dir / "audit.jsonl")
             return {"valid": valid, "entries": count, "error": err}
+
+        if name == "htp_kb_search":
+            query = str(args["query"])
+            category = args.get("category")
+            if category is not None and category not in CATEGORIES:
+                raise ValueError(f"Unsupported KB category: {category}")
+            limit = max(1, min(int(args.get("limit", 10)), 50))
+            db_path = get_default_kb_path(self.kb_db)
+            try:
+                hits = search_kb(db_path, query=query, category=category, limit=limit)
+            except click.ClickException as exc:
+                raise ValueError(exc.message) from exc
+            return {
+                "query": query,
+                "category": category,
+                "count": len(hits),
+                "results": hits,
+            }
+
+        if name == "htp_model_scan":
+            eng_dir = self._resolve(engagement)
+            model_path = _safe_engagement_path(eng_dir, str(args["relative_path"]))
+            try:
+                report = scan_model_file(model_path)
+            except click.ClickException as exc:
+                raise ValueError(exc.message) from exc
+            report["relative_path"] = str(model_path.relative_to(eng_dir.resolve()))
+            return report
 
         if name == "htp_plan_scan":
             tool = str(args["tool"])

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# live-build chroot hook 0300: Local-First AI Inference (Ollama / llama.cpp on 127.0.0.1),
+# Air-Gap default policy, isolated uv AI red-team environment, and rootless Podman toolboxes.
+
+set -euo pipefail
+
+VERSION="0.0.1-alpha"
+
+echo "[htp-ai-stack] Configuring local-first AI inference & air-gap defaults (v${VERSION})..."
+
+# 1. Enforce loopback-only AI inference bindings & air-gap default environment
+mkdir -p /etc/htp-os /etc/systemd/system/ollama.service.d
+cat <<'EOF' > /etc/htp-os/ai-policy.env
+# Hack the Planet OS AI-Native Layer Policy (manifests/ai-native.yaml)
+HTP_VERSION=0.0.1-alpha
+HTP_AIR_GAP=1
+OLLAMA_HOST=127.0.0.1:11434
+HTP_LLAMA_CPP_HOST=127.0.0.1:11435
+EOF
+
+cat <<'EOF' > /etc/systemd/system/ollama.service.d/10-htp-loopback.conf
+[Service]
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+EOF
+
+# 2. Configure rootless Podman + Distrobox subuid/subgid policy directory
+mkdir -p /etc/containers
+if [[ ! -f /etc/containers/registries.conf.d/10-htp-local.conf ]]; then
+    mkdir -p /etc/containers/registries.conf.d
+    cat <<'EOF' > /etc/containers/registries.conf.d/10-htp-local.conf
+# First-party Hack the Planet OS OCI toolbox registry policy
+unqualified-search-registries = ["localhost"]
+EOF
+fi
+
+# 3. Prepare isolated uv AI red-team tooling directory (Layer 4)
+mkdir -p /opt/htp-os/uv-tools /var/lib/htp-os/models /var/lib/htp-os/kb
+chmod 0755 /opt/htp-os/uv-tools /var/lib/htp-os/models /var/lib/htp-os/kb
+
+# 4. Install first-party htp-os Python package if staged inside chroot
+if [[ -f /opt/htp-os/src/pyproject.toml ]]; then
+    python3 -m pip install --break-system-packages --no-build-isolation --no-deps /opt/htp-os/src || true
+fi
+
+echo "[htp-ai-stack] Completed local-first AI stack & Podman policy setup."

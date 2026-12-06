@@ -1,0 +1,79 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Pop!_OS 24.04 LTS (noble) Core Package List for live-build
+# Policy: UEFI systemd-boot + kernelstub, APT + Flatpak only (zero snapd, zero GRUB on UEFI)
+
+# --- Bootloader, Firmware & Packaging Policy ---
+systemd-boot
+kernelstub
+efibootmgr
+flatpak
+ca-certificates
+curl
+gnupg
+
+# --- COSMIC Desktop & Operator Shell ---
+cosmic-session
+cosmic-term
+cosmic-files
+zsh
+tmux
+ripgrep
+fd-find
+bat
+fzf
+git
+jq
+asciinema
+
+# --- OpSec & Sandboxing ---
+nftables
+wireguard-tools
+tor
+firejail
+bubblewrap
+macchanger
+
+# --- Network & Wireless Core ---
+nmap
+masscan
+tcpdump
+tshark
+wireshark
+socat
+proxychains4
+netcat-openbsd
+dnsutils
+whois
+aircrack-ng
+hcxdumptool
+hcxtools
+kismet
+bluez
+rfkill
+iw
+
+# --- Web, Crypto & Reverse Engineering Core ---
+sqlmap
+hashcat
+john
+hydra
+openssl
+gdb
+binwalk
+radare2
+exiftool
+yara
+sleuthkit
+
+# --- Rootless Containers & Python Runtime ---
+podman
+distrobox
+uidmap
+slirp4netns
+fuse-overlayfs
+python3
+python3-pip
+python3-yaml
+python3-click
+python3-rich
+python3-jsonschema
