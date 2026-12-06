@@ -1,0 +1,19 @@
+// Hack the Planet OS (htp-os) v0.0.1-alpha
+// COSMIC Desktop Cyber-Dark Theme Palette (RON)
+(
+    name: "Hack the Planet Dark",
+    is_dark: true,
+    accent: (0.133, 0.827, 0.933),        // #22D3EE Neon Cyan
+    accent_text: (0.027, 0.043, 0.078),   // #070B14 Obsidian
+    background: (0.027, 0.043, 0.078),    // #070B14
+    surface: (0.059, 0.090, 0.165),       // #0F172A
+    surface_alt: (0.118, 0.161, 0.231),   // #1E293B
+    text_primary: (0.973, 0.980, 0.988),  // #F8FAFC
+    text_muted: (0.580, 0.639, 0.722),    // #94A3B8
+    success: (0.063, 0.725, 0.506),       // #10B981 Emerald
+    warning: (0.961, 0.620, 0.043),       // #F59E0B Amber
+    destructive: (0.925, 0.282, 0.600),   // #EC4899 Magenta Alert
+    gap_outer: 8,
+    gap_inner: 6,
+    active_hint: 2,
+)

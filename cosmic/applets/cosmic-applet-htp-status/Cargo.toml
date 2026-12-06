@@ -1,0 +1,9 @@
+[package]
+name = "cosmic-applet-htp-status"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "COSMIC panel applet for active engagement scope mode, local GPU VRAM telemetry, and Air-Gap status"
+
+[dependencies]
+# Phase 3 will link libcosmic (cosmic::app, cosmic::applet, cosmic::iced)

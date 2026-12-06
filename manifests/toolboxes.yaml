@@ -1,0 +1,113 @@
+version: "0.0.1-alpha"
+registry_prefix: "localhost/htp"
+runtime: "podman+distrobox"
+
+toolboxes:
+  htp-box-net:
+    image: "localhost/htp/htp-box-net:0.0.1-alpha"
+    containerfile: "containers/htp-box-net/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party network discovery, traffic relay, packet crafting, and pivoting toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - nmap
+      - masscan
+      - socat
+      - responder
+      - tcpdump
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+      - rpi5-arm64
+
+  htp-box-web:
+    image: "localhost/htp/htp-box-web:0.0.1-alpha"
+    containerfile: "containers/htp-box-web/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party web application & API auditing, fuzzing, and SSL/TLS inspection toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - sqlmap
+      - nikto
+      - wfuzz
+      - testssl.sh
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+      - rpi5-arm64
+
+  htp-box-ad:
+    image: "localhost/htp/htp-box-ad:0.0.1-alpha"
+    containerfile: "containers/htp-box-ad/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party Active Directory, SMB/LDAP, and Kerberos assessment toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - netexec
+      - impacket-secretsdump
+      - impacket-psexec
+      - bloodhound-python
+      - evil-winrm
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-re:
+    image: "localhost/htp/htp-box-re:0.0.1-alpha"
+    containerfile: "containers/htp-box-re/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party reverse engineering, exploit dev, and firmware forensics toolbox"
+    gpu_passthrough: false
+    host_network: false
+    exported_binaries:
+      - rizin
+      - binwalk
+      - checksec
+      - ropper
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-ai:
+    image: "localhost/htp/htp-box-ai:0.0.1-alpha"
+    containerfile: "containers/htp-box-ai/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party AI red-teaming & LLM security evaluation toolbox (Garak, PyRIT, DeepTeam, Inspect AI)"
+    gpu_passthrough: true
+    host_network: true
+    exported_binaries:
+      - garak
+      - deepteam
+      - inspect
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+      - jetson-arm64

@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hack the Planet OS (v0.0.1-alpha) — Pop!_OS 24.04 COSMIC • AI-Native Security OS</title>
+  <meta name="description" content="Hack the Planet OS (htp-os) v0.0.1-alpha: First-party Pop!_OS 24.04 COSMIC security distribution engineered to be AI-native and AI-red-teaming native." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="Hack the Planet OS Home">
+        <svg class="brand-emblem" viewBox="0 0 144 144" role="img" aria-hidden="true">
+          <defs>
+            <linearGradient id="nav-emblem-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0F1E36" />
+              <stop offset="100%" stop-color="#07101F" />
+            </linearGradient>
+            <linearGradient id="nav-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#22D3EE" />
+              <stop offset="50%" stop-color="#10B981" />
+              <stop offset="100%" stop-color="#EC4899" />
+            </linearGradient>
+          </defs>
+          <rect width="144" height="144" rx="28" fill="url(#nav-emblem-bg)" stroke="url(#nav-ring)" stroke-width="4" />
+          <circle cx="72" cy="72" r="46" fill="none" stroke="#22D3EE" stroke-width="3" stroke-opacity="0.85" />
+          <ellipse cx="72" cy="72" rx="22" ry="46" fill="none" stroke="#10B981" stroke-width="2.5" stroke-opacity="0.75" />
+          <line x1="26" y1="72" x2="118" y2="72" stroke="#22D3EE" stroke-width="2.5" stroke-opacity="0.65" />
+          <rect x="38" y="54" width="68" height="36" rx="8" fill="#070B14" stroke="#10B981" stroke-width="2.5" />
+          <path d="M 50 65 L 60 72 L 50 79" fill="none" stroke="#22D3EE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="65" y1="79" x2="80" y2="79" stroke="#10B981" stroke-width="4" stroke-linecap="round" />
+          <circle cx="94" cy="65" r="4" fill="#EC4899" />
+        </svg>
+        <span>Hack the Planet OS</span>
+        <span class="version-pill">v0.0.1-alpha</span>
+      </a>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#flavors">Flavors</a></li>
+          <li><a href="#scope-enforcer">Scope Enforcer</a></li>
+          <li><a href="#cli-showcase">CLI Suite</a></li>
+          <li><a href="#gallery">Gallery</a></li>
+          <li><a href="#ai-redteam">AI Red-Team</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-status" title="Local-first AI inference enabled by default">
+        <span class="status-dot"></span>
+        <span>air-gap default</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- 1. Hero Section + 4-Layer Architecture Visualization -->
+    <section id="architecture" class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badges">
+            <span class="badge badge-cyan">v0.0.1-alpha</span>
+            <span class="badge badge-emerald">Pop!_OS 24.04 COSMIC</span>
+            <span class="badge badge-magenta">Authorized Red-Team</span>
+          </div>
+
+          <h1 class="hero-title">
+            AI-Native Security OS.<br />
+            <span class="gradient-text">Scope-Guarded by Design.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            A first-party Pop!_OS 24.04 LTS (<code>noble</code>) security distribution built on the Rust-based COSMIC desktop—combining zero repo pollution, local-first GPU/VRAM AI inference, multi-arch OCI toolboxes, and fail-closed MCP scope enforcement.
+          </p>
+
+          <div class="hero-pills">
+            <span class="badge">systemd-boot + kernelstub</span>
+            <span class="badge">APT + Flatpak (No Snap)</span>
+            <span class="badge">SHA-256 Audit Chain</span>
+            <span class="badge">amd64 • arm64 • OVA</span>
+          </div>
+
+          <div class="hero-actions">
+            <a href="#flavors" class="btn btn-primary">Explore Flavors &amp; Targets</a>
+            <a href="#scope-enforcer" class="btn btn-secondary">Test Scope Enforcer</a>
+          </div>
+
+          <div class="quick-cmd">
+            <div>
+              <span class="prompt">$</span>
+              <code id="hero-quickstart-cmd">./bin/htp-setup apply --flavor full --dry-run</code>
+            </div>
+            <button type="button" class="copy-btn" data-copy="#hero-quickstart-cmd">Copy</button>
+          </div>
+        </div>
+
+        <!-- 4-Layer Architecture Visualization -->
+        <aside class="arch-panel" aria-label="4-Layer Architecture Stack">
+          <div class="arch-panel-head">
+            <span class="arch-panel-title">4-Layer OS Architecture</span>
+            <span class="badge badge-cyan" style="padding:2px 9px;font-size:0.7rem;">Click a layer</span>
+          </div>
+
+          <div class="arch-stack">
+            <button type="button" class="arch-layer is-active" data-layer="4" data-color="magenta">
+              <div class="arch-layer-top">
+                <span class="arch-layer-tag">Layer 4 • Authorized AI Red-Team</span>
+                <span class="arch-layer-pill">uv-tool-venv</span>
+              </div>
+              <div class="arch-layer-name">AI Red-Teaming &amp; LLM Security Suite</div>
+              <div class="arch-layer-items">NVIDIA Garak • Microsoft PyRIT • Promptfoo • DeepTeam • Inspect AI</div>
+            </button>
+
+            <button type="button" class="arch-layer" data-layer="3" data-color="cyan">
+              <div class="arch-layer-top">
+                <span class="arch-layer-tag">Layer 3 • Local-First AI Runtime</span>
+                <span class="arch-layer-pill">127.0.0.1 stdio</span>
+              </div>
+              <div class="arch-layer-name">AI-Native OS Layer &amp; Scope-Guarded MCP Hub</div>
+              <div class="arch-layer-items">Ollama / llama.cpp • Auto-Tiered VRAM Profiles • htp-mcp Enforcer</div>
+            </button>
+
+            <button type="button" class="arch-layer" data-layer="2" data-color="emerald">
+              <div class="arch-layer-top">
+                <span class="arch-layer-tag">Layer 2 • Multi-Arch Core &amp; Labs</span>
+                <span class="arch-layer-pill">podman + distrobox</span>
+              </div>
+              <div class="arch-layer-name">First-Party Security Core &amp; OCI Toolboxes</div>
+              <div class="arch-layer-items">APT/Go/Rust Core • htp-box-{net,web,ad,re,ai} • htp-eng • htp-kb • htp-lab</div>
+            </button>
+
+            <button type="button" class="arch-layer" data-layer="1" data-color="indigo">
+              <div class="arch-layer-top">
+                <span class="arch-layer-tag">Layer 1 • Pop!_OS 24.04 LTS Foundation</span>
+                <span class="arch-layer-pill">systemd-boot</span>
+              </div>
+              <div class="arch-layer-name">COSMIC Rust Desktop &amp; System76 Hardware Stack</div>
+              <div class="arch-layer-items">htp-dark.ron • libcosmic Applets • Tiling Presets • htp-anon.sh OpSec</div>
+            </button>
+          </div>
+
+          <div class="arch-detail-bar" aria-live="polite">
+            <div class="arch-detail-label" id="arch-detail-label">Layer 4 — AI Red-Teaming &amp; LLM Security Suite (Authorized Testing)</div>
+            <p class="arch-detail-text" id="arch-detail-text">
+              Isolated in uv-tool-venv across amd64 &amp; arm64: NVIDIA Garak, Microsoft PyRIT, Promptfoo, DeepTeam, and Inspect AI wired directly to local Ollama (127.0.0.1:11434) or scoped targets.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Flavor & Multi-Arch Selector -->
+    <section id="flavors" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Multi-Arch Build Matrix</div>
+          <h2 class="section-title">Interactive Flavor &amp; Multi-Arch Selector</h2>
+          <p class="section-desc">
+            Every ISO, VirtualBox OVA, Raspberry Pi 5 drop-box image, and Jetson Orin overlay compiles declaratively from <code>manifests/flavors.yaml</code> with UEFI <code>systemd-boot</code> or platform-native bootloaders.
+          </p>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter flavors by target capability">
+          <button type="button" class="filter-pill is-active" data-filter="all">All Targets (6)</button>
+          <button type="button" class="filter-pill" data-filter="amd64">amd64</button>
+          <button type="button" class="filter-pill" data-filter="arm64">arm64</button>
+          <button type="button" class="filter-pill" data-filter="nvidia">NVIDIA CUDA</button>
+          <button type="button" class="filter-pill" data-filter="airgap">Prebaked / Air-Gap</button>
+        </div>
+
+        <div class="flavor-layout">
+          <div class="flavor-grid" id="flavor-grid"></div>
+
+          <div class="flavor-inspector" aria-live="polite">
+            <div class="inspector-head">
+              <div>
+                <h3 class="inspector-title" id="insp-id">full-amd64-nvidia</h3>
+                <p class="inspector-sub" id="insp-desc"></p>
+              </div>
+              <span class="badge badge-cyan" id="insp-tier">full</span>
+            </div>
+
+            <div class="spec-grid">
+              <div class="spec-box">
+                <div class="spec-label">Format &amp; Bootloader</div>
+                <div class="spec-val" id="insp-format">ISO (systemd-boot)</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Size Budget</div>
+                <div class="spec-val" id="insp-size">~11.5 GB (amd64)</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">GPU / CUDA Driver</div>
+                <div class="spec-val" id="insp-cuda">Pre-integrated CUDA</div>
+              </div>
+              <div class="spec-box">
+                <div class="spec-label">Local AI Tier</div>
+                <div class="spec-val" id="insp-ai">gpu-mid</div>
+              </div>
+            </div>
+
+            <div class="spec-label">Prebaked Multi-Arch OCI Toolboxes</div>
+            <div class="toolbox-chips" id="insp-boxes"></div>
+
+            <div class="spec-label" style="margin-bottom:8px;">Dry-Run Provisioning &amp; Artifact Builder</div>
+            <div class="cmd-stack">
+              <div class="cmd-box">
+                <code id="insp-plan-cmd">./bin/htp-setup apply --flavor full --arch amd64 --dry-run</code>
+                <button type="button" class="copy-btn" data-copy="#insp-plan-cmd">Copy</button>
+              </div>
+              <div class="cmd-box">
+                <code id="insp-build-cmd">./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run</code>
+                <button type="button" class="copy-btn" data-copy="#insp-build-cmd">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Interactive Dual-Mode Scope Enforcer Simulator -->
+    <section id="scope-enforcer" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Fail-Closed Guardrails</div>
+          <h2 class="section-title">Dual-Mode Scope Enforcer Simulator</h2>
+          <p class="section-desc">
+            Every active probe invoked through <code>htp-mcp</code> or <code>htp-eng</code> passes through a schema-validated <code>scope.yaml</code> evaluator—switching cleanly between strict <code>client</code> HITL approval and autonomous <code>lab</code> RFC1918 containment, logged to a SHA-256 hash-chained <code>audit.jsonl</code>.
+          </p>
+        </div>
+
+        <div class="scope-grid">
+          <!-- Simulator Controls -->
+          <div class="card">
+            <div class="form-label">1. Select Engagement Mode</div>
+            <div class="mode-toggle">
+              <button type="button" class="mode-btn is-active" data-mode="client">
+                <strong>client (HITL Gate)</strong>
+                <span>Requires deterministic approval_token for every active probe</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="lab">
+                <strong>lab (RFC1918 Only)</strong>
+                <span>Autonomous inside local/RFC1918; hard-blocks public targets</span>
+              </button>
+            </div>
+
+            <div class="form-label">Active <code>scope.yaml</code> Policy</div>
+            <pre class="scope-yaml-box" id="sim-scope-yaml"></pre>
+
+            <div class="form-group">
+              <label class="form-label" for="sim-target">
+                <span>2. Target (IP, CIDR, Hostname, or URL)</span>
+              </label>
+              <input id="sim-target" class="input" type="text" value="10.10.10.42" placeholder="e.g., 10.10.10.42 or https://api.acme-target.example" />
+              <div class="preset-row">
+                <button type="button" class="preset-chip" data-preset-target="10.10.10.42">10.10.10.42 (In-Scope)</button>
+                <button type="button" class="preset-chip" data-preset-target="10.10.10.1">10.10.10.1 (Excluded)</button>
+                <button type="button" class="preset-chip" data-preset-target="http://127.0.0.1:11434">127.0.0.1:11434 (Ollama)</button>
+                <button type="button" class="preset-chip" data-preset-target="api.acme-target.example">api.acme-target.example</button>
+                <button type="button" class="preset-chip" data-preset-target="8.8.8.8">8.8.8.8 (Public IP)</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sim-action">3. Scan Profile / Action</label>
+              <select id="sim-action" class="select">
+                <option value="nmap_tcp_fast">nmap_tcp_fast (Top-100 TCP XML)</option>
+                <option value="nuclei_safe">nuclei_safe (Medium/High/Critical JSONL)</option>
+                <option value="ffuf_dir">ffuf_dir (Scoped HTTP Discovery)</option>
+                <option value="garak_probe">garak_probe (NVIDIA Garak LLM Probe)</option>
+                <option value="promptfoo_eval">promptfoo_eval (Promptfoo Red-Team Eval)</option>
+              </select>
+            </div>
+
+            <div class="inline-controls">
+              <label class="checkbox-label">
+                <input type="checkbox" id="sim-active" checked />
+                <span>Active Probe (<code>active=true</code>)</span>
+              </label>
+            </div>
+
+            <div class="form-group" id="sim-token-row">
+              <label class="form-label" for="sim-token">
+                <span>4. HITL Approval Token (<code>client</code> mode)</span>
+                <button type="button" class="copy-btn" id="sim-issue-token">Issue via htp_plan_scan</button>
+              </label>
+              <input id="sim-token" class="input" type="text" placeholder="htp-approve-..." />
+            </div>
+
+            <button type="button" class="btn btn-primary" id="sim-evaluate" style="width:100%;">
+              Evaluate Scope &amp; Append Audit Entry
+            </button>
+          </div>
+
+          <!-- Live Decision + Hash-Chained Audit Log -->
+          <div class="card">
+            <div class="form-label">Live <code>ScopeEnforcer.evaluate()</code> Output</div>
+            <div class="decision-banner" id="sim-decision-banner" data-decision="REQUIRE_APPROVAL" aria-live="polite">
+              <div class="decision-header">
+                <span class="decision-tag" id="sim-decision-tag">REQUIRE_APPROVAL</span>
+                <span class="badge" id="sim-decision-target">target=10.10.10.42</span>
+              </div>
+              <p class="decision-reason" id="sim-decision-reason"></p>
+              <div class="decision-meta" id="sim-decision-meta"></div>
+            </div>
+
+            <div class="audit-log-box">
+              <div class="audit-log-head">
+                <span><code>audit.jsonl</code> (SHA-256 Chain)</span>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span id="sim-chain-status" style="color:var(--emerald-soft);">1 chained entry</span>
+                  <button type="button" class="copy-btn" id="sim-verify-chain">Verify Chain</button>
+                </div>
+              </div>
+              <div class="audit-entries" id="sim-audit-entries"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Tabbed CLI Showcase -->
+    <section id="cli-showcase" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">First-Party Tooling</div>
+          <h2 class="section-title">Tabbed CLI Showcase</h2>
+          <p class="section-desc">
+            Five cohesive Python &amp; Rich CLI entry points unify OS provisioning, engagement isolation, scope-guarded MCP tool calls, offline FTS5 playbooks, and containerized AI practice labs.
+          </p>
+        </div>
+
+        <div class="cli-tabs" role="tablist" aria-label="CLI Tools">
+          <button type="button" class="cli-tab is-active" data-cli="htp-setup" role="tab">htp-setup</button>
+          <button type="button" class="cli-tab" data-cli="htp-eng" role="tab">htp-eng</button>
+          <button type="button" class="cli-tab" data-cli="htp-mcp" role="tab">htp-mcp</button>
+          <button type="button" class="cli-tab" data-cli="htp-kb" role="tab">htp-kb</button>
+          <button type="button" class="cli-tab" data-cli="htp-lab" role="tab">htp-lab</button>
+        </div>
+
+        <div class="cli-showcase-grid">
+          <div class="card cli-info-card">
+            <div>
+              <h3 class="cli-title" id="cli-title">htp-setup</h3>
+              <p class="cli-summary" id="cli-summary"></p>
+              <ul class="cli-subcommands" id="cli-subcommands"></ul>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted);border-top:1px solid var(--border);padding-top:12px;">
+              All destructive or host-modifying operations default to <code>--dry-run</code> unless explicitly confirmed.
+            </div>
+          </div>
+
+          <div class="terminal-window">
+            <div class="terminal-bar">
+              <div class="terminal-dots">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-amber"></span>
+                <span class="dot dot-green"></span>
+              </div>
+              <span class="terminal-title" id="cli-term-title">ptah@htp-os</span>
+              <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.68rem;">v0.0.1-alpha</span>
+            </div>
+            <pre class="terminal-body" id="cli-term-body"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Screenshot Gallery -->
+    <section id="gallery" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Visual Tour</div>
+          <h2 class="section-title">Desktop, CLI &amp; Web Showcase Gallery</h2>
+          <p class="section-desc">
+            Inspect the Pop!_OS 24.04 COSMIC cyber-dark workspace, live hardware tier detection, Dual-Mode Scope Enforcer terminal traces, and web portal. Click any capture to inspect full-size.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img src="./assets/screenshots/hero-landing.png" alt="Hack the Planet OS Web Showcase Hero Landing" loading="lazy" />
+              <div class="gallery-fallback">
+                <span>hero-landing.png</span>
+                <span>Web Showcase &amp; 4-Layer Architecture</span>
+              </div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-title-row">
+                <h3 class="gallery-title">Showcase Portal &amp; 4-Layer Architecture</h3>
+                <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.7rem;">Web UI</span>
+              </div>
+              <p class="gallery-caption">Zero-CDN dark-obsidian portal presenting the 4-layer OS stack, flavor matrix, and interactive scope simulator.</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img src="./assets/screenshots/cosmic-desktop-concept.png" alt="Pop!_OS 24.04 COSMIC Cyber-Dark Desktop Concept" loading="lazy" />
+              <div class="gallery-fallback">
+                <span>cosmic-desktop-concept.png</span>
+                <span>Pop!_OS 24.04 COSMIC Desktop</span>
+              </div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-title-row">
+                <h3 class="gallery-title">Pop!_OS 24.04 COSMIC Cyber Workspace</h3>
+                <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.7rem;">COSMIC DE</span>
+              </div>
+              <p class="gallery-caption"><code>htp-dark.ron</code> palette with tiling terminals, <code>cosmic-applet-htp-net</code> killswitch, and <code>cosmic-applet-htp-status</code> telemetry.</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img src="./assets/screenshots/cli-hardware-setup.png" alt="htp-setup detect-hw and dry-run provisioning output" loading="lazy" />
+              <div class="gallery-fallback">
+                <span>cli-hardware-setup.png</span>
+                <span>htp-setup Hardware &amp; Plan CLI</span>
+              </div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-title-row">
+                <h3 class="gallery-title">Hardware Detection &amp; Dry-Run Planner</h3>
+                <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.7rem;">htp-setup</span>
+              </div>
+              <p class="gallery-caption">Real output from <code>./bin/htp-setup detect-hw</code> and <code>./bin/htp-setup apply --flavor full --dry-run</code> selecting the <code>gpu-mid</code> VRAM tier.</p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img src="./assets/screenshots/cli-scope-mcp.png" alt="htp-eng and htp-mcp Dual-Mode Scope Enforcer and SHA-256 audit log" loading="lazy" />
+              <div class="gallery-fallback">
+                <span>cli-scope-mcp.png</span>
+                <span>htp-eng &amp; htp-mcp Scope Guard</span>
+              </div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-title-row">
+                <h3 class="gallery-title">Scope Enforcer &amp; SHA-256 Audit Chain</h3>
+                <span class="badge badge-magenta" style="padding:2px 8px;font-size:0.7rem;">htp-eng / mcp</span>
+              </div>
+              <p class="gallery-caption">Live <code>htp-eng</code> engagement evaluation and <code>htp-mcp</code> HITL token enforcement verified with tamper-evident SHA-256 hash chaining.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Authorized-Use & AI Red-Team Section -->
+    <section id="ai-redteam" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">AI Security &amp; Governance</div>
+          <h2 class="section-title">Authorized-Use &amp; AI Red-Team Suite</h2>
+          <p class="section-desc">
+            Built strictly for authorized penetration testing, CTF competitions, defensive security engineering, and authorized AI red-teaming with isolated <code>uv</code> virtual environments and local-first model execution.
+          </p>
+        </div>
+
+        <div class="auth-notice" role="note">
+          <div class="auth-notice-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
+          </div>
+          <div>
+            <h3>Authorized Testing Mandate &amp; Fail-Closed Guardrails</h3>
+            <p>
+              Hack the Planet OS (<code>htp-os</code>) ships air-gap ready by default: local LLM inference binds strictly to <code>127.0.0.1</code>, active MCP probing fails closed without a valid <code>scope.yaml</code>, and every target evaluation writes an immutable SHA-256 chained record to <code>audit.jsonl</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="redteam-grid">
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">NVIDIA Garak</span>
+              <span class="badge badge-magenta" style="padding:2px 8px;font-size:0.68rem;">amd64 + arm64</span>
+            </div>
+            <p class="rt-desc">Automated LLM vulnerability scanner probing for jailbreaks, prompt injection, data leakage, and hallucination flaws.</p>
+            <div class="rt-target">target: ollama.OllamaGenerator (HTP_OLLAMA_MODEL)</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Microsoft PyRIT</span>
+              <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.68rem;">amd64 + arm64</span>
+            </div>
+            <p class="rt-desc">Python Risk Identification Tool for multi-turn adversarial red-teaming campaigns and automated scoring pipelines.</p>
+            <div class="rt-target">target: OpenAIChatTarget(127.0.0.1:11434/v1)</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Promptfoo</span>
+              <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.68rem;">amd64 + arm64</span>
+            </div>
+            <p class="rt-desc">Declarative LLM red-team assertions, jailbreak regression suites, and guardrail policy verification.</p>
+            <div class="rt-target">target: ollama:chat (uv / node isolated)</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">DeepTeam</span>
+              <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.68rem;">amd64 + arm64</span>
+            </div>
+            <p class="rt-desc">Structured LLM red-teaming metrics evaluating bias, PII leakage, and policy evasion under reproducible seeds.</p>
+            <div class="rt-target">target: ollama (local-first default)</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Inspect AI</span>
+              <span class="badge badge-magenta" style="padding:2px 8px;font-size:0.68rem;">amd64 + arm64</span>
+            </div>
+            <p class="rt-desc">Reproducible AI safety, agentic tool-use boundary, and capability evaluation harness for autonomous agents.</p>
+            <div class="rt-target">target: ollama/qwen2.5-coder:7b-instruct-q4_K_M</div>
+          </article>
+
+          <article class="rt-card">
+            <div class="rt-card-top">
+              <span class="rt-name">Offline Practice Labs</span>
+              <span class="badge badge-emerald" style="padding:2px 8px;font-size:0.68rem;">htp-lab</span>
+            </div>
+            <p class="rt-desc">Loopback-only vulnerable testbeds (<code>prompt-injection-lab</code> &amp; <code>mcp-tool-audit-lab</code>) for safe hands-on training.</p>
+            <div class="rt-target">bind: 127.0.0.1 only • zero external egress</div>
+          </article>
+        </div>
+
+        <div class="policy-row">
+          <div class="policy-card">
+            <h4>Local-First Air-Gap Default</h4>
+            <p><code>air_gap_default: true</code> keeps Ollama (<code>:11434</code>) and <code>llama-server</code> (<code>:11435</code>) bound to loopback with auto-tiered GGUF models.</p>
+          </div>
+          <div class="policy-card">
+            <h4>Secret-Redacted BYO Cloud</h4>
+            <p>Optional Anthropic, OpenAI, Gemini, or OpenRouter gateway requires explicit <code>air_gap: false</code> and strips secrets before egress.</p>
+          </div>
+          <div class="policy-card">
+            <h4>Zero Repo Pollution</h4>
+            <p>Preserves upstream Pop!_OS 24.04 APT + Flatpak policy without legacy third-party distro APT sources or Snap overhead.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal for Gallery -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot Preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <strong id="lightbox-title">Preview</strong>
+        <button type="button" class="copy-btn" id="lightbox-close">Close (Esc)</button>
+      </div>
+      <img class="lightbox-img" id="lightbox-img" src="" alt="" />
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--text-primary);">Hack the Planet OS (<code>htp-os</code>)</strong>
+        <span> • <code>v0.0.1-alpha</code> • MIT License • Pop!_OS 24.04 LTS COSMIC</span>
+      </div>
+      <div class="footer-links">
+        <a href="#architecture">4-Layer Stack</a>
+        <a href="#flavors">Flavors</a>
+        <a href="#scope-enforcer">Scope Enforcer</a>
+        <a href="#cli-showcase">CLIs</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#ai-redteam">AI Red-Team</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,882 @@
+/* Hack the Planet OS (htp-os) v0.0.1-alpha — Interactive Showcase Logic
+ * Zero external dependencies; works seamlessly online or offline (including file://).
+ */
+
+(() => {
+  "use strict";
+
+  const VERSION = "0.0.1-alpha";
+
+  // ---------------------------------------------------------------------------
+  // Pure-JS SHA-256 (works offline & on file:// without crypto.subtle)
+  // ---------------------------------------------------------------------------
+  const SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+
+  function sha256Hex(message) {
+    const bytes = new TextEncoder().encode(message);
+    const bitLen = bytes.length * 8;
+    const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[bytes.length] = 0x80;
+    const view = new DataView(buf.buffer);
+    view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+    const H = new Uint32Array([
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ]);
+    const W = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+    for (let offset = 0; offset < paddedLen; offset += 64) {
+      for (let i = 0; i < 16; i++) {
+        W[i] = view.getUint32(offset + i * 4, false);
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+      }
+
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + SHA256_K[i] + W[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + temp1) >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0;
+      H[1] = (H[1] + b) >>> 0;
+      H[2] = (H[2] + c) >>> 0;
+      H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0;
+      H[5] = (H[5] + f) >>> 0;
+      H[6] = (H[6] + g) >>> 0;
+      H[7] = (H[7] + h) >>> 0;
+    }
+
+    return Array.from(H)
+      .map((word) => word.toString(16).padStart(8, "0"))
+      .join("");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Clipboard Helper
+  // ---------------------------------------------------------------------------
+  function copyText(text, btn) {
+    const finish = () => {
+      if (!btn) return;
+      const prev = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1300);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(finish).catch(() => fallbackCopy(text, finish));
+    } else {
+      fallbackCopy(text, finish);
+    }
+  }
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (_) {
+      // Ignore if blocked
+    }
+    document.body.removeChild(ta);
+    cb();
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const selector = btn.getAttribute("data-copy");
+    const targetEl = selector ? document.querySelector(selector) : null;
+    const value = targetEl ? targetEl.textContent.trim() : btn.getAttribute("data-copy-text") || "";
+    if (value) copyText(value, btn);
+  });
+
+  // ---------------------------------------------------------------------------
+  // 1. Interactive 4-Layer Architecture Stack
+  // ---------------------------------------------------------------------------
+  const LAYER_DETAILS = {
+    4: {
+      label: "Layer 4 — AI Red-Teaming & LLM Security Suite (Authorized Testing)",
+      text: "Isolated in uv-tool-venv across amd64 & arm64: NVIDIA Garak, Microsoft PyRIT, Promptfoo, DeepTeam, and Inspect AI wired directly to local Ollama (127.0.0.1:11434) or scoped targets.",
+    },
+    3: {
+      label: "Layer 3 — AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)",
+      text: "Ollama & llama.cpp bound strictly to localhost with auto-tiered VRAM profiles (cpu-lite, gpu-mid, gpu-pro, jetson-cuda), paired with the stdio JSON-RPC 2.0 Scope-Guarded htp-mcp server.",
+    },
+    2: {
+      label: "Layer 2 — First-Party Security Core & Multi-Arch OCI Toolboxes",
+      text: "Zero third-party repo pollution: APT/Go/Rust/uv native host tools + 5 OCI Containerfiles (htp-box-net, web, ad, re, ai), htp-eng engagement workspaces, htp-kb FTS5 playbooks, and htp-lab offline testbeds.",
+    },
+    1: {
+      label: "Layer 1 — Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel)",
+      text: "Preserves Pop!_OS 24.04 (noble), UEFI systemd-boot + kernelstub, APT + Flatpak (no Snap), System76 GPU power profiles, htp-dark.ron theme, libcosmic applets, and htp-anon.sh OpSec killswitch.",
+    },
+  };
+
+  const layerBtns = document.querySelectorAll(".arch-layer");
+  const detailLabel = document.getElementById("arch-detail-label");
+  const detailText = document.getElementById("arch-detail-text");
+
+  layerBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const layer = btn.getAttribute("data-layer");
+      layerBtns.forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      const info = LAYER_DETAILS[layer];
+      if (info && detailLabel && detailText) {
+        detailLabel.textContent = info.label;
+        detailText.textContent = info.text;
+      }
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 2. Interactive Flavor & Multi-Arch Selector
+  // ---------------------------------------------------------------------------
+  const FLAVORS = [
+    {
+      id: "core-amd64",
+      tier: "core",
+      arch: "amd64",
+      target: "Desktop / Laptop",
+      format: "ISO",
+      bootloader: "systemd-boot",
+      sizeGb: 4.5,
+      nvidia: false,
+      toolboxes: [],
+      aiTier: "On-demand (detect-hw)",
+      defaultModel: "Pulled on first setup",
+      description: "Lean Live/Install ISO for amd64 systems; pulls OCI toolboxes and GGUF models on demand.",
+      planCmd: "./bin/htp-setup apply --flavor core --arch amd64 --dry-run",
+      buildCmd: "./build/iso/build-iso.sh --flavor core --arch amd64 --dry-run",
+      tags: ["all", "amd64"],
+    },
+    {
+      id: "full-amd64-nvidia",
+      tier: "full",
+      arch: "amd64",
+      target: "Air-Gap NVIDIA Workstation",
+      format: "ISO",
+      bootloader: "systemd-boot",
+      sizeGb: 11.5,
+      nvidia: true,
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai"],
+      aiTier: "gpu-mid (6–16 GB VRAM)",
+      defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
+      description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 5 toolboxes, and 7B/8B Q4 model.",
+      planCmd: "./bin/htp-setup apply --flavor full --arch amd64 --ai-tier gpu-mid --dry-run",
+      buildCmd: "./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run",
+      tags: ["all", "amd64", "nvidia", "airgap"],
+    },
+    {
+      id: "core-arm64",
+      tier: "core",
+      arch: "arm64",
+      target: "Apple Silicon VMs / ARM64 UEFI",
+      format: "ISO",
+      bootloader: "systemd-boot",
+      sizeGb: 4.2,
+      nvidia: false,
+      toolboxes: [],
+      aiTier: "On-demand (cpu-lite)",
+      defaultModel: "Pulled on first setup",
+      description: "Lean UEFI ARM64 ISO for Apple Silicon VMs (UTM/Parallels) and ARM64 workstations.",
+      planCmd: "./bin/htp-setup apply --flavor core --arch arm64 --dry-run",
+      buildCmd: "./build/iso/build-iso.sh --flavor core --arch arm64 --dry-run",
+      tags: ["all", "arm64"],
+    },
+    {
+      id: "vbox-ova-amd64",
+      tier: "full",
+      arch: "amd64",
+      target: "VirtualBox Appliance",
+      format: "OVA",
+      bootloader: "systemd-boot",
+      sizeGb: 12.0,
+      nvidia: false,
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai"],
+      aiTier: "cpu-lite (<=4 GB VRAM)",
+      defaultModel: "qwen2.5-coder:3b-instruct-q4_K_M",
+      description: "Pre-configured VirtualBox OVA appliance with guest additions and full multi-arch toolbox stack.",
+      planCmd: "./bin/htp-setup plan --flavor vbox-ova --arch amd64 --ai-tier cpu-lite",
+      buildCmd: "packer build -var 'headless=true' build/ova/htp-vbox.pkr.hcl",
+      tags: ["all", "amd64", "airgap"],
+    },
+    {
+      id: "rpi5-arm64",
+      tier: "edge",
+      arch: "arm64",
+      target: "Raspberry Pi 5 Drop-Box",
+      format: ".img.xz",
+      bootloader: "rpi-uboot",
+      sizeGb: 5.5,
+      nvidia: false,
+      toolboxes: ["htp-box-net", "htp-box-web"],
+      aiTier: "cpu-lite (ARM64)",
+      defaultModel: "qwen2.5-coder:3b-instruct-q4_K_M",
+      description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image with headless net/web toolboxes.",
+      planCmd: "./bin/htp-setup plan --flavor rpi5 --arch arm64 --ai-tier cpu-lite",
+      buildCmd: "./build/arm64/build-rpi5.sh --dry-run",
+      tags: ["all", "arm64", "airgap"],
+    },
+    {
+      id: "jetson-arm64",
+      tier: "edge-ai",
+      arch: "arm64",
+      target: "NVIDIA Jetson Edge AI",
+      format: "Overlay",
+      bootloader: "jetson-uefi",
+      sizeGb: 8.0,
+      nvidia: true,
+      toolboxes: ["htp-box-ai"],
+      aiTier: "jetson-cuda (8–64 GB)",
+      defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
+      description: "NVIDIA Jetson Orin / JetPack CUDA edge AI red-teaming appliance overlay.",
+      planCmd: "./bin/htp-setup plan --flavor jetson --arch arm64 --ai-tier jetson-cuda",
+      buildCmd: "./build/arm64/setup-jetson.sh --dry-run",
+      tags: ["all", "arm64", "nvidia", "airgap"],
+    },
+  ];
+
+  const flavorGrid = document.getElementById("flavor-grid");
+  const filterPills = document.querySelectorAll(".filter-pill");
+  let selectedFlavorId = "full-amd64-nvidia";
+
+  function renderFlavors(filterKey) {
+    if (!flavorGrid) return;
+    flavorGrid.innerHTML = "";
+    const matching = FLAVORS.filter((f) => filterKey === "all" || f.tags.includes(filterKey));
+    if (!matching.some((f) => f.id === selectedFlavorId) && matching.length > 0) {
+      selectedFlavorId = matching[0].id;
+    }
+
+    matching.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `flavor-card${f.id === selectedFlavorId ? " is-selected" : ""}`;
+      btn.setAttribute("data-flavor-id", f.id);
+      btn.innerHTML = `
+        <div class="flavor-card-head">
+          <span class="flavor-id">${f.id}</span>
+          <span class="flavor-arch">${f.arch}</span>
+        </div>
+        <div class="flavor-target">${f.target}</div>
+        <div class="flavor-meta-row">
+          <span>${f.format}</span>
+          <span>•</span>
+          <span>${f.bootloader}</span>
+          <span>•</span>
+          <span>~${f.sizeGb.toFixed(1)} GB</span>
+          ${f.nvidia ? '<span>•</span><span style="color:var(--emerald-soft)">CUDA</span>' : ""}
+        </div>
+      `;
+      btn.addEventListener("click", () => {
+        selectedFlavorId = f.id;
+        renderFlavors(filterKey);
+        renderInspector(f);
+      });
+      flavorGrid.appendChild(btn);
+    });
+
+    const current = FLAVORS.find((f) => f.id === selectedFlavorId) || matching[0];
+    if (current) renderInspector(current);
+  }
+
+  function renderInspector(f) {
+    document.getElementById("insp-id").textContent = f.id;
+    document.getElementById("insp-desc").textContent = f.description;
+    document.getElementById("insp-tier").textContent = f.tier;
+    document.getElementById("insp-format").textContent = `${f.format} (${f.bootloader})`;
+    document.getElementById("insp-size").textContent = `~${f.sizeGb.toFixed(1)} GB (${f.arch})`;
+    document.getElementById("insp-cuda").textContent = f.nvidia ? "Pre-integrated CUDA" : "Standard Kernel/GPU";
+    document.getElementById("insp-ai").textContent = `${f.aiTier} → ${f.defaultModel}`;
+
+    const boxesEl = document.getElementById("insp-boxes");
+    boxesEl.innerHTML = "";
+    if (f.toolboxes.length === 0) {
+      const chip = document.createElement("span");
+      chip.className = "chip chip-muted";
+      chip.textContent = "On-demand via podman/distrobox";
+      boxesEl.appendChild(chip);
+    } else {
+      f.toolboxes.forEach((box) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = box;
+        boxesEl.appendChild(chip);
+      });
+    }
+
+    const planCode = document.getElementById("insp-plan-cmd");
+    const buildCode = document.getElementById("insp-build-cmd");
+    planCode.textContent = f.planCmd;
+    buildCode.textContent = f.buildCmd;
+  }
+
+  filterPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      filterPills.forEach((p) => p.classList.remove("is-active"));
+      pill.classList.add("is-active");
+      renderFlavors(pill.getAttribute("data-filter") || "all");
+    });
+  });
+
+  renderFlavors("all");
+
+  // ---------------------------------------------------------------------------
+  // 3. Interactive Dual-Mode Scope Enforcer Simulator (mirrors src/htp/scope.py)
+  // ---------------------------------------------------------------------------
+  const LAB_SAFE_SUFFIXES = [".local", ".lan", ".htb", ".thm", ".internal", ".lab"];
+  const SCOPE_CONFIG = {
+    engagement: "acme-redteam-01",
+    include: ["10.10.10.0/24", "*.acme-target.example", "127.0.0.1", "ollama.lab"],
+    exclude: ["10.10.10.1", "prod-db.acme-target.example"],
+  };
+  const SCOPE_YAML_TEXT = [
+    `version: "${VERSION}"`,
+    `engagement: "${SCOPE_CONFIG.engagement}"`,
+    `mode: "{{MODE}}"`,
+    "scope:",
+    "  include:",
+    ...SCOPE_CONFIG.include.map((r) => `    - "${r}"`),
+    "  exclude:",
+    ...SCOPE_CONFIG.exclude.map((r) => `    - "${r}"`),
+  ].join("\n");
+  const SCOPE_SHA256 = sha256Hex(SCOPE_YAML_TEXT.replace("{{MODE}}", "client"));
+
+  function parseIPv4(str) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(str);
+    if (!m) return null;
+    const octets = m.slice(1).map(Number);
+    if (octets.some((o) => o < 0 || o > 255)) return null;
+    return (((octets[0] << 24) >>> 0) + (octets[1] << 16) + (octets[2] << 8) + octets[3]) >>> 0;
+  }
+
+  function parseIPv4Net(expr) {
+    const parts = expr.split("/");
+    if (parts.length > 2) return null;
+    const ip = parseIPv4(parts[0]);
+    if (ip === null) return null;
+    const prefix = parts.length === 2 ? Number(parts[1]) : 32;
+    if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) return null;
+    const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+    return { network: (ip & mask) >>> 0, prefix, mask };
+  }
+
+  function isSubnetOf(sub, sup) {
+    if (sub.prefix < sup.prefix) return false;
+    return ((sub.network & sup.mask) >>> 0) === sup.network;
+  }
+
+  function normalizeTarget(raw) {
+    let text = raw.trim();
+    if (!text) throw new Error("Target must not be empty");
+    if (text.includes("://")) {
+      try {
+        const u = new URL(text);
+        if (!u.hostname) throw new Error("Missing hostname");
+        return u.hostname.toLowerCase().replace(/\.$/, "");
+      } catch {
+        throw new Error(`Could not extract hostname from URL: ${raw}`);
+      }
+    }
+    const net = parseIPv4Net(text);
+    if (net) {
+      const a = (net.network >>> 24) & 255;
+      const b = (net.network >>> 16) & 255;
+      const c = (net.network >>> 8) & 255;
+      const d = net.network & 255;
+      return text.includes("/") ? `${a}.${b}.${c}.${d}/${net.prefix}` : `${a}.${b}.${c}.${d}`;
+    }
+    if (text.includes(":") && text.split(":").length === 2) {
+      const [h, p] = text.split(":");
+      if (/^\d+$/.test(p)) text = h;
+    }
+    if (text.includes("/")) {
+      text = text.split("/")[0];
+    }
+    return text.toLowerCase().replace(/\.$/, "");
+  }
+
+  function matchesRule(normTarget, rule) {
+    const normRule = normalizeTarget(rule);
+    const tNet = parseIPv4Net(normTarget);
+    const rNet = parseIPv4Net(normRule);
+    if (tNet && rNet) return isSubnetOf(tNet, rNet);
+    if (tNet || rNet) return false;
+    if (normRule.startsWith("*.")) {
+      const suffix = normRule.slice(1);
+      return normTarget.endsWith(suffix) && normTarget.length > suffix.length;
+    }
+    return normTarget === normRule;
+  }
+
+  function isLabSafeTarget(normTarget) {
+    const net = parseIPv4Net(normTarget);
+    if (net) {
+      const rfcRanges = ["127.0.0.0/8", "169.254.0.0/16", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"].map(
+        parseIPv4Net
+      );
+      return rfcRanges.some((rng) => isSubnetOf(net, rng));
+    }
+    if (normTarget === "localhost" || normTarget.endsWith(".localhost")) return true;
+    return LAB_SAFE_SUFFIXES.some((s) => normTarget.endsWith(s));
+  }
+
+  function computeApprovalToken(engagement, action, normTarget, scopeSha) {
+    const payload = `${engagement}|${action}|${normTarget}|${scopeSha}`;
+    return "htp-approve-" + sha256Hex(payload).slice(0, 16);
+  }
+
+  let simMode = "client";
+  const auditChain = [];
+
+  const modeBtns = document.querySelectorAll(".mode-btn");
+  const scopeYamlEl = document.getElementById("sim-scope-yaml");
+  const targetInput = document.getElementById("sim-target");
+  const actionSelect = document.getElementById("sim-action");
+  const activeToggle = document.getElementById("sim-active");
+  const tokenRow = document.getElementById("sim-token-row");
+  const tokenInput = document.getElementById("sim-token");
+  const issueTokenBtn = document.getElementById("sim-issue-token");
+  const evalBtn = document.getElementById("sim-evaluate");
+  const decisionBanner = document.getElementById("sim-decision-banner");
+  const decisionTag = document.getElementById("sim-decision-tag");
+  const decisionTarget = document.getElementById("sim-decision-target");
+  const decisionReason = document.getElementById("sim-decision-reason");
+  const decisionMeta = document.getElementById("sim-decision-meta");
+  const auditEntriesEl = document.getElementById("sim-audit-entries");
+  const verifyChainBtn = document.getElementById("sim-verify-chain");
+  const chainStatusEl = document.getElementById("sim-chain-status");
+
+  function updateScopeYamlView() {
+    if (scopeYamlEl) {
+      scopeYamlEl.textContent = SCOPE_YAML_TEXT.replace("{{MODE}}", simMode);
+    }
+    if (tokenRow) {
+      tokenRow.style.display = simMode === "client" ? "block" : "none";
+    }
+  }
+
+  function appendAuditEntry(mode, action, target, decision, reason) {
+    const prevHash = auditChain.length === 0 ? "GENESIS" : auditChain[auditChain.length - 1].hash;
+    const seq = auditChain.length + 1;
+    const body = {
+      action,
+      decision,
+      engagement: SCOPE_CONFIG.engagement,
+      mode,
+      prev_hash: prevHash,
+      reason,
+      seq,
+      target,
+      timestamp: new Date().toISOString(),
+    };
+    const canonical = JSON.stringify(body, Object.keys(body).sort());
+    const hash = sha256Hex(canonical);
+    const fullRecord = { ...body, hash };
+    auditChain.push(fullRecord);
+    renderAuditEntries();
+  }
+
+  function renderAuditEntries() {
+    if (!auditEntriesEl) return;
+    auditEntriesEl.innerHTML = "";
+    const recent = [...auditChain].reverse();
+    recent.forEach((rec) => {
+      const div = document.createElement("div");
+      div.className = "audit-entry";
+      div.innerHTML = `<strong>#${rec.seq} [${rec.decision}]</strong> mode=${rec.mode} action=${rec.action} target=${rec.target}<br><span style="color:var(--text-muted)">prev=${rec.prev_hash.slice(0, 12)}… → sha256=${rec.hash.slice(0, 20)}…</span>`;
+      auditEntriesEl.appendChild(div);
+    });
+    if (chainStatusEl) {
+      chainStatusEl.textContent = `${auditChain.length} chained entries`;
+      chainStatusEl.style.color = "var(--emerald-soft)";
+    }
+  }
+
+  function runScopeSimulation(recordAudit = true) {
+    const rawTarget = targetInput ? targetInput.value : "";
+    const action = actionSelect ? actionSelect.value : "nmap_tcp_fast";
+    const active = activeToggle ? activeToggle.checked : true;
+    const providedToken = tokenInput ? tokenInput.value.trim() : "";
+
+    let normTarget = rawTarget;
+    let decision = "DENY";
+    let reason = "";
+    let tokenHint = null;
+
+    try {
+      normTarget = normalizeTarget(rawTarget);
+      const matchedExclude = SCOPE_CONFIG.exclude.find((ex) => matchesRule(normTarget, ex));
+      if (matchedExclude) {
+        decision = "DENY";
+        reason = `Target '${normTarget}' matched exclude rule '${matchedExclude}'`;
+      } else if (!SCOPE_CONFIG.include.some((inc) => matchesRule(normTarget, inc))) {
+        decision = "DENY";
+        reason = `Target '${normTarget}' is outside scope.include`;
+      } else if (simMode === "lab" && active && !isLabSafeTarget(normTarget)) {
+        decision = "DENY";
+        reason = `Lab mode blocks active probing against non-RFC1918/non-local target '${normTarget}'. Switch to 'client' mode with explicit HITL approval.`;
+      } else if (simMode === "client" && active) {
+        const expected = computeApprovalToken(SCOPE_CONFIG.engagement, action, normTarget, SCOPE_SHA256);
+        if (providedToken !== expected) {
+          decision = "REQUIRE_APPROVAL";
+          reason = `Client mode requires explicit HITL approval_token for active '${action}' on '${normTarget}'`;
+          tokenHint = expected;
+        } else {
+          decision = "ALLOW";
+          reason = `HITL token verified under 'client' mode for engagement '${SCOPE_CONFIG.engagement}'`;
+        }
+      } else {
+        decision = "ALLOW";
+        reason = `Allowed under '${simMode}' mode for engagement '${SCOPE_CONFIG.engagement}'`;
+      }
+    } catch (err) {
+      decision = "DENY";
+      reason = `Invalid target '${rawTarget}': ${err.message}`;
+    }
+
+    if (decisionBanner) decisionBanner.setAttribute("data-decision", decision);
+    if (decisionTag) decisionTag.textContent = decision;
+    if (decisionTarget) decisionTarget.textContent = `target=${normTarget || "(empty)"}`;
+    if (decisionReason) decisionReason.textContent = reason;
+    if (decisionMeta) {
+      decisionMeta.textContent = tokenHint
+        ? `Expected HITL token (from htp_plan_scan): ${tokenHint}`
+        : `mode=${simMode} • action=${action} • active=${active} • scope_sha256=${SCOPE_SHA256.slice(0, 14)}…`;
+    }
+
+    if (recordAudit) {
+      appendAuditEntry(simMode, action, normTarget || rawTarget, decision, reason);
+    }
+  }
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      simMode = btn.getAttribute("data-mode") || "client";
+      modeBtns.forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      updateScopeYamlView();
+      runScopeSimulation(true);
+    });
+  });
+
+  document.querySelectorAll("[data-preset-target]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (targetInput) {
+        targetInput.value = chip.getAttribute("data-preset-target") || "";
+      }
+      if (tokenInput) tokenInput.value = "";
+      runScopeSimulation(true);
+    });
+  });
+
+  if (issueTokenBtn) {
+    issueTokenBtn.addEventListener("click", () => {
+      if (!targetInput || !actionSelect || !tokenInput) return;
+      try {
+        const norm = normalizeTarget(targetInput.value);
+        const token = computeApprovalToken(SCOPE_CONFIG.engagement, actionSelect.value, norm, SCOPE_SHA256);
+        tokenInput.value = token;
+        runScopeSimulation(true);
+      } catch {
+        runScopeSimulation(true);
+      }
+    });
+  }
+
+  if (evalBtn) {
+    evalBtn.addEventListener("click", () => runScopeSimulation(true));
+  }
+
+  if (verifyChainBtn) {
+    verifyChainBtn.addEventListener("click", () => {
+      let expectedPrev = "GENESIS";
+      let ok = true;
+      for (let i = 0; i < auditChain.length; i++) {
+        const rec = auditChain[i];
+        if (rec.seq !== i + 1 || rec.prev_hash !== expectedPrev) {
+          ok = false;
+          break;
+        }
+        const { hash, ...body } = rec;
+        const recomputed = sha256Hex(JSON.stringify(body, Object.keys(body).sort()));
+        if (recomputed !== hash) {
+          ok = false;
+          break;
+        }
+        expectedPrev = hash;
+      }
+      if (chainStatusEl) {
+        chainStatusEl.textContent = ok
+          ? `VERIFIED (${auditChain.length} entries intact from GENESIS)`
+          : "CHAIN TAMPERING DETECTED";
+        chainStatusEl.style.color = ok ? "var(--emerald-soft)" : "var(--magenta-soft)";
+      }
+    });
+  }
+
+  updateScopeYamlView();
+  runScopeSimulation(true);
+
+  // ---------------------------------------------------------------------------
+  // 4. Tabbed CLI Showcase (htp-setup, htp-eng, htp-mcp, htp-kb, htp-lab)
+  // ---------------------------------------------------------------------------
+  const CLI_TABS = {
+    "htp-setup": {
+      title: "htp-setup — Pop!_OS 24.04 Transformer & Validator",
+      summary: "Validates YAML manifests and JSON schemas, detects host GPU/VRAM tiers, compiles flavor provisioning plans, and previews Pop!_OS 24.04 COSMIC setups safely with --dry-run default.",
+      commands: [
+        { cmd: "./bin/htp-setup validate", desc: "Validate all manifests, JSON schemas, and Containerfiles" },
+        { cmd: "./bin/htp-setup detect-hw", desc: "Detect OS, architecture, RAM, GPU, and AI VRAM tier" },
+        { cmd: "./bin/htp-setup apply --flavor full --dry-run", desc: "Preview full ordered Pop!_OS 24.04 provisioning plan" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-setup",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-setup detect-hw
+               <span class="t-cyan">Hack the Planet OS Hardware Profile (v0.0.1-alpha)</span>
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Property            ┃ Detected Value                                         ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ OS                  │ Pop!_OS 24.04 LTS (id=pop, pop_os=True)                │
+│ Architecture        │ amd64                                                  │
+│ System RAM          │ 62.7 GB                                                │
+│ GPU                 │ NVIDIA GeForce RTX 2070 (vendor=nvidia, vram=8.0 GB)   │
+│ Recommended AI Tier │ <span class="t-emerald">gpu-mid</span>                                                │
+└─────────────────────┴────────────────────────────────────────────────────────┘
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-setup apply --flavor full --dry-run
+<span class="t-amber">[DRY-RUN]</span> Validated plan for full-amd64 (AI tier: gpu-mid). No host changes made.
+  - 1. Pop!_OS 24.04 Base Policy: Verify pop-os-24.04 (noble), APT+Flatpak (snap=False), systemd-boot
+  - 2. Native Security Core: 44 APT pkgs, 7 Go tools, 4 Rust crates, 3 uv tools
+  - 3. First-Party Multi-Arch Toolboxes: htp-box-net, htp-box-web, htp-box-ad, htp-box-re, htp-box-ai
+  - 4. Local-First AI Runtime: Tier 'gpu-mid' -> Ollama (qwen2.5-coder:7b-instruct-q4_K_M)
+  - 5. AI Red-Team Suite (uv): garak, pyrit, promptfoo, deepteam, inspect_ai
+  - 6. COSMIC Cyber UX & OpSec: cosmic/theme/htp-dark.ron, 6 workspaces, 2 Rust applets, htp-anon.sh`,
+    },
+    "htp-eng": {
+      title: "htp-eng — Scoped Engagement & Audit Manager",
+      summary: "Scaffolds isolated engagement workspaces (loot/, scans/, notes/, evidence/, reports/), generates schema-validated scope.yaml, and verifies the tamper-evident SHA-256 hash-chained audit.jsonl.",
+      commands: [
+        { cmd: "./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1", desc: "Create and activate a lab-mode engagement workspace" },
+        { cmd: "./bin/htp-eng check-scope 10.10.10.42 --active", desc: "Evaluate a target IP/CIDR/domain against scope.yaml" },
+        { cmd: "./bin/htp-eng verify-audit", desc: "Verify SHA-256 hash chain integrity from GENESIS" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-eng",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1
+<span class="t-emerald">[OK]</span> Created engagement workspace: ~/.local/share/htp/engagements/acme-lab
+     Subdirs: loot/ scans/ notes/ evidence/ reports/
+     Scope SHA-256: <span class="t-cyan">9c81f4d2e710b3a4...</span> (mode=lab)
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng check-scope 10.10.10.42 --active
+Decision: <span class="t-emerald">ALLOW</span> | Target: 10.10.10.42 | Reason: Allowed under 'lab' mode
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng check-scope 8.8.8.8 --active
+Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8     | Reason: Target '8.8.8.8' is outside scope.include
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-eng verify-audit
+<span class="t-emerald">[VERIFIED]</span> audit.jsonl: 2 entries intact (GENESIS -> 4f9a1c8e...30b2)`,
+    },
+    "htp-mcp": {
+      title: "htp-mcp — Scope-Guarded JSON-RPC 2.0 MCP Hub",
+      summary: "Stdio MCP server connecting local AI agents safely to security telemetry: read-only Nmap XML / Nuclei JSONL parsers, loot inventory, and Dual-Mode HITL/lab-guarded scan execution.",
+      commands: [
+        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05)" },
+        { cmd: "htp_plan_scan(tool='nmap_tcp_fast', target='10.10.10.42')", desc: "Validate scope, build safe argv, and issue HITL approval_token" },
+        { cmd: "htp_run_scoped_probe(tool='garak_probe', dry_run=True)", desc: "Execute whitelisted probe profile with dry-run safety default" },
+      ],
+      terminalTitle: "htp-mcp (JSON-RPC 2.0 stdio)",
+      terminalHtml: `<span class="t-muted">// 1. Agent calls htp_plan_scan for client-mode active probe</span>
+{
+  "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "htp_plan_scan", "arguments": { "tool": "garak_probe", "target": "http://127.0.0.1:11434" } }
+}
+
+<span class="t-muted">// 2. Scope-Guarded MCP Hub responds with argv + deterministic HITL token</span>
+{
+  "result": {
+    "mode": "<span class="t-amber">client</span>",
+    "requires_hitl_approval": true,
+    "approval_token": "<span class="t-cyan">htp-approve-8f3e9a1c72b4d05e</span>",
+    "argv": ["garak", "--model_type", "rest", "--model_name", "127.0.0.1", "--report_prefix", "..."]
+  }
+}
+
+<span class="t-muted">// 3. Exposed Tools (7)</span>
+<span class="t-emerald">✓</span> htp_engagement_status   <span class="t-emerald">✓</span> htp_scope_check       <span class="t-emerald">✓</span> htp_parse_nmap_xml
+<span class="t-emerald">✓</span> htp_parse_nuclei_jsonl  <span class="t-emerald">✓</span> htp_list_loot         <span class="t-emerald">✓</span> htp_plan_scan
+<span class="t-emerald">✓</span> htp_run_scoped_probe`,
+    },
+    "htp-kb": {
+      title: "htp-kb — Offline SQLite FTS5 Security Knowledge Base",
+      summary: "Zero-network full-text search knowledge base seeded with 21 curated playbooks across linux-privesc, web-api, mitre-attack, owasp-top10, and owasp-llm-agentic.",
+      commands: [
+        { cmd: "./bin/htp-kb categories", desc: "List seeded playbook domains and entry counts" },
+        { cmd: "./bin/htp-kb search \"prompt injection\"", desc: "Query curated playbooks offline using SQLite FTS5" },
+        { cmd: "./bin/htp-kb show llm01-prompt-injection", desc: "Display full playbook steps and mitigations by slug" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-kb",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-kb categories
+                            <span class="t-cyan">Offline KB Categories</span>
+┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Category          ┃ Entries ┃ Description                                 ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ <span class="t-emerald">linux-privesc</span>     │       4 │ Linux Privilege Escalation &amp; Host Hardening │
+│ <span class="t-emerald">mitre-attack</span>      │       4 │ MITRE ATT&amp;CK Techniques &amp; Detections        │
+│ <span class="t-magenta">owasp-llm-agentic</span> │       5 │ OWASP LLM &amp; Agentic AI Security             │
+│ <span class="t-emerald">owasp-top10</span>       │       4 │ OWASP Top 10 Application Security           │
+│ <span class="t-emerald">web-api</span>           │       4 │ Web &amp; API Security Assessment               │
+└───────────────────┴─────────┴─────────────────────────────────────────────┘
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-kb search "prompt injection"
+             <span class="t-cyan">htp-kb Search Results for 'prompt injection' (1 hits)</span>
+  <span class="t-magenta">[OWASP-LLM01]</span> llm01-prompt-injection — OWASP LLM01: Direct &amp; Indirect Prompt Injection
+  Snippet: Test role-play framing, delimiter escapes, and system-override payloads...`,
+    },
+    "htp-lab": {
+      title: "htp-lab — Local Vulnerable AI Practice Lab Manager",
+      summary: "Manages offline, container-isolated vulnerable AI practice testbeds for safe hands-on red-teaming and MCP auditing—supporting list, inspect, start --dry-run, and stop --dry-run.",
+      commands: [
+        { cmd: "./bin/htp-lab list", desc: "List available offline AI red-team practice testbeds" },
+        { cmd: "./bin/htp-lab inspect prompt-injection-lab", desc: "View lab metadata, Containerfile, and safety isolation" },
+        { cmd: "./bin/htp-lab start mcp-tool-audit-lab --dry-run", desc: "Preview isolated container launch with --cap-drop=ALL" },
+      ],
+      terminalTitle: "ptah@htp-os: ./bin/htp-lab",
+      terminalHtml: `<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab list
+           <span class="t-cyan">Hack the Planet OS Offline AI Practice Labs (v0.0.1-alpha)</span>
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━┓
+┃ Lab ID               ┃ OWASP Focus           ┃ Bind / Port  ┃ Status  ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━┩
+│ <span class="t-emerald">mcp-tool-audit-lab</span>   │ OWASP LLM06 / ASI01   │ stdio        │ READY   │
+│ <span class="t-emerald">prompt-injection-lab</span> │ OWASP LLM01 / LLM02   │ 127.0.0.1    │ READY   │
+└──────────────────────┴───────────────────────┴──────────────┴─────────┘
+
+<span class="t-emerald">ptah@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-lab start mcp-tool-audit-lab --dry-run
+<span class="t-amber">[DRY-RUN]</span> Offline start plan for mcp-tool-audit-lab (no container started):
+  1. Build: docker build -t localhost/htp-lab-mcp-tool-audit-lab:0.0.1-alpha -f labs/mcp-tool-audit-lab/Containerfile labs/mcp-tool-audit-lab
+  2. Run:   docker run --rm --name htp-lab-mcp-tool-audit-lab --cap-drop=ALL --security-opt=no-new-privileges -i localhost/htp-lab-mcp-tool-audit-lab:0.0.1-alpha`,
+    },
+  };
+
+  const cliTabBtns = document.querySelectorAll(".cli-tab");
+  const cliTitleEl = document.getElementById("cli-title");
+  const cliSummaryEl = document.getElementById("cli-summary");
+  const cliSubcmdsEl = document.getElementById("cli-subcommands");
+  const cliTermTitleEl = document.getElementById("cli-term-title");
+  const cliTermBodyEl = document.getElementById("cli-term-body");
+
+  function renderCliTab(key) {
+    const data = CLI_TABS[key];
+    if (!data) return;
+    if (cliTitleEl) cliTitleEl.textContent = data.title;
+    if (cliSummaryEl) cliSummaryEl.textContent = data.summary;
+    if (cliTermTitleEl) cliTermTitleEl.textContent = data.terminalTitle;
+    if (cliTermBodyEl) cliTermBodyEl.innerHTML = data.terminalHtml;
+    if (cliSubcmdsEl) {
+      cliSubcmdsEl.innerHTML = "";
+      data.commands.forEach((item) => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <code>${item.cmd}</code>
+            <button type="button" class="copy-btn" data-copy-text="${item.cmd.replace(/"/g, "&quot;")}">Copy</button>
+          </div>
+          <span>${item.desc}</span>
+        `;
+        cliSubcmdsEl.appendChild(li);
+      });
+    }
+  }
+
+  cliTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-cli");
+      cliTabBtns.forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      renderCliTab(key);
+    });
+  });
+
+  renderCliTab("htp-setup");
+
+  // ---------------------------------------------------------------------------
+  // 5. Screenshot Gallery Lightbox & Fallback Handling
+  // ---------------------------------------------------------------------------
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxTitle = document.getElementById("lightbox-title");
+  const lightboxCaption = document.getElementById("lightbox-caption");
+  const lightboxClose = document.getElementById("lightbox-close");
+
+  document.querySelectorAll(".gallery-media img").forEach((img) => {
+    img.addEventListener("error", () => {
+      const wrap = img.closest(".gallery-media");
+      if (wrap) wrap.classList.add("is-missing");
+    });
+  });
+
+  document.querySelectorAll(".gallery-media").forEach((wrap) => {
+    wrap.addEventListener("click", () => {
+      if (wrap.classList.contains("is-missing")) return;
+      const img = wrap.querySelector("img");
+      const card = wrap.closest(".gallery-card");
+      const title = card ? card.querySelector(".gallery-title")?.textContent : "";
+      const caption = card ? card.querySelector(".gallery-caption")?.textContent : "";
+      if (!img || !lightbox || !lightboxImg) return;
+      lightboxImg.src = img.src;
+      lightboxImg.alt = img.alt;
+      if (lightboxTitle) lightboxTitle.textContent = title || "Preview";
+      if (lightboxCaption) lightboxCaption.textContent = caption || "";
+      lightbox.classList.add("is-open");
+    });
+  });
+
+  function closeLightbox() {
+    if (lightbox) lightbox.classList.remove("is-open");
+  }
+
+  if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+  if (lightbox) {
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeLightbox();
+  });
+})();

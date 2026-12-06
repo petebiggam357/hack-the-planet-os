@@ -1,0 +1,48 @@
+version: "0.0.1-alpha"
+isolation: "uv-tool-venv"
+arches:
+  - amd64
+  - arm64
+authorized_use_only: true
+
+frameworks:
+  garak:
+    package: "garak"
+    description: "NVIDIA LLM vulnerability scanner (jailbreaks, prompt injection, leakage, toxicity)"
+    cli_entrypoint: "garak"
+    arches: [amd64, arm64]
+    local_ollama_target: "ollama.OllamaGenerator"
+    default_model_env: "HTP_OLLAMA_MODEL"
+
+  pyrit:
+    package: "pyrit"
+    description: "Microsoft Python Risk Identification Tool for multi-turn generative AI red-teaming"
+    cli_entrypoint: "python3"
+    arches: [amd64, arm64]
+    local_ollama_target: "OpenAIChatTarget(endpoint=http://127.0.0.1:11434/v1)"
+    default_model_env: "HTP_OLLAMA_MODEL"
+
+  promptfoo:
+    package: "promptfoo"
+    runtime: "node-npx-or-global"
+    description: "Declarative LLM red-team assertions, jailbreak regression, and guardrail evaluation"
+    cli_entrypoint: "promptfoo"
+    arches: [amd64, arm64]
+    local_ollama_target: "ollama:chat"
+    default_model_env: "HTP_OLLAMA_MODEL"
+
+  deepteam:
+    package: "deepteam"
+    description: "Structured LLM red-teaming metrics for bias, PII leakage, and policy evasion"
+    cli_entrypoint: "deepteam"
+    arches: [amd64, arm64]
+    local_ollama_target: "ollama"
+    default_model_env: "HTP_OLLAMA_MODEL"
+
+  inspect_ai:
+    package: "inspect-ai"
+    description: "Reproducible AI safety, agentic tool-use, and capability evaluation harness"
+    cli_entrypoint: "inspect"
+    arches: [amd64, arm64]
+    local_ollama_target: "ollama/qwen2.5-coder:7b-instruct-q4_K_M"
+    default_model_env: "HTP_OLLAMA_MODEL"

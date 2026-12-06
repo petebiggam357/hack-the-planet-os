@@ -1,0 +1,73 @@
+version: "0.0.1-alpha"
+policy:
+  local_first: true
+  air_gap_default: true
+  allow_byo_cloud_gateway: true
+  arches:
+    - amd64
+    - arm64
+
+runtimes:
+  ollama:
+    service_unit: "ollama.service"
+    bind_host: "127.0.0.1:11434"
+    arches: [amd64, arm64]
+  llama_cpp:
+    binary: "llama-server"
+    bind_host: "127.0.0.1:11435"
+    arches: [amd64, arm64]
+
+hardware_tiers:
+  cpu-lite:
+    description: "CPU-only or <=4 GB VRAM laptops & Raspberry Pi 5"
+    vram_min_gb: 0
+    vram_max_gb: 4
+    arches: [amd64, arm64]
+    default_model: "qwen2.5-coder:3b-instruct-q4_K_M"
+    embedding_model: "nomic-embed-text"
+    max_context: 8192
+
+  gpu-mid:
+    description: "Mid-tier discrete GPUs (6-16 GB VRAM, e.g., RTX 2070 8 GB / RX 7600)"
+    vram_min_gb: 6
+    vram_max_gb: 16
+    arches: [amd64]
+    default_model: "qwen2.5-coder:7b-instruct-q4_K_M"
+    reasoning_model: "llama3.1:8b-instruct-q4_K_M"
+    embedding_model: "nomic-embed-text"
+    max_context: 16384
+
+  gpu-pro:
+    description: "Workstation GPUs (24 GB+ VRAM)"
+    vram_min_gb: 24
+    vram_max_gb: 192
+    arches: [amd64]
+    default_model: "qwen2.5-coder:32b-instruct-q4_K_M"
+    reasoning_model: "qwen2.5:32b-instruct-q4_K_M"
+    embedding_model: "nomic-embed-text"
+    max_context: 32768
+
+  jetson-cuda:
+    description: "ARM64 NVIDIA Jetson Orin / JetPack CUDA edge AI appliance"
+    vram_min_gb: 8
+    vram_max_gb: 64
+    arches: [arm64]
+    default_model: "qwen2.5-coder:7b-instruct-q4_K_M"
+    embedding_model: "nomic-embed-text"
+    max_context: 8192
+
+byo_cloud_gateway:
+  enabled_by_default: false
+  requires_air_gap_false: true
+  redact_secrets_before_egress: true
+  supported_providers:
+    - anthropic
+    - openai
+    - gemini
+    - openrouter
+
+mcp_hub:
+  server_binary: "htp-mcp"
+  transport: "stdio"
+  scope_enforcer: "dual-mode"
+  audit_log_format: "sha256-chained-jsonl"

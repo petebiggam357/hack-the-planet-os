@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://htp-os.local/schemas/scope.schema.json",
+  "title": "Hack the Planet OS Engagement Scope",
+  "description": "Strict schema defining authorized engagement targets, mode, AI policy, and rate limits for htp-eng and htp-mcp.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "engagement",
+    "version",
+    "mode",
+    "created_at",
+    "operator",
+    "scope",
+    "ai_policy",
+    "limits"
+  ],
+  "properties": {
+    "engagement": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "version": {
+      "type": "string",
+      "const": "0.0.1-alpha"
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["client", "lab"]
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 10
+    },
+    "operator": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "notes": {
+      "type": "string",
+      "default": ""
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include", "exclude"],
+      "properties": {
+        "include": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ai_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["air_gap", "allow_cloud_fallback"],
+      "properties": {
+        "air_gap": {
+          "type": "boolean"
+        },
+        "allow_cloud_fallback": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_rate_pps"],
+      "properties": {
+        "max_rate_pps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      }
+    }
+  }
+}

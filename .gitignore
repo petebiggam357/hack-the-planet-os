@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+dist/
+build/out/
+
+# OS & VM Image Artifacts
+*.iso
+*.ova
+*.ovf
+*.vmdk
+*.qcow2
+*.raw
+*.img
+*.img.xz
+*.tar.zst
+
+# Rust / COSMIC Applets
+cosmic/applets/target/
+
+# Secrets & Local State
+.env
+.env.*
+*.key
+*.pem
+engagements/
+.startup/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*~

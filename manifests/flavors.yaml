@@ -1,0 +1,139 @@
+version: "0.0.1-alpha"
+flavors:
+  core-amd64:
+    tier: "core"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 4.5
+    nvidia_driver: false
+    prebaked_toolboxes: []
+    prebaked_ai_tier: null
+    description: "Lean Live/Install ISO for amd64 systems; pulls OCI toolboxes and GGUF models on demand"
+
+  core-amd64-nvidia:
+    tier: "core"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 5.0
+    nvidia_driver: true
+    prebaked_toolboxes: []
+    prebaked_ai_tier: null
+    description: "Lean Live/Install ISO for NVIDIA amd64 systems with pre-integrated CUDA & container toolkit"
+
+  full-amd64:
+    tier: "full"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 11.0
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+    prebaked_ai_tier: "gpu-mid"
+    description: "Air-gap ready Live/Install ISO with all 5 amd64 toolboxes and 7B/8B Q4 local model"
+
+  full-amd64-nvidia:
+    tier: "full"
+    arch: "amd64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 11.5
+    nvidia_driver: true
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+    prebaked_ai_tier: "gpu-mid"
+    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 5 toolboxes, and 7B/8B Q4 model"
+
+  core-arm64:
+    tier: "core"
+    arch: "arm64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 4.2
+    nvidia_driver: false
+    prebaked_toolboxes: []
+    prebaked_ai_tier: null
+    description: "Lean UEFI ARM64 ISO for Apple Silicon VMs (UTM/Parallels) and ARM64 workstations"
+
+  full-arm64:
+    tier: "full"
+    arch: "arm64"
+    format: "iso"
+    bootloader: "systemd-boot"
+    size_budget_gb: 10.5
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+    prebaked_ai_tier: "cpu-lite"
+    description: "Air-gap ready UEFI ARM64 ISO with all 5 ARM64 toolboxes and 3B Q4 local model"
+
+  vbox-ova-amd64:
+    tier: "full"
+    arch: "amd64"
+    format: "ova"
+    bootloader: "systemd-boot"
+    size_budget_gb: 12.0
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+    prebaked_ai_tier: "cpu-lite"
+    description: "Pre-configured VirtualBox OVA appliance with guest additions and full toolbox stack"
+
+  qemu-qcow2-amd64:
+    tier: "full"
+    arch: "amd64"
+    format: "qcow2"
+    bootloader: "systemd-boot"
+    size_budget_gb: 11.5
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+      - htp-box-ad
+      - htp-box-re
+      - htp-box-ai
+    prebaked_ai_tier: "cpu-lite"
+    description: "Pre-configured QEMU/KVM QCOW2 image with SPICE/VirtIO agents"
+
+  rpi5-arm64:
+    tier: "edge"
+    arch: "arm64"
+    format: "img.xz"
+    bootloader: "rpi-uboot"
+    size_budget_gb: 5.5
+    nvidia_driver: false
+    prebaked_toolboxes:
+      - htp-box-net
+      - htp-box-web
+    prebaked_ai_tier: "cpu-lite"
+    description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image"
+
+  jetson-arm64:
+    tier: "edge-ai"
+    arch: "arm64"
+    format: "provision-overlay"
+    bootloader: "jetson-uefi"
+    size_budget_gb: 8.0
+    nvidia_driver: true
+    prebaked_toolboxes:
+      - htp-box-ai
+    prebaked_ai_tier: "jetson-cuda"
+    description: "NVIDIA Jetson Orin / JetPack CUDA edge AI hacking appliance overlay"

@@ -1,0 +1,9 @@
+[package]
+name = "cosmic-applet-htp-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "COSMIC panel applet for WireGuard/Tor status, MAC randomization, and nftables killswitch"
+
+[dependencies]
+# Phase 3 will link libcosmic (cosmic::app, cosmic::applet, cosmic::iced)

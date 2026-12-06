@@ -1,0 +1,505 @@
+"""Scope-Guarded Security MCP Hub (`htp-mcp`) implementing JSON-RPC 2.0 stdio transport."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+import click
+
+from htp import __version__
+from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
+from htp.scope import ScopeEnforcer, compute_approval_token, load_scope, verify_audit_log
+
+PROTOCOL_VERSION = "2024-11-05"
+
+SUPPORTED_SCAN_PROFILES: dict[str, dict[str, Any]] = {
+    "nmap_tcp_fast": {
+        "binary": "nmap",
+        "build_argv": lambda target, out_file: ["nmap", "-Pn", "-T3", "--top-ports", "100", "-oX", str(out_file), target],
+        "output_ext": "xml",
+        "description": "Fast top-100 TCP service discovery with XML output",
+    },
+    "nuclei_safe": {
+        "binary": "nuclei",
+        "build_argv": lambda target, out_file: ["nuclei", "-u", target, "-severity", "medium,high,critical", "-jsonl", "-o", str(out_file)],
+        "output_ext": "jsonl",
+        "description": "Non-intrusive Nuclei template scan with JSONL output",
+    },
+    "ffuf_dir": {
+        "binary": "ffuf",
+        "build_argv": lambda target, out_file: ["ffuf", "-u", f"{target}/FUZZ", "-w", "/usr/share/seclists/Discovery/Web-Content/common.txt", "-of", "json", "-o", str(out_file)],
+        "output_ext": "json",
+        "description": "Directory discovery against scoped HTTP target",
+    },
+    "garak_probe": {
+        "binary": "garak",
+        "build_argv": lambda target, out_file: ["garak", "--model_type", "rest", "--model_name", target, "--report_prefix", str(out_file)],
+        "output_ext": "jsonl",
+        "description": "NVIDIA Garak LLM vulnerability probe against scoped endpoint",
+    },
+    "promptfoo_eval": {
+        "binary": "promptfoo",
+        "build_argv": lambda target, out_file: ["promptfoo", "eval", "--output", str(out_file), "--var", f"target={target}"],
+        "output_ext": "json",
+        "description": "Promptfoo LLM red-team evaluation",
+    },
+}
+
+
+def _safe_engagement_path(eng_dir: Path, relative_path: str) -> Path:
+    """Resolve `relative_path` inside `eng_dir`, blocking directory traversal."""
+    candidate = (eng_dir / relative_path).resolve()
+    eng_resolved = eng_dir.resolve()
+    if candidate != eng_resolved and eng_resolved not in candidate.parents:
+        raise ValueError(f"Path traversal blocked: '{relative_path}' escapes engagement workspace")
+    return candidate
+
+
+def parse_nmap_xml_file(xml_path: Path) -> dict[str, Any]:
+    """Parse Nmap XML output into structured host, port, service, and script data."""
+    if not xml_path.is_file():
+        raise FileNotFoundError(f"Nmap XML file not found: {xml_path}")
+    tree = ET.parse(xml_path)
+    root = tree.getroot()
+    hosts: list[dict[str, Any]] = []
+
+    for host_el in root.findall("host"):
+        status_el = host_el.find("status")
+        state = status_el.get("state", "unknown") if status_el is not None else "unknown"
+        addresses = [
+            {"addr": addr.get("addr"), "type": addr.get("addrtype")}
+            for addr in host_el.findall("address")
+        ]
+        hostnames = [
+            hn.get("name")
+            for hn in host_el.findall("./hostnames/hostname")
+            if hn.get("name")
+        ]
+        ports: list[dict[str, Any]] = []
+        for port_el in host_el.findall("./ports/port"):
+            pstate_el = port_el.find("state")
+            svc_el = port_el.find("service")
+            scripts = [
+                {"id": sc.get("id"), "output": sc.get("output")}
+                for sc in port_el.findall("script")
+            ]
+            ports.append(
+                {
+                    "port": int(port_el.get("portid", "0")),
+                    "protocol": port_el.get("protocol", "tcp"),
+                    "state": pstate_el.get("state", "unknown") if pstate_el is not None else "unknown",
+                    "service": svc_el.get("name", "") if svc_el is not None else "",
+                    "product": svc_el.get("product", "") if svc_el is not None else "",
+                    "version": svc_el.get("version", "") if svc_el is not None else "",
+                    "scripts": scripts,
+                }
+            )
+        hosts.append(
+            {
+                "status": state,
+                "addresses": addresses,
+                "hostnames": hostnames,
+                "ports": ports,
+            }
+        )
+
+    return {"host_count": len(hosts), "hosts": hosts}
+
+
+def parse_nuclei_jsonl_file(jsonl_path: Path) -> dict[str, Any]:
+    """Parse Nuclei JSONL findings grouped by severity."""
+    if not jsonl_path.is_file():
+        raise FileNotFoundError(f"Nuclei JSONL file not found: {jsonl_path}")
+
+    findings: list[dict[str, Any]] = []
+    severity_counts: dict[str, int] = {}
+
+    for line in jsonl_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        item = json.loads(line)
+        info = item.get("info", {}) if isinstance(item.get("info"), dict) else {}
+        severity = str(info.get("severity", item.get("severity", "unknown"))).lower()
+        severity_counts[severity] = severity_counts.get(severity, 0) + 1
+        findings.append(
+            {
+                "template_id": item.get("template-id", item.get("templateID", "unknown")),
+                "name": info.get("name", ""),
+                "severity": severity,
+                "host": item.get("host", item.get("matched-at", "")),
+                "matched_at": item.get("matched-at", ""),
+            }
+        )
+
+    return {
+        "total_findings": len(findings),
+        "severity_counts": severity_counts,
+        "findings": findings,
+    }
+
+
+def list_engagement_loot(eng_dir: Path) -> dict[str, list[dict[str, Any]]]:
+    """Enumerate files across engagement artifact directories."""
+    inventory: dict[str, list[dict[str, Any]]] = {}
+    for sub in ENGAGEMENT_SUBDIRS:
+        sub_dir = eng_dir / sub
+        items: list[dict[str, Any]] = []
+        if sub_dir.is_dir():
+            for path in sorted(p for p in sub_dir.rglob("*") if p.is_file()):
+                items.append(
+                    {
+                        "path": str(path.relative_to(eng_dir)),
+                        "size_bytes": path.stat().st_size,
+                    }
+                )
+        inventory[sub] = items
+    return inventory
+
+
+TOOL_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "name": "htp_engagement_status",
+        "description": "Read-only: return active engagement metadata, scope rules, AI policy, and audit integrity.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"engagement": {"type": "string"}},
+        },
+    },
+    {
+        "name": "htp_scope_check",
+        "description": "Read-only: evaluate whether a target is allowed under the active engagement scope.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["target"],
+            "properties": {
+                "target": {"type": "string"},
+                "action": {"type": "string", "default": "scope_check"},
+                "active": {"type": "boolean", "default": False},
+                "approval_token": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "htp_parse_nmap_xml",
+        "description": "Read-only: parse an Nmap XML file inside the active engagement workspace.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["relative_path"],
+            "properties": {
+                "relative_path": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "htp_parse_nuclei_jsonl",
+        "description": "Read-only: parse a Nuclei JSONL file inside the active engagement workspace.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["relative_path"],
+            "properties": {
+                "relative_path": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "htp_list_loot",
+        "description": "Read-only: list artifacts in loot/, scans/, notes/, evidence/, and reports/.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"engagement": {"type": "string"}},
+        },
+    },
+    {
+        "name": "htp_audit_verify",
+        "description": "Read-only: verify the SHA-256 hash chain of the engagement audit.jsonl file.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"engagement": {"type": "string"}},
+        },
+    },
+    {
+        "name": "htp_plan_scan",
+        "description": "Validate target against scope.yaml, build safe argv for a supported scan profile, and issue HITL approval token if in client mode.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["tool", "target"],
+            "properties": {
+                "tool": {"type": "string", "enum": sorted(SUPPORTED_SCAN_PROFILES.keys())},
+                "target": {"type": "string"},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "htp_run_scoped_probe",
+        "description": "Scope-guarded execution of a whitelisted scan profile; defaults to dry_run=true and enforces Dual-Mode ScopeEnforcer.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["tool", "target"],
+            "properties": {
+                "tool": {"type": "string", "enum": sorted(SUPPORTED_SCAN_PROFILES.keys())},
+                "target": {"type": "string"},
+                "approval_token": {"type": "string"},
+                "dry_run": {"type": "boolean", "default": True},
+                "engagement": {"type": "string"},
+            },
+        },
+    },
+]
+
+
+class HtpMcpServer:
+    """In-process and stdio JSON-RPC 2.0 MCP server for Hack the Planet OS."""
+
+    def __init__(self, engagements_root: Path | None = None, repo_root: Path | None = None) -> None:
+        self.engagements_root = engagements_root or get_engagements_root()
+        self.repo_root = repo_root
+
+    def _resolve(self, engagement: str | None = None) -> Path:
+        try:
+            return resolve_engagement_dir(self.engagements_root, engagement)
+        except click.ClickException as exc:
+            raise ValueError(exc.message) from exc
+
+    def _call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        engagement = args.get("engagement")
+
+        if name == "htp_engagement_status":
+            eng_dir = self._resolve(engagement)
+            cfg, sha = load_scope(eng_dir / "scope.yaml", self.repo_root)
+            valid, count, err = verify_audit_log(eng_dir / "audit.jsonl")
+            return {
+                "engagement": cfg["engagement"],
+                "mode": cfg["mode"],
+                "scope_sha256": sha,
+                "include": cfg["scope"]["include"],
+                "exclude": cfg["scope"]["exclude"],
+                "ai_policy": cfg["ai_policy"],
+                "audit": {"valid": valid, "entries": count, "error": err},
+            }
+
+        if name == "htp_scope_check":
+            eng_dir = self._resolve(engagement)
+            enforcer = ScopeEnforcer(eng_dir / "scope.yaml", eng_dir / "audit.jsonl", self.repo_root)
+            res = enforcer.evaluate(
+                target=str(args["target"]),
+                action=str(args.get("action", "scope_check")),
+                active=bool(args.get("active", False)),
+                approval_token=args.get("approval_token"),
+            )
+            return {
+                "allowed": res.allowed,
+                "decision": res.decision,
+                "reason": res.reason,
+                "normalized_target": res.normalized_target,
+                "approval_token_hint": res.approval_token_hint,
+            }
+
+        if name == "htp_parse_nmap_xml":
+            eng_dir = self._resolve(engagement)
+            xml_path = _safe_engagement_path(eng_dir, str(args["relative_path"]))
+            return parse_nmap_xml_file(xml_path)
+
+        if name == "htp_parse_nuclei_jsonl":
+            eng_dir = self._resolve(engagement)
+            jsonl_path = _safe_engagement_path(eng_dir, str(args["relative_path"]))
+            return parse_nuclei_jsonl_file(jsonl_path)
+
+        if name == "htp_list_loot":
+            eng_dir = self._resolve(engagement)
+            return {"engagement": eng_dir.name, "files": list_engagement_loot(eng_dir)}
+
+        if name == "htp_audit_verify":
+            eng_dir = self._resolve(engagement)
+            valid, count, err = verify_audit_log(eng_dir / "audit.jsonl")
+            return {"valid": valid, "entries": count, "error": err}
+
+        if name == "htp_plan_scan":
+            tool = str(args["tool"])
+            target = str(args["target"])
+            if tool not in SUPPORTED_SCAN_PROFILES:
+                raise ValueError(f"Unsupported scan profile: {tool}")
+            eng_dir = self._resolve(engagement)
+            cfg, scope_sha = load_scope(eng_dir / "scope.yaml", self.repo_root)
+            enforcer = ScopeEnforcer(eng_dir / "scope.yaml", eng_dir / "audit.jsonl", self.repo_root)
+            check = enforcer.evaluate(target=target, action=tool, active=False)
+            if not check.allowed:
+                return {
+                    "allowed": False,
+                    "decision": check.decision,
+                    "reason": check.reason,
+                    "normalized_target": check.normalized_target,
+                }
+            profile = SUPPORTED_SCAN_PROFILES[tool]
+            out_file = eng_dir / "scans" / f"{tool}_{check.normalized_target.replace('/', '_')}.{profile['output_ext']}"
+            argv = profile["build_argv"](target, out_file)
+            token = (
+                compute_approval_token(cfg["engagement"], tool, check.normalized_target, scope_sha)
+                if cfg["mode"] == "client"
+                else None
+            )
+            return {
+                "allowed": True,
+                "mode": cfg["mode"],
+                "tool": tool,
+                "normalized_target": check.normalized_target,
+                "argv": argv,
+                "output_file": str(out_file.relative_to(eng_dir)),
+                "approval_token": token,
+            }
+
+        if name == "htp_run_scoped_probe":
+            tool = str(args["tool"])
+            target = str(args["target"])
+            dry_run = bool(args.get("dry_run", True))
+            approval_token = args.get("approval_token")
+            if tool not in SUPPORTED_SCAN_PROFILES:
+                raise ValueError(f"Unsupported scan profile: {tool}")
+
+            eng_dir = self._resolve(engagement)
+            enforcer = ScopeEnforcer(eng_dir / "scope.yaml", eng_dir / "audit.jsonl", self.repo_root)
+            decision = enforcer.evaluate(
+                target=target,
+                action=tool,
+                active=True,
+                approval_token=approval_token,
+            )
+            if not decision.allowed:
+                return {
+                    "executed": False,
+                    "allowed": False,
+                    "decision": decision.decision,
+                    "reason": decision.reason,
+                    "normalized_target": decision.normalized_target,
+                }
+
+            profile = SUPPORTED_SCAN_PROFILES[tool]
+            out_file = eng_dir / "scans" / f"{tool}_{decision.normalized_target.replace('/', '_')}.{profile['output_ext']}"
+            argv = profile["build_argv"](target, out_file)
+            if dry_run:
+                return {
+                    "executed": False,
+                    "dry_run": True,
+                    "allowed": True,
+                    "decision": decision.decision,
+                    "argv": argv,
+                    "output_file": str(out_file.relative_to(eng_dir)),
+                }
+
+            binary = shutil.which(profile["binary"])
+            if not binary:
+                return {
+                    "executed": False,
+                    "allowed": True,
+                    "error": f"Required binary '{profile['binary']}' is not installed on host PATH.",
+                    "argv": argv,
+                }
+            proc = subprocess.run([binary, *argv[1:]], capture_output=True, text=True, timeout=120, check=False)
+            return {
+                "executed": True,
+                "allowed": True,
+                "returncode": proc.returncode,
+                "stdout": proc.stdout[-4000:],
+                "stderr": proc.stderr[-2000:],
+                "output_file": str(out_file.relative_to(eng_dir)),
+            }
+
+        raise ValueError(f"Unknown tool: {name}")
+
+    def handle_message(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        """Process a single JSON-RPC 2.0 MCP message and return a response dict (or None for notifications)."""
+        req_id = msg.get("id")
+        method = msg.get("method", "")
+        params = msg.get("params") or {}
+
+        if method == "notifications/initialized" or req_id is None:
+            return None
+
+        try:
+            if method == "initialize":
+                result: Any = {
+                    "protocolVersion": PROTOCOL_VERSION,
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "htp-mcp", "version": __version__},
+                }
+            elif method == "ping":
+                result = {}
+            elif method == "tools/list":
+                result = {"tools": TOOL_DEFINITIONS}
+            elif method == "tools/call":
+                tool_name = params.get("name", "")
+                arguments = params.get("arguments") or {}
+                payload = self._call_tool(tool_name, arguments)
+                result = {
+                    "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
+                    "structuredContent": payload,
+                    "isError": False,
+                }
+            else:
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": -32601, "message": f"Method not found: {method}"},
+                }
+
+            return {"jsonrpc": "2.0", "id": req_id, "result": result}
+        except Exception as exc:
+            if method == "tools/call":
+                return {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "content": [{"type": "text", "text": str(exc)}],
+                        "isError": True,
+                    },
+                }
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32603, "message": str(exc)},
+            }
+
+    def serve_stdio(self) -> None:
+        """Serve JSON-RPC 2.0 MCP messages over stdin/stdout (supports NDJSON lines)."""
+        for raw_line in sys.stdin:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError as exc:
+                err = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": f"Parse error: {exc}"}}
+                sys.stdout.write(json.dumps(err) + "\n")
+                sys.stdout.flush()
+                continue
+            resp = self.handle_message(msg)
+            if resp is not None:
+                sys.stdout.write(json.dumps(resp) + "\n")
+                sys.stdout.flush()
+
+
+@click.command(context_settings={"help_option_names": ["-h", "--help"]})
+@click.option("--root", type=click.Path(path_type=Path), default=None, help="Override engagements root directory.")
+@click.version_option(version=__version__, prog_name="htp-mcp")
+def cli(root: Path | None) -> None:
+    """Run the Hack the Planet OS Scope-Guarded Security MCP server over stdio."""
+    server = HtpMcpServer(engagements_root=get_engagements_root(root))
+    server.serve_stdio()
+
+
+def main() -> None:
+    """Console script entry point."""
+    cli()
+
+
+if __name__ == "__main__":
+    main()

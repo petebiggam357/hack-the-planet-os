@@ -1,0 +1,140 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="Hack the Planet OS Banner" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/Version-0.0.1--alpha-22D3EE?style=for-the-badge" alt="Version 0.0.1-alpha" /></a>
+  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Base-Pop!__OS_24.04_COSMIC-10B981?style=for-the-badge" alt="Pop!_OS 24.04 COSMIC" /></a>
+  <a href="manifests/flavors.yaml"><img src="https://img.shields.io/badge/Arch-amd64_%2B_arm64-6366F1?style=for-the-badge" alt="amd64 + arm64" /></a>
+  <a href="build/iso/README.md"><img src="https://img.shields.io/badge/Targets-ISO_%E2%80%A2_OVA_%E2%80%A2_RPi5_%E2%80%A2_Jetson-EC4899?style=for-the-badge" alt="Targets ISO OVA RPi5 Jetson" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge" alt="License MIT" /></a>
+</p>
+
+<p align="center">
+  <strong>First-party Pop!_OS 24.04 COSMIC security distribution engineered to be AI-native and AI-red-teaming native.</strong><br/>
+  Zero Repo Pollution • Local-First GPU &amp; Air-Gap AI • Scope-Guarded MCP Hub • Dual-Track ISO / OVA / ARM64
+</p>
+
+---
+
+> **Authorized Use Notice:** Hack the Planet OS (`htp-os`) is built strictly for authorized penetration testing, Capture The Flag (CTF) competitions, defensive security engineering, and authorized AI red-teaming. All active probing via `htp-mcp` is gated by a fail-closed, audit-logged `scope.yaml` enforcer.
+
+## Architecture Overview
+
+`htp-os` preserves Pop!_OS 24.04 LTS (`noble`), UEFI `systemd-boot` + `kernelstub`, APT + Flatpak (no Snap), System76 kernel/GPU acceleration, and the Rust-based COSMIC desktop while layering first-party security toolboxes and local-first AI capabilities on top:
+
+```text
++-----------------------------------------------------------------------------+
+| LAYER 4: AI Red-Teaming & LLM Security Suite (Authorized Testing)           |
+|   NVIDIA Garak • Microsoft PyRIT • Promptfoo • DeepTeam • Inspect AI (uv)   |
++-----------------------------------------------------------------------------+
+| LAYER 3: AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)           |
+|   Ollama / llama.cpp • Auto-Tiered VRAM Profiles • Scope-Guarded htp-mcp    |
++-----------------------------------------------------------------------------+
+| LAYER 2: First-Party Security Core & Multi-Arch OCI Toolboxes               |
+|   Native Host Core (APT/Go/Rust/uv) + htp-box-{net,web,ad,re,ai} + htp-eng  |
++-----------------------------------------------------------------------------+
+| LAYER 1: Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel & GPUs)      |
+|   libcosmic Applets • Tiling Presets • systemd-boot/kernelstub • OpSec      |
++-----------------------------------------------------------------------------+
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md) for the full technical design.
+
+## Core Subsystems (`v0.0.1-alpha`)
+
+| Component | Entry Point / Path | Purpose |
+| :--- | :--- | :--- |
+| **Transformer & Validator** | [`bin/htp-setup`](bin/htp-setup) | Validates all manifests/schemas, detects host OS/GPU/VRAM tier, compiles flavor plans, and previews Pop!_OS 24.04 provisioning (`--dry-run` default). |
+| **Engagement Manager** | [`bin/htp-eng`](bin/htp-eng) | Scaffolds scoped workspaces (`loot/`, `scans/`, `notes/`, `evidence/`, `reports/`), writes schema-validated `scope.yaml`, and manages SHA-256 hash-chained `audit.jsonl`. |
+| **Scope-Guarded MCP Hub** | [`bin/htp-mcp`](bin/htp-mcp) | JSON-RPC 2.0 MCP stdio server exposing read-only Nmap XML / Nuclei JSONL parsers, loot inventory, audit verification, and HITL/lab-guarded scan execution. |
+| **Offline Knowledge Base** | [`bin/htp-kb`](bin/htp-kb) | Zero-network SQLite FTS5 (`porter unicode61`) security playbook database seeded with 21 curated entries across Linux PrivEsc, Web/API, MITRE ATT&CK, OWASP Top 10, and OWASP LLM & Agentic AI. |
+| **Offline AI Practice Labs** | [`bin/htp-lab`](bin/htp-lab) | Loopback-bound vulnerable AI lab manager (`list`, `inspect`, `start --dry-run`, `stop --dry-run`) backing [`labs/prompt-injection-lab`](labs/prompt-injection-lab/README.md) and [`labs/mcp-tool-audit-lab`](labs/mcp-tool-audit-lab/README.md). |
+| **Multi-Arch Toolboxes** | [`containers/`](containers/htp-box-net/Containerfile) | 5 first-party `linux/amd64` + `linux/arm64` OCI `Containerfile`s (`htp-box-net`, `htp-box-web`, `htp-box-ad`, `htp-box-re`, `htp-box-ai`). |
+| **COSMIC Cyber UX** | [`cosmic/`](cosmic/theme/htp-dark.ron) | `htp-dark.ron` theme palette, `cosmic-applet-htp-net` & `cosmic-applet-htp-status` Rust applet skeletons, and `htp-anon.sh` (`nftables` killswitch / Tor / MAC spoof). |
+
+## Multi-Flavor & Multi-Arch Matrix
+
+All artifacts are generated from [`manifests/flavors.yaml`](manifests/flavors.yaml):
+
+| Flavor ID | Target | Arch | Format / Bootloader | Size Budget |
+| :--- | :--- | :--- | :--- | :--- |
+| `core-amd64` | Desktop / Laptop | `amd64` | ISO (`systemd-boot`) | ~4.5 GB |
+| `core-amd64-nvidia` | NVIDIA CUDA Workstation | `amd64` | ISO (`systemd-boot`) | ~5.0 GB |
+| `full-amd64` | Air-Gap Live/Install USB | `amd64` | ISO (`systemd-boot`) | ~11.0 GB |
+| `full-amd64-nvidia` | Air-Gap NVIDIA Workstation | `amd64` | ISO (`systemd-boot`) | ~11.5 GB |
+| `core-arm64` | Apple Silicon VMs / ARM64 UEFI | `arm64` | ISO (`systemd-boot`) | ~4.2 GB |
+| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | ISO (`systemd-boot`) | ~10.5 GB |
+| `vbox-ova-amd64` | VirtualBox Appliance | `amd64` | `.ova` (`systemd-boot`) | ~12.0 GB |
+| `qemu-qcow2-amd64` | QEMU / KVM VM | `amd64` | `.qcow2` (`systemd-boot`) | ~11.5 GB |
+| `rpi5-arm64` | Raspberry Pi 5 Drop-Box | `arm64` | `.img.xz` (`rpi-uboot`) | ~5.5 GB |
+| `jetson-arm64` | NVIDIA Jetson Edge AI | `arm64` | Overlay (`jetson-uefi`) | ~8.0 GB |
+
+## Dual-Mode Scope Enforcer
+
+| Mode | Active Probe Policy | Scope Rules | Audit Trail |
+| :--- | :--- | :--- | :--- |
+| **`client`** | **Strict HITL Approval Gate**: `htp_plan_scan` generates a deterministic `approval_token` bound to engagement + action + target + `scope.yaml` SHA-256; `htp_run_scoped_probe` blocks without it. | `scope.exclude` checked before `scope.include` (IP, CIDR, domain, `*.wildcard`, URL). | Every decision appended to SHA-256 hash-chained `audit.jsonl`. |
+| **`lab`** | **Autonomous Local/RFC1918 Mode**: Fast execution inside `scope.include`, while hard-blocking any active probe targeting public IPs or external domains. | Same include/exclude rules + `is_lab_safe_target()` enforcement. | Every decision appended to SHA-256 hash-chained `audit.jsonl`. |
+
+## Quickstart
+
+```bash
+# 1. Validate all manifests, JSON schemas, and Containerfiles
+./bin/htp-setup validate
+
+# 2. Detect host Pop!_OS / GPU / VRAM tier
+./bin/htp-setup detect-hw
+
+# 3. Preview full provisioning plan (safe --dry-run default)
+./bin/htp-setup apply --flavor full --dry-run
+
+# 4. Create a scoped engagement workspace & verify targets
+./bin/htp-eng new acme-lab --mode lab --include 10.10.10.0/24 --exclude 10.10.10.1
+./bin/htp-eng status
+./bin/htp-eng check-scope 10.10.10.42 --active
+./bin/htp-eng verify-audit
+
+# 5. Query the offline SQLite FTS5 Security Knowledge Base
+./bin/htp-kb categories
+./bin/htp-kb search "prompt injection"
+./bin/htp-kb show llm01-prompt-injection
+
+# 6. Inspect and preview local offline AI practice labs
+./bin/htp-lab list
+./bin/htp-lab inspect prompt-injection-lab
+./bin/htp-lab start mcp-tool-audit-lab --dry-run
+
+# 7. Preview ISO / ARM64 builders safely
+./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run
+./build/arm64/build-rpi5.sh --dry-run
+./build/arm64/setup-jetson.sh --dry-run
+```
+
+## Screenshots Showcase
+
+| Showcase | Preview |
+| :--- | :--- |
+| **Web Portal & 4-Layer Architecture**<br/>Zero-CDN dark-obsidian GitHub Pages site (`site/index.html`) | ![Hack the Planet OS Web Showcase](docs/screenshots/hero-landing.png) |
+| **Pop!_OS 24.04 COSMIC Desktop Concept**<br/>`htp-dark.ron` tiling workspace, `cosmic-applet-htp-status`, and `cosmic-applet-htp-net` | ![Pop!_OS 24.04 COSMIC Desktop Concept](docs/screenshots/cosmic-desktop-concept.png) |
+| **Hardware Profiler & Provisioner**<br/>`./bin/htp-setup detect-hw` and `./bin/htp-setup apply --flavor full --dry-run` | ![htp-setup Hardware Detection and Dry-Run Plan](docs/screenshots/cli-hardware-setup.png) |
+| **Dual-Mode Scope Enforcer & MCP Audit**<br/>`./bin/htp-eng` HITL/lab gating, `./bin/htp-mcp` stdio JSON-RPC, and SHA-256 `audit.jsonl` | ![htp-eng and htp-mcp Scope Enforcer and Audit Chain](docs/screenshots/cli-scope-mcp.png) |
+
+## GitHub Pages Showcase
+
+A self-contained, zero-CDN interactive web showcase lives in [`site/`](site/index.html) and deploys automatically via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on pushes to `main` touching `site/**` (or manual `workflow_dispatch`):
+
+- **Interactive 4-Layer Architecture & Flavor Matrix**: Inspect `core-amd64`, `full-amd64-nvidia`, `core-arm64`, `vbox-ova-amd64`, `rpi5-arm64`, and `jetson-arm64` build profiles.
+- **Dual-Mode Scope Enforcer Simulator**: Test `client` HITL approval tokens vs `lab` RFC1918 containment with an offline pure-JS SHA-256 `audit.jsonl` verifier.
+- **CLI Suite & Gallery**: Interactive tabs for `htp-setup`, `htp-eng`, `htp-mcp`, `htp-kb`, and `htp-lab` alongside local copies of the showcase captures in [`site/assets/screenshots/`](site/assets/screenshots/).
+
+## Development & Verification
+
+Run the offline test suite (zero external network access required):
+
+```bash
+PYTHONPATH=src pytest -v
+cargo test --manifest-path cosmic/applets/Cargo.toml
+```
+
+- Test coverage: **29 Python tests** across `tests/test_manifests.py`, `tests/test_scope.py`, `tests/test_eng.py`, `tests/test_mcp_server.py`, `tests/test_setup.py`, `tests/test_kb.py`, and `tests/test_lab.py`, plus **2 Rust applet unit tests** (`cargo test --manifest-path cosmic/applets/Cargo.toml`).

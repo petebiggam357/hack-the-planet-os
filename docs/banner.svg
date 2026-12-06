@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 320" role="img" aria-label="Hack the Planet OS Hero Banner">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="55%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan" cx="18%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="76%" cy="22%" r="40%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-magenta" cx="88%" cy="85%" r="36%">
+      <stop offset="0%" stop-color="#EC4899" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#EC4899" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="emblem-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F1E36"/>
+      <stop offset="100%" stop-color="#07101F"/>
+    </linearGradient>
+    <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Card Background -->
+  <rect width="1200" height="320" rx="20" fill="url(#bg-grad)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow-cyan)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow-emerald)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow-magenta)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="19" fill="none" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Left 144x144 Cyber Globe / Terminal Emblem -->
+  <g transform="translate(64, 88)">
+    <rect width="144" height="144" rx="28" fill="url(#emblem-grad)" stroke="url(#ring-grad)" stroke-width="2.5"/>
+    <!-- Globe meridians & parallels -->
+    <circle cx="72" cy="72" r="46" fill="none" stroke="#22D3EE" stroke-width="2" stroke-opacity="0.85"/>
+    <ellipse cx="72" cy="72" rx="22" ry="46" fill="none" stroke="#10B981" stroke-width="1.6" stroke-opacity="0.75"/>
+    <line x1="26" y1="72" x2="118" y2="72" stroke="#22D3EE" stroke-width="1.6" stroke-opacity="0.65"/>
+    <path d="M 34 48 Q 72 58 110 48" fill="none" stroke="#22D3EE" stroke-width="1.4" stroke-opacity="0.55"/>
+    <path d="M 34 96 Q 72 86 110 96" fill="none" stroke="#22D3EE" stroke-width="1.4" stroke-opacity="0.55"/>
+    <!-- Terminal prompt badge inside emblem -->
+    <rect x="38" y="54" width="68" height="36" rx="8" fill="#070B14" fill-opacity="0.92" stroke="#10B981" stroke-width="1.6"/>
+    <path d="M 50 65 L 60 72 L 50 79" fill="none" stroke="#22D3EE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="65" y1="79" x2="80" y2="79" stroke="#10B981" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="94" cy="65" r="3" fill="#EC4899"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="244" y="132" font-family="Inter, system-ui, -apple-system, Segoe UI, Ubuntu, sans-serif" font-size="56" font-weight="800" fill="#F8FAFC" letter-spacing="-0.8">Hack the Planet OS</text>
+  <text x="246" y="174" font-family="Inter, system-ui, -apple-system, Segoe UI, Ubuntu, sans-serif" font-size="22" font-weight="500" fill="#94A3B8">Pop!_OS COSMIC • AI-Native Security OS • Multi-Arch</text>
+
+  <!-- 4 Feature Pills -->
+  <g transform="translate(244, 206)" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">
+    <rect x="0" y="0" width="196" height="36" rx="18" fill="#0F2942" stroke="#22D3EE" stroke-width="1.2"/>
+    <text x="98" y="23" text-anchor="middle" fill="#67E8F9">Pop!_OS 24.04 COSMIC</text>
+
+    <rect x="210" y="0" width="176" height="36" rx="18" fill="#0D2C28" stroke="#10B981" stroke-width="1.2"/>
+    <text x="298" y="23" text-anchor="middle" fill="#6EE7B7">Scope-Guarded MCP</text>
+
+    <rect x="400" y="0" width="186" height="36" rx="18" fill="#2B122E" stroke="#EC4899" stroke-width="1.2"/>
+    <text x="493" y="23" text-anchor="middle" fill="#F9A8D4">LLM Red-Team Native</text>
+
+    <rect x="600" y="0" width="188" height="36" rx="18" fill="#172033" stroke="#64748B" stroke-width="1.2"/>
+    <text x="694" y="23" text-anchor="middle" fill="#E2E8F0">amd64 • arm64 • OVA</text>
+  </g>
+</svg>

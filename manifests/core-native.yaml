@@ -1,0 +1,126 @@
+version: "0.0.1-alpha"
+base_os: "pop-os-24.04"
+codename: "noble"
+arches:
+  - amd64
+  - arm64
+packaging_policy:
+  apt: true
+  flatpak: true
+  snap: false
+  bootloader_uefi: "systemd-boot+kernelstub"
+
+groups:
+  network:
+    description: "Fast host-level network discovery, packet inspection, and tunneling"
+    arches: [amd64, arm64]
+    apt:
+      - nmap
+      - masscan
+      - tcpdump
+      - tshark
+      - wireshark
+      - socat
+      - proxychains4
+      - netcat-openbsd
+      - dnsutils
+      - whois
+    go:
+      - github.com/nicocha30/ligolo-ng/cmd/proxy@latest
+      - github.com/jpillora/chisel@latest
+    rust: []
+    uv: []
+
+  wireless:
+    description: "Direct hardware wireless, Bluetooth, and RF auditing tools"
+    arches: [amd64, arm64]
+    apt:
+      - aircrack-ng
+      - hcxdumptool
+      - hcxtools
+      - kismet
+      - bluez
+      - rfkill
+      - iw
+    go: []
+    rust: []
+    uv: []
+
+  web:
+    description: "Web, API, and HTTP traffic interception & fuzzing core"
+    arches: [amd64, arm64]
+    apt:
+      - sqlmap
+      - curl
+      - jq
+    go:
+      - github.com/ffuf/ffuf/v2@latest
+      - github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+      - github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+      - github.com/projectdiscovery/httpx/cmd/httpx@latest
+      - github.com/projectdiscovery/katana/cmd/katana@latest
+    rust:
+      - feroxbuster
+    uv:
+      - mitmproxy
+
+  crypto_cracking:
+    description: "Native GPU/CPU password auditing and cryptographic utilities"
+    arches: [amd64, arm64]
+    apt:
+      - hashcat
+      - john
+      - hydra
+      - openssl
+    go: []
+    rust: []
+    uv: []
+
+  re_forensics:
+    description: "Reverse engineering, binary triage, and digital forensics"
+    arches: [amd64, arm64]
+    apt:
+      - gdb
+      - binwalk
+      - radare2
+      - exiftool
+      - yara
+      - sleuthkit
+    go: []
+    rust: []
+    uv:
+      - volatility3
+
+  operator_shell:
+    description: "Modern high-velocity operator terminal and session tooling"
+    arches: [amd64, arm64]
+    apt:
+      - zsh
+      - tmux
+      - ripgrep
+      - fd-find
+      - bat
+      - fzf
+      - git
+      - jq
+      - asciinema
+    go: []
+    rust:
+      - starship
+      - zellij
+      - eza
+    uv:
+      - uv
+
+  containers:
+    description: "Rootless OCI container & first-party toolbox runtime"
+    arches: [amd64, arm64]
+    apt:
+      - podman
+      - distrobox
+      - uidmap
+      - slirp4netns
+      - fuse-overlayfs
+    go: []
+    rust: []
+    uv: []

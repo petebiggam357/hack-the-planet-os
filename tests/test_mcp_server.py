@@ -1,0 +1,175 @@
+"""Tests for `htp-mcp` JSON-RPC 2.0 MCP server (in-process + stdio subprocess)."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from htp.eng import create_engagement
+from htp.manifests import find_repo_root
+from htp.mcp_server import HtpMcpServer
+
+
+SAMPLE_NMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap">
+  <host>
+    <status state="up" />
+    <address addr="10.10.10.50" addrtype="ipv4" />
+    <hostnames><hostname name="ai-target.lab" /></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22">
+        <state state="open" />
+        <service name="ssh" product="OpenSSH" version="9.6p1" />
+      </port>
+      <port protocol="tcp" portid="11434">
+        <state state="open" />
+        <service name="http" product="Ollama" version="0.5" />
+      </port>
+    </ports>
+  </host>
+</nmaprun>
+"""
+
+SAMPLE_NUCLEI_JSONL = "\n".join(
+    [
+        json.dumps({"template-id": "ollama-unauth-api", "info": {"name": "Exposed Ollama API", "severity": "high"}, "host": "http://10.10.10.50:11434"}),
+        json.dumps({"template-id": "ssh-openssh-info", "info": {"name": "OpenSSH Banner", "severity": "info"}, "host": "10.10.10.50:22"}),
+    ]
+) + "\n"
+
+
+def _call_tool(server: HtpMcpServer, req_id: int, name: str, arguments: dict) -> dict:
+    resp = server.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments},
+        }
+    )
+    assert resp is not None
+    return resp["result"]
+
+
+def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
+    server = HtpMcpServer(engagements_root=tmp_path)
+    init = server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert init is not None
+    assert init["result"]["serverInfo"]["name"] == "htp-mcp"
+
+    listed = server.handle_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+    assert listed is not None
+    names = {t["name"] for t in listed["result"]["tools"]}
+    assert {
+        "htp_engagement_status",
+        "htp_scope_check",
+        "htp_parse_nmap_xml",
+        "htp_parse_nuclei_jsonl",
+        "htp_list_loot",
+        "htp_audit_verify",
+        "htp_plan_scan",
+        "htp_run_scoped_probe",
+    }.issubset(names)
+
+
+def test_mcp_parsers_and_path_traversal_block(tmp_path: Path) -> None:
+    eng_dir = create_engagement(tmp_path, "lab-box", "lab", ["10.10.10.0/24"])
+    (eng_dir / "scans" / "nmap.xml").write_text(SAMPLE_NMAP_XML, encoding="utf-8")
+    (eng_dir / "scans" / "nuclei.jsonl").write_text(SAMPLE_NUCLEI_JSONL, encoding="utf-8")
+
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    nmap_res = _call_tool(server, 1, "htp_parse_nmap_xml", {"relative_path": "scans/nmap.xml"})
+    assert nmap_res["isError"] is False
+    parsed_nmap = nmap_res["structuredContent"]
+    assert parsed_nmap["host_count"] == 1
+    assert parsed_nmap["hosts"][0]["ports"][1]["port"] == 11434
+
+    nuc_res = _call_tool(server, 2, "htp_parse_nuclei_jsonl", {"relative_path": "scans/nuclei.jsonl"})
+    assert nuc_res["structuredContent"]["total_findings"] == 2
+    assert nuc_res["structuredContent"]["severity_counts"]["high"] == 1
+
+    loot_res = _call_tool(server, 3, "htp_list_loot", {})
+    assert len(loot_res["structuredContent"]["files"]["scans"]) == 2
+
+    # Path traversal must fail cleanly
+    trav = _call_tool(server, 4, "htp_parse_nmap_xml", {"relative_path": "../../etc/passwd"})
+    assert trav["isError"] is True
+    assert "traversal" in trav["content"][0]["text"].lower()
+
+
+def test_mcp_client_mode_plan_and_approval_gate(tmp_path: Path) -> None:
+    create_engagement(tmp_path, "acme-client", "client", ["app.acme.example"])
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    # Active probe without token must REQUIRE_APPROVAL
+    blocked = _call_tool(
+        server,
+        10,
+        "htp_run_scoped_probe",
+        {"tool": "nmap_tcp_fast", "target": "app.acme.example", "dry_run": True},
+    )
+    assert blocked["structuredContent"]["allowed"] is False
+    assert blocked["structuredContent"]["decision"] == "REQUIRE_APPROVAL"
+
+    # Plan generates the exact approval token
+    plan = _call_tool(
+        server,
+        11,
+        "htp_plan_scan",
+        {"tool": "nmap_tcp_fast", "target": "app.acme.example"},
+    )
+    token = plan["structuredContent"]["approval_token"]
+    assert token.startswith("htp-approve-")
+
+    # Active probe with approval token succeeds in dry_run
+    approved = _call_tool(
+        server,
+        12,
+        "htp_run_scoped_probe",
+        {"tool": "nmap_tcp_fast", "target": "app.acme.example", "approval_token": token, "dry_run": True},
+    )
+    assert approved["structuredContent"]["allowed"] is True
+    assert approved["structuredContent"]["dry_run"] is True
+
+    # Out-of-scope target is denied even with token
+    denied = _call_tool(
+        server,
+        13,
+        "htp_run_scoped_probe",
+        {"tool": "nmap_tcp_fast", "target": "evil.other.example", "approval_token": token, "dry_run": True},
+    )
+    assert denied["structuredContent"]["allowed"] is False
+    assert denied["structuredContent"]["decision"] == "DENY"
+
+
+def test_mcp_stdio_subprocess_roundtrip(tmp_path: Path) -> None:
+    create_engagement(tmp_path, "stdio-lab", "lab", ["192.168.10.0/24"])
+    repo_root = find_repo_root()
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(repo_root / "src")
+    env["HTP_REPO_ROOT"] = str(repo_root)
+
+    msgs = "\n".join(
+        [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "htp_audit_verify", "arguments": {}}}),
+        ]
+    ) + "\n"
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "htp.mcp_server", "--root", str(tmp_path)],
+        input=msgs,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=10,
+        check=True,
+    )
+    lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines()]
+    assert len(lines) == 2
+    assert lines[0]["result"]["serverInfo"]["name"] == "htp-mcp"
+    assert lines[1]["result"]["structuredContent"]["valid"] is True

@@ -1,0 +1,18 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# Offline Educational Testbed: MCP Tool Poisoning & Scope Audit Lab
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+LABEL org.opencontainers.image.title="htp-lab-mcp-tool-audit" \
+      org.opencontainers.image.version="0.0.1-alpha" \
+      org.opencontainers.image.description="Hack the Planet OS offline MCP tool poisoning and audit practice lab"
+
+RUN useradd --create-home --shell /usr/sbin/nologin htplab
+WORKDIR /app
+COPY server.py /app/server.py
+RUN chown -R htplab:htplab /app
+
+USER htplab
+CMD ["python3", "/app/server.py", "--mode", "vulnerable"]

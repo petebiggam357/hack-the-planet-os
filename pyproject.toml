@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "htp-os"
+version = "0.0.1-alpha"
+description = "Hack the Planet OS: Pop!_OS 24.04 COSMIC + AI-Native & AI Red-Team Security Operating System"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+    "click>=8.1",
+    "rich>=13.0",
+    "jsonschema>=4.17",
+]
+
+[project.scripts]
+htp-eng = "htp.eng:main"
+htp-kb = "htp.kb:main"
+htp-lab = "htp.lab:main"
+htp-mcp = "htp.mcp_server:main"
+htp-setup = "htp.setup:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

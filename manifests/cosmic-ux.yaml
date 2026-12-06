@@ -1,0 +1,57 @@
+version: "0.0.1-alpha"
+desktop_environment: "COSMIC"
+config_dir: "~/.config/cosmic"
+theme_file: "cosmic/theme/htp-dark.ron"
+
+workspaces:
+  - index: 1
+    name: "Recon"
+    tiling: true
+  - index: 2
+    name: "Web/Proxy"
+    tiling: true
+  - index: 3
+    name: "Exploit/Shell"
+    tiling: true
+  - index: 4
+    name: "AI Red-Team"
+    tiling: true
+  - index: 5
+    name: "Reverse Eng"
+    tiling: true
+  - index: 6
+    name: "Notes/Report"
+    tiling: false
+
+applets:
+  - name: "cosmic-applet-htp-net"
+    path: "cosmic/applets/cosmic-applet-htp-net"
+    role: "Displays VPN/WireGuard/Tor status, MAC spoof state, and nftables killswitch toggle"
+  - name: "cosmic-applet-htp-status"
+    path: "cosmic/applets/cosmic-applet-htp-status"
+    role: "Displays active engagement name, scope mode, local GPU VRAM telemetry, and Air-Gap status"
+
+opsec:
+  helper_script: "cosmic/opsec/htp-anon.sh"
+  firewall_backend: "nftables"
+  vpn_backends:
+    - wireguard
+    - tor
+  sandboxing:
+    - firejail
+    - bubblewrap
+  mac_randomization: true
+
+operator_terminal:
+  shell: "zsh"
+  prompt: "starship"
+  multiplexers:
+    - zellij
+    - tmux
+  utilities:
+    - ripgrep
+    - fd
+    - bat
+    - eza
+    - fzf
+    - jq

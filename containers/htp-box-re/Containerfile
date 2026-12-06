@@ -1,0 +1,23 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# First-party multi-arch reverse engineering & forensics toolbox (linux/amd64, linux/arm64)
+FROM ubuntu:24.04
+
+ARG TARGETARCH
+ENV DEBIAN_FRONTEND=noninteractive
+
+LABEL org.opencontainers.image.title="htp-box-re" \
+      org.opencontainers.image.version="0.0.1-alpha" \
+      org.opencontainers.image.description="First-party reverse engineering and firmware forensics toolbox for Hack the Planet OS"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl file binutils gdb binwalk yara \
+        exiftool python3 python3-pip python3-venv radare2 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/htp-re \
+    && /opt/htp-re/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/htp-re/bin/pip install --no-cache-dir ropper pwntools
+
+ENV PATH="/opt/htp-re/bin:${PATH}"
+WORKDIR /workspace
+CMD ["/bin/bash"]
