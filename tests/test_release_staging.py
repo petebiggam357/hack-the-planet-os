@@ -271,6 +271,12 @@ def test_release_artifacts_workflow_yaml() -> None:
     assert "actions/upload-artifact" in all_uses
     assert "actions/download-artifact" in all_uses
     assert "gh release create" in all_runs
+    assert 'REPO="${GITHUB_REPOSITORY}"' in all_runs
+    assert 'gh release view "${TAG}" --repo "${REPO}"' in all_runs
+    assert 'gh release edit "${TAG}" --repo "${REPO}"' in all_runs
+    assert 'gh release upload "${TAG}" --repo "${REPO}"' in all_runs
+    assert 'gh release create "${TAG}" --repo "${REPO}"' in all_runs
+    assert "GH_REPO:" in raw
     assert "--verify-tag" in all_runs
     assert "--prerelease" in all_runs
     assert "--public" not in raw
