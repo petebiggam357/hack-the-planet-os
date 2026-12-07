@@ -1,24 +1,24 @@
 // Hack the Planet OS (htp-os) v0.0.1-alpha
-// COSMIC Greeter Cyber-Dark Theme & Session Configuration (RON)
+// COSMIC Greeter Void Black / Burnished Gold / Phosphor CRT Green Configuration (RON)
 (
     brand_title: "Hack the Planet OS",
-    brand_subtitle: "v0.0.1-alpha • Offline-First AI & Security Workstation",
+    brand_subtitle: "v0.0.1-alpha • Quantum-First PQC • Purple Team & AI",
     theme_ref: "/usr/share/htp-os/theme/htp-dark.ron",
     is_dark: true,
     palette: (
-        background: (0.027, 0.043, 0.078),    // #070B14 Obsidian
-        surface: (0.059, 0.090, 0.165),       // #0F172A Deep Slate
-        surface_alt: (0.118, 0.161, 0.231),   // #1E293B Elevated Slate
-        accent: (0.133, 0.827, 0.933),        // #22D3EE Neon Cyan
-        accent_text: (0.027, 0.043, 0.078),   // #070B14
-        text_primary: (0.973, 0.980, 0.988),  // #F8FAFC
-        text_muted: (0.580, 0.639, 0.722),    // #94A3B8
-        success: (0.063, 0.725, 0.506),       // #10B981 Emerald
+        background: (0.016, 0.020, 0.027),    // #040507 Void Black
+        surface: (0.039, 0.051, 0.071),       // #0A0D12 Deep Void
+        surface_alt: (0.071, 0.086, 0.122),   // #12161F Elevated Void
+        accent: (0.831, 0.686, 0.216),        // #D4AF37 Burnished Metallic Gold
+        accent_text: (0.016, 0.020, 0.027),   // #040507 Void Black
+        text_primary: (0.796, 0.835, 0.882),  // #CBD5E1 Tactical Steel
+        text_muted: (0.392, 0.455, 0.545),    // #64748B Muted Steel
+        success: (0.000, 1.000, 0.400),       // #00FF66 Phosphor CRT Green
         warning: (0.961, 0.620, 0.043),       // #F59E0B Amber
-        destructive: (0.925, 0.282, 0.600),   // #EC4899 Magenta Alert
+        destructive: (0.937, 0.267, 0.267),   // #EF4444 Crimson Alert
     ),
     layout: (
-        card_radius: 14,
+        card_radius: 10,
         card_border_width: 1,
         show_hostname: true,
         show_clock: true,

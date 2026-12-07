@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Hack the Planet OS Golden Pirate Owl Crest">
+  <defs>
+    <linearGradient id="crest-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1119"/>
+      <stop offset="55%" stop-color="#07090E"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </linearGradient>
+    <radialGradient id="crest-aura" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.24"/>
+      <stop offset="65%" stop-color="#9A7418" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#040507" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold-bright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F5C542"/>
+      <stop offset="52%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#9A7418"/>
+    </linearGradient>
+    <linearGradient id="gold-deep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D4AF37"/>
+      <stop offset="55%" stop-color="#9A7418"/>
+      <stop offset="100%" stop-color="#6E500D"/>
+    </linearGradient>
+    <linearGradient id="steel-blade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="45%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </linearGradient>
+    <radialGradient id="crt-eye-glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#B8FFD6"/>
+      <stop offset="40%" stop-color="#00FF66"/>
+      <stop offset="100%" stop-color="#16C768"/>
+    </radialGradient>
+    <filter id="phosphor-bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Hex / Heraldic Shield Crest Frame -->
+  <polygon points="100,8 182,44 174,138 100,192 26,138 18,44" fill="url(#crest-bg)" stroke="url(#gold-bright)" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="100,8 182,44 174,138 100,192 26,138 18,44" fill="url(#crest-aura)"/>
+  <polygon points="100,15 175,49 168,134 100,184 32,134 25,49" fill="none" stroke="#8A6612" stroke-width="1.2" stroke-opacity="0.75"/>
+
+  <!-- Crest Cyber Corner Ticks -->
+  <polyline points="86,19 100,13 114,19" fill="none" stroke="#00FF66" stroke-width="1.4" stroke-opacity="0.75"/>
+  <circle cx="29" cy="51" r="2" fill="#D4AF37"/>
+  <circle cx="171" cy="51" r="2" fill="#D4AF37"/>
+  <circle cx="100" cy="184" r="2.2" fill="#00FF66"/>
+
+  <!-- Crossed Pirate Cutlasses (Behind Wings & Beneath Talons) -->
+  <!-- Cutlass A: Bottom-Left Hilt to Top-Right Tip -->
+  <g stroke-linejoin="round">
+    <path d="M 48,148 Q 98,108 164,34 L 170,44 Q 112,114 54,154 Z" fill="url(#steel-blade)" stroke="#040507" stroke-width="1.2"/>
+    <path d="M 52,150 Q 102,110 164,37" fill="none" stroke="#F5C542" stroke-width="1.4" stroke-opacity="0.9"/>
+    <!-- Cutlass A Guard & Hilt -->
+    <polygon points="41,141 59,159 55,163 37,145" fill="url(#gold-bright)" stroke="#040507" stroke-width="1"/>
+    <path d="M 38,147 C 26,155 31,170 43,167" fill="none" stroke="#D4AF37" stroke-width="2.6" stroke-linecap="round"/>
+    <polygon points="44,153 50,159 37,172 31,166" fill="#12161F" stroke="#8A6612" stroke-width="1.1"/>
+    <circle cx="33" cy="170" r="3.5" fill="url(#gold-bright)" stroke="#040507" stroke-width="1"/>
+  </g>
+
+  <!-- Cutlass B: Bottom-Right Hilt to Top-Left Tip -->
+  <g stroke-linejoin="round">
+    <path d="M 152,148 Q 102,108 36,34 L 30,44 Q 88,114 146,154 Z" fill="url(#steel-blade)" stroke="#040507" stroke-width="1.2"/>
+    <path d="M 148,150 Q 98,110 36,37" fill="none" stroke="#F5C542" stroke-width="1.4" stroke-opacity="0.9"/>
+    <!-- Cutlass B Guard & Hilt -->
+    <polygon points="159,141 141,159 145,163 163,145" fill="url(#gold-bright)" stroke="#040507" stroke-width="1"/>
+    <path d="M 162,147 C 174,155 169,170 157,167" fill="none" stroke="#D4AF37" stroke-width="2.6" stroke-linecap="round"/>
+    <polygon points="156,153 150,159 163,172 169,166" fill="#12161F" stroke="#8A6612" stroke-width="1.1"/>
+    <circle cx="167" cy="170" r="3.5" fill="url(#gold-bright)" stroke="#040507" stroke-width="1"/>
+  </g>
+
+  <!-- Spread Faceted Metallic Gold Wings -->
+  <!-- Left Wing -->
+  <g stroke="#040507" stroke-width="1.3" stroke-linejoin="round">
+    <polygon points="82,92 22,56 34,76 80,102" fill="#F5C542"/>
+    <polygon points="80,100 22,76 34,94 79,110" fill="#D4AF37"/>
+    <polygon points="79,108 28,94 42,110 79,118" fill="#9A7418"/>
+    <polygon points="79,116 38,110 52,124 81,126" fill="#D4AF37"/>
+    <polygon points="81,124 50,124 64,136 84,134" fill="#8A6612"/>
+  </g>
+  <!-- Right Wing -->
+  <g stroke="#040507" stroke-width="1.3" stroke-linejoin="round">
+    <polygon points="118,92 178,56 166,76 120,102" fill="#F5C542"/>
+    <polygon points="120,100 178,76 166,94 121,110" fill="#D4AF37"/>
+    <polygon points="121,108 172,94 158,110 121,118" fill="#9A7418"/>
+    <polygon points="121,116 162,110 148,124 119,126" fill="#D4AF37"/>
+    <polygon points="119,124 150,124 136,136 116,134" fill="#8A6612"/>
+  </g>
+
+  <!-- Armored Owl Torso & Chest Plate -->
+  <g stroke="#040507" stroke-width="1.4" stroke-linejoin="round">
+    <polygon points="78,94 122,94 117,138 100,150 83,138" fill="#12161F"/>
+    <polygon points="82,98 100,108 118,98 115,112 100,121 85,112" fill="url(#gold-bright)"/>
+    <polygon points="85,114 100,123 115,114 112,127 100,135 88,127" fill="url(#gold-deep)"/>
+    <polygon points="89,129 100,137 111,129 108,140 100,147 92,140" fill="#8A6612"/>
+  </g>
+  <!-- Sternum Cyber Core -->
+  <polygon points="100,111 105,117 100,123 95,117" fill="#00FF66" filter="url(#phosphor-bloom)"/>
+
+  <!-- Talons Gripping Cutlass Junction -->
+  <g fill="#F5C542" stroke="#040507" stroke-width="1.1" stroke-linejoin="round">
+    <polygon points="85,142 91,142 87,158 81,152"/>
+    <polygon points="91,143 96,143 94,160 88,155"/>
+    <polygon points="109,143 104,143 106,160 112,155"/>
+    <polygon points="115,142 109,142 113,158 119,152"/>
+  </g>
+
+  <!-- Owl Head & Fierce Angled Ear-Tufts -->
+  <g stroke="#040507" stroke-width="1.4" stroke-linejoin="round">
+    <!-- Outer Ear-Tufts & Brow -->
+    <polygon points="50,24 76,46 100,52 124,46 150,24 140,62 134,82 100,101 66,82 60,62" fill="url(#gold-bright)"/>
+    <!-- Faceted Ear-Tuft Highlights -->
+    <polygon points="50,24 76,46 66,58 60,62" fill="#F5C542"/>
+    <polygon points="150,24 124,46 134,58 140,62" fill="#F5C542"/>
+    <!-- Crown & Facial Disc Shadows -->
+    <polygon points="76,46 100,52 124,46 100,66" fill="#9A7418"/>
+    <polygon points="62,60 98,68 95,94 68,82" fill="#12161F"/>
+    <polygon points="138,60 102,68 105,94 132,82" fill="#12161F"/>
+    <!-- Gold Orbital Rim Accents -->
+    <polyline points="62,60 80,55 98,68" fill="none" stroke="#F5C542" stroke-width="2.2"/>
+    <polyline points="138,60 120,55 102,68" fill="none" stroke="#F5C542" stroke-width="2.2"/>
+  </g>
+
+  <!-- Glowing Phosphor-Green Right Eye (Viewer's Right) -->
+  <g filter="url(#phosphor-bloom)">
+    <polygon points="108,71 129,63 132,75 114,82" fill="url(#crt-eye-glow)" stroke="#00FF66" stroke-width="1"/>
+  </g>
+  <polygon points="118,67 121,66 121,79 118,80" fill="#040507"/>
+  <circle cx="123" cy="69" r="1.4" fill="#E6FFF0"/>
+
+  <!-- Angled Pirate Eyepatch & Tactical Reticle Over Left Eye (Viewer's Left) -->
+  <g>
+    <!-- Diagonal Patch Strap -->
+    <line x1="57" y1="41" x2="102" y2="82" stroke="#040507" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="57" y1="41" x2="102" y2="82" stroke="#9A7418" stroke-width="1.3" stroke-linecap="round"/>
+    <!-- Eyepatch Plate -->
+    <polygon points="65,61 93,66 91,83 75,86 64,75" fill="#040507" stroke="#D4AF37" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Reticle Crosshair Inside Eyepatch -->
+    <circle cx="78" cy="73" r="6.5" fill="none" stroke="#D4AF37" stroke-width="0.9" stroke-dasharray="3 2"/>
+    <line x1="70" y1="73" x2="75" y2="73" stroke="#D4AF37" stroke-width="1"/>
+    <line x1="81" y1="73" x2="86" y2="73" stroke="#D4AF37" stroke-width="1"/>
+    <line x1="78" y1="65" x2="78" y2="70" stroke="#D4AF37" stroke-width="1"/>
+    <line x1="78" y1="76" x2="78" y2="81" stroke="#D4AF37" stroke-width="1"/>
+    <circle cx="78" cy="73" r="1.6" fill="#00FF66"/>
+  </g>
+
+  <!-- Sharp Hooked Metallic Gold Beak -->
+  <g stroke="#040507" stroke-width="1.2" stroke-linejoin="round">
+    <polygon points="100,72 93,79 100,101" fill="#F5C542"/>
+    <polygon points="100,72 107,79 100,101" fill="#8A6612"/>
+  </g>
+</svg>

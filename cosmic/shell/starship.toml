@@ -1,5 +1,5 @@
 # Hack the Planet OS (htp-os) v0.0.1-alpha
-# Starship Operator Prompt — Dark Obsidian / Neon Cyan / Emerald Cyber-Ops Theme
+# Starship Operator Prompt — Void Black / Burnished Gold / Phosphor CRT Green Theme
 # Palette aligned with cosmic/theme/htp-dark.ron
 
 "$schema" = "https://starship.rs/config-schema.json"
@@ -10,7 +10,7 @@ palette = "htp_dark"
 
 format = """
 [┌─](bold muted)\
-[ ◈ htp-os ](bg:surface fg:cyan bold)\
+[ ◈ htp-os ](bg:surface fg:gold_bright bold)\
 ${custom.htp_engagement}\
 ${custom.htp_airgap}\
 $container\
@@ -25,28 +25,31 @@ $line_break\
 [└─](bold muted)$character"""
 
 [palettes.htp_dark]
-obsidian = "#070B14"
-surface = "#0F172A"
-surface_alt = "#1E293B"
-cyan = "#22D3EE"
-emerald = "#10B981"
+void_black = "#040507"
+surface = "#0A0D12"
+surface_alt = "#12161F"
+gold = "#D4AF37"
+gold_bright = "#F5C542"
+gold_dark = "#9A7418"
+crt_green = "#00FF66"
+crt_mid = "#16C768"
 amber = "#F59E0B"
-magenta = "#EC4899"
-text = "#F8FAFC"
-muted = "#94A3B8"
+crimson = "#EF4444"
+steel = "#CBD5E1"
+muted = "#64748B"
 
 [character]
-success_symbol = "[❯](bold emerald)"
-error_symbol = "[❯](bold magenta)"
-vimcmd_symbol = "[❮](bold cyan)"
+success_symbol = "[❯](bold crt_green)"
+error_symbol = "[❯](bold crimson)"
+vimcmd_symbol = "[❮](bold gold)"
 
 [directory]
-style = "bold cyan"
+style = "bold gold"
 format = " [in $path]($style)[$read_only]($read_only_style)"
 truncation_length = 4
 truncate_to_repo = true
 read_only = " "
-read_only_style = "bold magenta"
+read_only_style = "bold crimson"
 
 [container]
 symbol = "⬢ "
@@ -55,7 +58,7 @@ format = " [$symbol$name]($style)"
 
 [git_branch]
 symbol = " "
-style = "bold emerald"
+style = "bold crt_mid"
 format = " [on $symbol$branch]($style)"
 
 [git_status]
@@ -106,7 +109,7 @@ dir="${HTP_ENGAGEMENTS_DIR:-$HOME/.local/share/htp-os/engagements}"
 [ -s "$dir/.active" ]
 """
 shell = ["sh"]
-style = "bg:surface_alt fg:emerald bold"
+style = "bg:surface_alt fg:crt_green bold"
 format = "[ eng:$output ]($style)"
 
 [custom.htp_airgap]
@@ -120,5 +123,5 @@ fi
 """
 when = "true"
 shell = ["sh"]
-style = "bg:surface_alt fg:cyan bold"
+style = "bg:surface_alt fg:gold_bright bold"
 format = "[ $output ]($style)"

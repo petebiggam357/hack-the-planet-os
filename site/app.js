@@ -971,9 +971,9 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
 │ <span class="t-cyan">iot-hardware</span>         │       2 │ Firmware Triage, Hardware Buses &amp; Sensors  │
 │ <span class="t-emerald">linux-privesc</span>        │       4 │ Linux Privilege Escalation &amp; Hardening     │
 │ <span class="t-emerald">mitre-attack</span>         │       4 │ MITRE ATT&amp;CK Techniques &amp; Detections       │
-│ <span class="t-magenta">owasp-llm-agentic</span>    │       5 │ OWASP LLM &amp; Agentic AI Security            │
+│ <span class="t-amber">owasp-llm-agentic</span>    │       5 │ OWASP LLM &amp; Agentic AI Security            │
 │ <span class="t-emerald">owasp-top10</span>          │       4 │ OWASP Top 10 Application Security          │
-│ <span class="t-magenta">pqc-crypto</span>           │       2 │ LUKS2 ML-KEM-1024 &amp; PQC SSH/TLS/Rosenpass  │
+│ <span class="t-emerald">pqc-crypto</span>           │       2 │ LUKS2 ML-KEM-1024 &amp; PQC SSH/TLS/Rosenpass  │
 │ <span class="t-emerald">web-api</span>              │       4 │ Web &amp; API Security Assessment              │
 └──────────────────────┴─────────┴────────────────────────────────────────────┘
 
@@ -1091,7 +1091,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
 │ <span class="t-cyan">htp-box-web</span>   │ amd64, arm64     │ sqlmap, nikto, wfuzz, testssl.sh         │
 │ <span class="t-cyan">htp-box-ad</span>    │ amd64, arm64     │ netexec, impacket-*, bloodhound-python   │
 │ <span class="t-cyan">htp-box-re</span>    │ amd64, arm64     │ rizin, binwalk, checksec, ropper         │
-│ <span class="t-magenta">htp-box-ai</span>    │ amd64, arm64     │ garak, deepteam, inspect                 │
+│ <span class="t-amber">htp-box-ai</span>    │ amd64, arm64     │ garak, deepteam, inspect                 │
 │ <span class="t-emerald">htp-box-blue</span>  │ amd64, arm64     │ yara, suricata, tshark, fls, lynis       │
 │ <span class="t-emerald">htp-box-iot</span>   │ amd64, arm64     │ binwalk, openocd, esptool, yara          │
 │ <span class="t-cyan">htp-box-chain</span> │ amd64, arm64     │ slither, crytic-compile, sqlite3, jq     │
