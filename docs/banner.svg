@@ -57,20 +57,20 @@
 
   <!-- Title & Subtitle -->
   <text x="244" y="132" font-family="Inter, system-ui, -apple-system, Segoe UI, Ubuntu, sans-serif" font-size="56" font-weight="800" fill="#F8FAFC" letter-spacing="-0.8">Hack the Planet OS</text>
-  <text x="246" y="174" font-family="Inter, system-ui, -apple-system, Segoe UI, Ubuntu, sans-serif" font-size="22" font-weight="500" fill="#94A3B8">Pop!_OS COSMIC • AI-Native Security OS • Multi-Arch</text>
+  <text x="246" y="174" font-family="Inter, system-ui, -apple-system, Segoe UI, Ubuntu, sans-serif" font-size="22" font-weight="500" fill="#94A3B8">Pop!_OS COSMIC • Purple Team &amp; AI Security OS • Quantum-First PQC</text>
 
   <!-- 4 Feature Pills -->
   <g transform="translate(244, 206)" font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600">
-    <rect x="0" y="0" width="196" height="36" rx="18" fill="#0F2942" stroke="#22D3EE" stroke-width="1.2"/>
-    <text x="98" y="23" text-anchor="middle" fill="#67E8F9">Pop!_OS 24.04 COSMIC</text>
+    <rect x="0" y="0" width="204" height="36" rx="18" fill="#0F2942" stroke="#22D3EE" stroke-width="1.2"/>
+    <text x="102" y="23" text-anchor="middle" fill="#67E8F9">Pop!_OS 24.04 COSMIC</text>
 
-    <rect x="210" y="0" width="176" height="36" rx="18" fill="#0D2C28" stroke="#10B981" stroke-width="1.2"/>
-    <text x="298" y="23" text-anchor="middle" fill="#6EE7B7">Scope-Guarded MCP</text>
+    <rect x="218" y="0" width="184" height="36" rx="18" fill="#0D2C28" stroke="#10B981" stroke-width="1.2"/>
+    <text x="310" y="23" text-anchor="middle" fill="#6EE7B7">Quantum-First PQC</text>
 
-    <rect x="400" y="0" width="186" height="36" rx="18" fill="#2B122E" stroke="#EC4899" stroke-width="1.2"/>
-    <text x="493" y="23" text-anchor="middle" fill="#F9A8D4">LLM Red-Team Native</text>
+    <rect x="416" y="0" width="176" height="36" rx="18" fill="#2B122E" stroke="#EC4899" stroke-width="1.2"/>
+    <text x="504" y="23" text-anchor="middle" fill="#F9A8D4">Purple Team &amp; AI</text>
 
-    <rect x="600" y="0" width="188" height="36" rx="18" fill="#172033" stroke="#64748B" stroke-width="1.2"/>
-    <text x="694" y="23" text-anchor="middle" fill="#E2E8F0">amd64 • arm64 • OVA</text>
+    <rect x="606" y="0" width="200" height="36" rx="18" fill="#172033" stroke="#64748B" stroke-width="1.2"/>
+    <text x="706" y="23" text-anchor="middle" fill="#E2E8F0">amd64 • arm64 • IoT</text>
   </g>
 </svg>

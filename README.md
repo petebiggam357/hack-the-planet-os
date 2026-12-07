@@ -5,10 +5,10 @@
 <p align="center">
   <a href="docs/ROADMAP.md"><img src="https://img.shields.io/badge/Version-0.0.1--alpha-22D3EE?style=for-the-badge" alt="Version 0.0.1-alpha" /></a>
   <a href="https://github.com/petebiggam357/hack-the-planet-os/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/hack-the-planet-os/ci.yml?branch=main&style=for-the-badge&label=CI" alt="Hack the Planet OS CI" /></a>
-  <a href="https://github.com/petebiggam357/hack-the-planet-os/actions/workflows/release-artifacts.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/hack-the-planet-os/release-artifacts.yml?style=for-the-badge&label=Release_Artifacts" alt="Release Artifacts Workflow" /></a>
+  <a href="https://github.com/petebiggam357/hack-the-planet-os/actions/workflows/release-artifacts.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/hack-the-planet-os/release-artifacts.yml?style=for-the-badge&label=Release%20Artifacts" alt="Release Artifacts Workflow" /></a>
   <a href="https://petebiggam357.github.io/hack-the-planet-os/"><img src="https://img.shields.io/badge/Live_Demo-GitHub_Pages-10B981?style=for-the-badge" alt="Live Demo GitHub Pages" /></a>
   <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/Base-Pop!__OS_24.04_COSMIC-6366F1?style=for-the-badge" alt="Pop!_OS 24.04 COSMIC" /></a>
-  <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Fail--Closed_Scope-EC4899?style=for-the-badge" alt="Security Policy" /></a>
+  <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Quantum--First_PQC-10B981?style=for-the-badge" alt="Security: Quantum-First PQC" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge" alt="License MIT" /></a>
 </p>
 
