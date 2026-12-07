@@ -159,8 +159,11 @@ jobs:
           HTP_FLAVOR: ${{ inputs.flavor || 'core' }}
           HTP_ARCH: ${{ inputs.arch || 'amd64' }}
           GH_TOKEN: ${{ github.token }}
+          # This job does not check out the repo, so gh cannot discover it from git.
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          REPO="${GITHUB_REPOSITORY}"
           mapfile -t debs < <(find dist -type f -name '*.deb' | sort)
           mapfile -t sboms < <(find dist -type f -name '*.cdx.json' | sort)
           mapfile -t archives < <(find dist -type f -name '*.tar.xz' | sort)
@@ -203,9 +206,9 @@ jobs:
             release_flags+=(--latest)
           fi
 
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release edit "${TAG}" "${release_flags[@]}"
-            gh release upload "${TAG}" "${files[@]}" --clobber
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --repo "${REPO}" "${release_flags[@]}"
+            gh release upload "${TAG}" --repo "${REPO}" "${files[@]}" --clobber
           else
-            gh release create "${TAG}" "${release_flags[@]}" "${files[@]}"
+            gh release create "${TAG}" --repo "${REPO}" "${release_flags[@]}" "${files[@]}"
           fi
