@@ -130,21 +130,21 @@
   // 1. Interactive 4-Layer Architecture Stack
   // ---------------------------------------------------------------------------
   const LAYER_DETAILS = {
-    4: {
-      label: "Layer 4 — Purple Team: AI Red-Teaming & Runtime AI Defense",
-      text: "Full Purple-Team AI coverage across amd64 & arm64: NVIDIA Garak, PyRIT, Promptfoo, DeepTeam, and Inspect AI for authorized AI red-teaming alongside htp-blue ai-guard, MCP tool pinning, model hash attestation, and air-gap egress defense.",
-    },
-    3: {
-      label: "Layer 3 — AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)",
-      text: "Ollama & llama.cpp bound strictly to localhost via htp-ai systemd units & nftables air-gap rules, supply-chain inspection via htp-audit, and the Scope-Guarded htp-mcp server with Purple-Team offense and defense tools.",
+    1: {
+      label: "Layer 1 — Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 DKMS/Power/Scheduler)",
+      text: "Preserves Pop!_OS 24.04 (noble), UEFI systemd-boot + kernelstub, APT + Flatpak (no Snap), System76 DKMS/ACPI/IO drivers, system76-power profiles, system76-scheduler /etc priority tuning, htp-dark.ron theme, 7 workspaces (incl. Blue/DFIR), libcosmic applets, and htp-anon.sh OpSec killswitch.",
     },
     2: {
       label: "Layer 2 — First-Party Security Core, Blue/Chain DFIR & OCI Toolboxes",
       text: "Zero third-party repo pollution: APT/Go/Rust/uv native host tools + htp-toolbox (8 multi-arch OCI Containerfiles incl. htp-box-blue, htp-box-iot, htp-box-chain), htp-blue DFIR, htp-chain Blockchain Forensics (BTC/EVM/XRPL/Solana), htp-eng workspaces, htp-kb FTS5 playbooks, htp-lab testbeds, and htp-report.",
     },
-    1: {
-      label: "Layer 1 — Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 DKMS/Power/Scheduler)",
-      text: "Preserves Pop!_OS 24.04 (noble), UEFI systemd-boot + kernelstub, APT + Flatpak (no Snap), System76 DKMS/ACPI/IO drivers, system76-power profiles, system76-scheduler /etc priority tuning, htp-dark.ron theme, 7 workspaces (incl. Blue/DFIR), libcosmic applets, and htp-anon.sh OpSec killswitch.",
+    3: {
+      label: "Layer 3 — AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)",
+      text: "Ollama & llama.cpp bound strictly to localhost via htp-ai systemd units & nftables air-gap rules, supply-chain inspection via htp-audit, and the Scope-Guarded htp-mcp server with Purple-Team offense and defense tools.",
+    },
+    4: {
+      label: "Layer 4 — Purple Team: AI Red-Teaming & Runtime AI Defense",
+      text: "Full Purple-Team AI coverage across amd64 & arm64: NVIDIA Garak, PyRIT, Promptfoo, DeepTeam, and Inspect AI for authorized AI red-teaming alongside htp-blue ai-guard, MCP tool pinning, model hash attestation, and air-gap egress defense.",
     },
   };
 
