@@ -4,7 +4,8 @@
 
 set -euo pipefail
 
-VERSION="0.0.1-alpha"
+# Default stays the source pin. HTP_VERSION or --version stamps a release tag.
+VERSION="${HTP_VERSION:-0.0.1-alpha}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 FLAVORS_FILE="${REPO_ROOT}/manifests/flavors.yaml"
@@ -18,9 +19,10 @@ usage() {
 Hack the Planet OS Raspberry Pi 5 Builder v${VERSION}
 
 Usage:
-  build-rpi5.sh [--dry-run|--execute] [--prepare-tree DIR]
+  build-rpi5.sh [--version VER] [--dry-run|--execute] [--prepare-tree DIR]
 
 Options:
+  --version VER        Product version stamped into the tree (default: HTP_VERSION, else 0.0.1-alpha)
   --dry-run            Print validated RPi5 build plan without building image (default)
   --execute            Assemble RPi5 arm64 image (requires root & arm64 image tooling)
   --prepare-tree DIR   Stage rpi-uboot config, manifests/, htp-flavor.env, and htp-box-{net,web} descriptors into DIR (non-root, offline-safe)
@@ -34,6 +36,10 @@ while [[ $# -gt 0 ]]; do
         --execute) DRY_RUN=false; shift ;;
         --prepare-tree)
             PREPARE_TREE_DIR="${2:?missing directory after --prepare-tree}"
+            shift 2
+            ;;
+        --version)
+            VERSION="${2:?missing version after --version}"
             shift 2
             ;;
         -h|--help)
@@ -161,6 +167,14 @@ PY
     echo "  - htp-flavor.env & rootfs/etc/htp-os/htp-flavor.env (rpi5-arm64)"
     echo "  - toolboxes/{htp-box-net,htp-box-web}.yaml"
 }
+
+if [[ "${VERSION}" == v[0-9]* ]]; then
+    VERSION="${VERSION#v}"
+fi
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][0-9A-Za-z.+~-]*)?$ ]]; then
+    echo "Invalid version '${VERSION}' (expected MAJOR.MINOR.PATCH with an optional prerelease suffix)" >&2
+    exit 2
+fi
 
 IMG_OUT="${REPO_ROOT}/build/out/htp-os-${VERSION}-rpi5-arm64.img.xz"
 echo "=== Hack the Planet OS Raspberry Pi 5 Builder v${VERSION} ==="

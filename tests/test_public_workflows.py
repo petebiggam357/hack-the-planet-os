@@ -151,8 +151,9 @@ def test_build_images_workflow_yaml_validity() -> None:
     triggers = parsed.get("on") or parsed.get(True)
     assert isinstance(triggers, dict)
     assert "workflow_dispatch" in triggers
+    assert "push" not in triggers
     inputs = triggers["workflow_dispatch"]["inputs"]
-    assert {"build_oci_toolboxes", "validate_iso_and_packer", "verify_arm64_staging"}.issubset(
+    assert {"build_oci_toolboxes", "validate_iso_and_packer", "verify_arm64_staging", "version"}.issubset(
         set(inputs.keys())
     )
 
@@ -184,7 +185,10 @@ def test_build_images_workflow_yaml_validity() -> None:
     assert "./build/arm64/build-rpi5.sh --prepare-tree" in arm64_runs
     assert "./build/arm64/setup-jetson.sh --target-root" in arm64_runs
 
-    assert "0.0.1-alpha" in raw
+    assert "0.0.1-alpha" not in raw
+    assert "resolve-release-version.sh" in raw
+    assert "needs.resolve-version.outputs.version" in raw
+    assert "contents: write" not in raw
     assert "--public" not in raw
     assert "gh release create" not in raw
 

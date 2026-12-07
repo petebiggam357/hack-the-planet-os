@@ -5,7 +5,8 @@
 
 set -euo pipefail
 
-VERSION="0.0.1-alpha"
+# Default stays the source pin. HTP_VERSION or --version stamps a release tag.
+VERSION="${HTP_VERSION:-0.0.1-alpha}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 FLAVORS_FILE="${REPO_ROOT}/manifests/flavors.yaml"
@@ -20,11 +21,12 @@ usage() {
 Hack the Planet OS ISO Builder v${VERSION}
 
 Usage:
-  build-iso.sh --flavor <core|full|system76> --arch <amd64|amd64-nvidia|arm64> [--dry-run|--execute] [--prepare-tree DIR]
+  build-iso.sh --flavor <core|full|system76> --arch <amd64|amd64-nvidia|arm64> [--version VER] [--dry-run|--execute] [--prepare-tree DIR]
 
 Options:
   --flavor             ISO flavor tier (core ~4.5 GB, full ~11 GB air-gap ready, system76 ~11-11.8 GB System76-tuned)
   --arch               Target architecture profile (amd64, amd64-nvidia, arm64)
+  --version VER        Product version stamped into the tree (default: HTP_VERSION, else 0.0.1-alpha)
   --dry-run            Print validated build plan without invoking live-build (default)
   --execute            Run live-build + distinst + systemd-boot ISO assembly (requires root & Pop!_OS build deps)
   --prepare-tree DIR   Stage a complete Pop!_OS 24.04 live-build workspace into DIR (non-root, offline-safe)
@@ -39,6 +41,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --arch)
             ARCH="${2:?missing arch}"
+            shift 2
+            ;;
+        --version)
+            VERSION="${2:?missing version after --version}"
             shift 2
             ;;
         --dry-run)
@@ -74,6 +80,15 @@ case "${ARCH}" in
     amd64|amd64-nvidia|arm64) ;;
     *) echo "Invalid --arch '${ARCH}' (expected amd64, amd64-nvidia, or arm64)" >&2; exit 2 ;;
 esac
+
+if [[ "${VERSION}" == v[0-9]* ]]; then
+    VERSION="${VERSION#v}"
+fi
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][0-9A-Za-z.+~-]*)?$ ]]; then
+    echo "Invalid version '${VERSION}' (expected MAJOR.MINOR.PATCH with an optional prerelease suffix)" >&2
+    exit 2
+fi
+export HTP_VERSION="${VERSION}"
 
 FLAVOR_ID="${FLAVOR}-${ARCH}"
 
@@ -254,7 +269,7 @@ fi
 
 LIVE_BUILD_WORK_DIR="${PREPARE_TREE_DIR:-${OUT_DIR}/live-build-${FLAVOR_ID}}"
 if [[ -z "${PREPARE_TREE_DIR}" ]]; then
-    "${BASH_SOURCE[0]}" --flavor "${FLAVOR}" --arch "${ARCH}" --prepare-tree "${LIVE_BUILD_WORK_DIR}" --dry-run
+    "${BASH_SOURCE[0]}" --flavor "${FLAVOR}" --arch "${ARCH}" --version "${VERSION}" --prepare-tree "${LIVE_BUILD_WORK_DIR}" --dry-run
 fi
 
 case "${ARCH}" in

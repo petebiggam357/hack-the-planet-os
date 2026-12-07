@@ -18,8 +18,20 @@ import yaml
 
 VERSION = "0.0.1-alpha"
 CYCLONEDX_SCHEMA = "http://cyclonedx.org/schema/bom-1.5.schema.json"
+_PRODUCT_VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+([.+~-][0-9A-Za-z.+~-]*)?$")
 SBOM_NAMESPACE = uuid.UUID("7f3f9f92-2a1d-4d62-9b8d-6855c4a12900")
 DEFAULT_EPOCH = 1767225600  # 2026-01-01T00:00:00Z for reproducible builds
+
+
+def normalize_product_version(raw: str) -> str:
+    """Accept MAJOR.MINOR.PATCH with an optional suffix. Strip one leading v."""
+    text = raw.strip()
+    candidate = text[1:] if text.startswith("v") and len(text) > 1 and text[1].isdigit() else text
+    if not _PRODUCT_VERSION_RE.fullmatch(candidate):
+        raise ValueError(
+            f"Invalid version {raw!r} (expected v?MAJOR.MINOR.PATCH with an optional prerelease suffix)"
+        )
+    return candidate
 
 
 def find_repo_root(explicit_root: str | None = None) -> Path:
@@ -517,11 +529,30 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
     }
 
 
-def generate_sbom(repo_root: Path) -> dict[str, Any]:
-    """Build a deterministic CycloneDX 1.5 JSON SBOM dictionary."""
+def generate_sbom(repo_root: Path, version_override: str | None = None) -> dict[str, Any]:
+    """Build a deterministic CycloneDX 1.5 JSON SBOM dictionary.
+
+    ``version_override`` stamps the product version onto the root component and
+    first-party manifest entries. Crate versions stay as declared in Cargo.toml.
+    When omitted, the root version comes from pyproject.toml.
+    """
+    global VERSION
+    previous_version = VERSION
+    if version_override:
+        VERSION = version_override
+    try:
+        return _generate_sbom_unlocked(repo_root, version_override)
+    finally:
+        VERSION = previous_version
+
+
+def _generate_sbom_unlocked(repo_root: Path, version_override: str | None = None) -> dict[str, Any]:
+    """Build the SBOM. Caller owns the module-level VERSION override."""
     registry: dict[str, dict[str, Any]] = {}
 
     project_info = _collect_pyproject(repo_root, registry)
+    if version_override:
+        project_info["version"] = version_override
     cargo_crates = _collect_cargo(repo_root, registry)
     manifest_info = _collect_manifests(repo_root, registry)
 
@@ -641,10 +672,27 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional directory of built artifacts (.iso/.ova/.qcow2/.img.xz/.deb) to include in SHA256SUMS.",
     )
+    parser.add_argument(
+        "--version",
+        default=None,
+        help=(
+            "Product version stamped into the SBOM (a single leading v is stripped). "
+            "Defaults to the HTP_VERSION environment variable, then pyproject.toml."
+        ),
+    )
     args = parser.parse_args(argv)
 
+    chosen = (args.version or os.environ.get("HTP_VERSION") or "").strip()
+    version_override: str | None = None
+    if chosen:
+        try:
+            version_override = normalize_product_version(chosen)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+
     repo_root = find_repo_root(args.repo_root)
-    sbom = generate_sbom(repo_root)
+    sbom = generate_sbom(repo_root, version_override=version_override)
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

@@ -4,7 +4,8 @@
 
 set -euo pipefail
 
-VERSION="0.0.1-alpha"
+# Default stays the source pin. HTP_VERSION or --version stamps a release tag.
+VERSION="${HTP_VERSION:-0.0.1-alpha}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 FLAVORS_FILE="${REPO_ROOT}/manifests/flavors.yaml"
@@ -18,9 +19,10 @@ usage() {
 Hack the Planet OS Jetson Edge AI Overlay v${VERSION}
 
 Usage:
-  setup-jetson.sh [--dry-run|--execute] [--target-root DIR]
+  setup-jetson.sh [--version VER] [--dry-run|--execute] [--target-root DIR]
 
 Options:
+  --version VER       Product version stamped into the overlay (default: HTP_VERSION, else 0.0.1-alpha)
   --dry-run           Print validated Jetson provisioning plan without mutating host (default)
   --execute           Apply Jetson CUDA Ollama + htp-box-ai overlay on Jetson hardware
   --target-root DIR   Stage JetPack CUDA Ollama systemd units, manifests, and htp-box-ai overlay descriptor into DIR (non-root, offline-safe)
@@ -34,6 +36,10 @@ while [[ $# -gt 0 ]]; do
         --execute) DRY_RUN=false; shift ;;
         --target-root)
             TARGET_ROOT_DIR="${2:?missing directory after --target-root}"
+            shift 2
+            ;;
+        --version)
+            VERSION="${2:?missing version after --version}"
             shift 2
             ;;
         -h|--help)
@@ -177,6 +183,14 @@ PY
     echo "  - etc/htp-os/toolboxes/htp-box-ai.yaml"
     echo "  - usr/share/htp-os/manifests/"
 }
+
+if [[ "${VERSION}" == v[0-9]* ]]; then
+    VERSION="${VERSION#v}"
+fi
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][0-9A-Za-z.+~-]*)?$ ]]; then
+    echo "Invalid version '${VERSION}' (expected MAJOR.MINOR.PATCH with an optional prerelease suffix)" >&2
+    exit 2
+fi
 
 echo "=== Hack the Planet OS Jetson Edge AI Overlay v${VERSION} ==="
 echo "Flavor     : jetson-arm64 (arm64, jetson-uefi, JetPack CUDA)"
