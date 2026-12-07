@@ -181,8 +181,11 @@ python3 build/scripts/generate-sbom.py --output /tmp/htp-os-0.0.1-alpha.cdx.json
 
 | Showcase | Preview |
 | :--- | :--- |
-| **Web Portal & 4-Layer Architecture**<br/>Zero-CDN dark-obsidian GitHub Pages site (`site/index.html`) | ![Hack the Planet OS Web Showcase](docs/screenshots/hero-landing.png) |
-| **Pop!_OS 24.04 COSMIC Desktop Concept**<br/>`htp-dark.ron` tiling workspace, `cosmic-applet-htp-status`, and `cosmic-applet-htp-net` | ![Pop!_OS 24.04 COSMIC Desktop Concept](docs/screenshots/cosmic-desktop-concept.png) |
+| **Pop!_OS 24.04 COSMIC Desktop & Live OpSec Applets**<br/>`htp-dark.ron` GUI, HTP Mission Control, Sigma telemetry & expanded `cosmic-applet-htp-net` popover | ![Pop!_OS 24.04 COSMIC Desktop GUI](docs/screenshots/cosmic-desktop-concept.png) |
+| **COSMIC Cyber App Library & Toolbox Launcher**<br/>`Super + A` launcher unifying native GUI tools & 8 multi-arch Distrobox GUI shims | ![COSMIC Cyber App Library Launcher](docs/screenshots/desktop-app-launcher.png) |
+| **Purple-Team AI Copilot, Chain Graph & COSMIC Settings**<br/>Air-gapped Local AI HITL approval UI, `htp-chain` taint graph & System76 Power settings | ![Purple-Team AI Studio and COSMIC Settings](docs/screenshots/desktop-purple-ai-studio.png) |
+| **COSMIC Greeter & Mandatory Quantum-First PQC Unlock**<br/>`htp-greeter.ron` login enforcing LUKS2 AES-256-XTS-512 + Argon2id + ML-KEM-1024 | ![COSMIC Greeter Quantum-First PQC Login](docs/screenshots/desktop-greeter-pqc.png) |
+| **Web Portal & 4-Layer Architecture**<br/>Zero-CDN Golden Pirate Owl / ANSI BBS GitHub Pages site (`site/index.html`) | ![Hack the Planet OS Web Showcase](docs/screenshots/hero-landing.png) |
 | **Hardware Profiler & Provisioner**<br/>`./bin/htp-setup detect-hw` and `./bin/htp-setup apply --flavor full --dry-run` | ![htp-setup Hardware Detection and Dry-Run Plan](docs/screenshots/cli-hardware-setup.png) |
 | **Dual-Mode Scope Enforcer & MCP Audit**<br/>`./bin/htp-eng` HITL/lab gating, `./bin/htp-mcp` stdio JSON-RPC, and SHA-256 `audit.jsonl` | ![htp-eng and htp-mcp Scope Enforcer and Audit Chain](docs/screenshots/cli-scope-mcp.png) |
 
