@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 
@@ -12,14 +13,25 @@ from htp.scope import (
     ScopeEnforcer,
     compute_approval_token,
     is_lab_safe_target,
+    is_loopback_target,
     load_scope,
     normalize_target,
     verify_audit_log,
 )
 
 
-def _write_scope(path: Path, mode: str, include: list[str], exclude: list[str] | None = None) -> None:
-    data = {
+def _write_scope(
+    path: Path,
+    mode: str,
+    include: list[str],
+    exclude: list[str] | None = None,
+    *,
+    air_gap: bool = True,
+    allow_cloud_fallback: bool = False,
+    expires_at: str | None = None,
+    max_rate_pps: int = 500,
+) -> None:
+    data: dict[str, object] = {
         "engagement": "test-eng",
         "version": __version__,
         "mode": mode,
@@ -31,13 +43,15 @@ def _write_scope(path: Path, mode: str, include: list[str], exclude: list[str] |
             "exclude": exclude or [],
         },
         "ai_policy": {
-            "air_gap": True,
-            "allow_cloud_fallback": False,
+            "air_gap": air_gap,
+            "allow_cloud_fallback": allow_cloud_fallback,
         },
         "limits": {
-            "max_rate_pps": 500,
+            "max_rate_pps": max_rate_pps,
         },
     }
+    if expires_at is not None:
+        data["expires_at"] = expires_at
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
@@ -149,3 +163,106 @@ def test_audit_log_hash_chain_and_tamper_detection(tmp_path: Path) -> None:
     valid2, _, err2 = verify_audit_log(audit_path)
     assert valid2 is False
     assert err2 is not None and "tampering" in err2.lower()
+
+
+def test_is_loopback_target_classification() -> None:
+    assert is_loopback_target("127.0.0.1") is True
+    assert is_loopback_target("127.0.0.0/8") is True
+    assert is_loopback_target("127.10.20.30") is True
+    assert is_loopback_target("::1") is True
+    assert is_loopback_target("http://[::1]:11434/api") is True
+    assert is_loopback_target("localhost") is True
+    assert is_loopback_target("ollama.localhost") is True
+    assert is_loopback_target("10.10.10.5") is False
+    assert is_loopback_target("192.168.1.1") is False
+    assert is_loopback_target("8.8.8.8") is False
+    assert is_loopback_target("api.openai.com") is False
+
+
+def test_contradictory_air_gap_policy_fails_closed(tmp_path: Path) -> None:
+    scope_path = tmp_path / "scope.yaml"
+    audit_path = tmp_path / "audit.jsonl"
+    _write_scope(
+        scope_path,
+        "lab",
+        include=["127.0.0.1"],
+        air_gap=True,
+        allow_cloud_fallback=True,
+    )
+    enforcer = ScopeEnforcer(scope_path, audit_path)
+    res = enforcer.evaluate("127.0.0.1", "nmap_tcp_fast", active=True)
+    assert res.allowed is False
+    assert res.decision == "DENY"
+    assert "contradictory" in res.reason.lower()
+
+    valid, count, err = verify_audit_log(audit_path)
+    assert valid is True and count == 1 and err is None
+
+
+def test_engagement_expires_at_valid_expired_and_malformed(tmp_path: Path) -> None:
+    scope_path = tmp_path / "scope.yaml"
+    audit_path = tmp_path / "audit.jsonl"
+
+    # Valid future expiry (Z suffix)
+    _write_scope(scope_path, "lab", include=["10.10.10.0/24"], expires_at="2026-12-10T00:00:00Z")
+    enforcer = ScopeEnforcer(scope_path, audit_path)
+    before = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+    ok_res = enforcer.evaluate("10.10.10.5", "nmap_tcp_fast", active=True, now=before)
+    assert ok_res.allowed is True
+    assert ok_res.decision == "ALLOW"
+
+    # Expired at boundary and after
+    at_expiry = datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc)
+    exp_res = enforcer.evaluate("10.10.10.5", "nmap_tcp_fast", active=True, now=at_expiry)
+    assert exp_res.allowed is False
+    assert exp_res.decision == "DENY"
+    assert "expired" in exp_res.reason.lower()
+
+    # Passive read-only check still permitted on expired engagement
+    passive_res = enforcer.evaluate("10.10.10.5", "scope_check", active=False, now=at_expiry)
+    assert passive_res.allowed is True
+
+    # Malformed expires_at always fails closed
+    _write_scope(scope_path, "lab", include=["10.10.10.0/24"], expires_at="not-an-iso-timestamp")
+    bad_active = enforcer.evaluate("10.10.10.5", "nmap_tcp_fast", active=True)
+    bad_passive = enforcer.evaluate("10.10.10.5", "scope_check", active=False)
+    assert bad_active.allowed is False and bad_active.decision == "DENY"
+    assert "unparseable" in bad_active.reason.lower()
+    assert bad_passive.allowed is False and bad_passive.decision == "DENY"
+
+    valid, count, err = verify_audit_log(audit_path)
+    assert valid is True and count == 5 and err is None
+
+
+def test_ai_probe_air_gap_loopback_enforcement(tmp_path: Path) -> None:
+    scope_path = tmp_path / "scope.yaml"
+    audit_path = tmp_path / "audit.jsonl"
+    _write_scope(
+        scope_path,
+        "lab",
+        include=["127.0.0.1", "localhost", "*.localhost", "10.10.10.0/24"],
+        air_gap=True,
+        allow_cloud_fallback=False,
+    )
+    enforcer = ScopeEnforcer(scope_path, audit_path)
+
+    assert enforcer.evaluate("127.0.0.1", "garak_probe", active=True, ai_probe=True).allowed is True
+    assert enforcer.evaluate("http://ollama.localhost:11434", "garak_probe", active=True, ai_probe=True).allowed is True
+
+    blocked = enforcer.evaluate("10.10.10.50", "garak_probe", active=True, ai_probe=True)
+    assert blocked.allowed is False
+    assert blocked.decision == "DENY"
+    assert "air-gap lock active" in blocked.reason.lower()
+
+    # Non-AI probe against 10.10.10.50 still works in lab mode
+    assert enforcer.evaluate("10.10.10.50", "nmap_tcp_fast", active=True, ai_probe=False).allowed is True
+
+    # Disabling air_gap permits non-loopback AI probe within scope
+    _write_scope(
+        scope_path,
+        "lab",
+        include=["10.10.10.0/24"],
+        air_gap=False,
+        allow_cloud_fallback=True,
+    )
+    assert enforcer.evaluate("10.10.10.50", "garak_probe", active=True, ai_probe=True).allowed is True

@@ -5,7 +5,7 @@ from __future__ import annotations
 import getpass
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +15,7 @@ from rich.console import Console
 from rich.table import Table
 
 from htp import __version__
-from htp.scope import ScopeEnforcer, load_scope, verify_audit_log
+from htp.scope import ScopeEnforcer, load_scope, parse_iso8601_utc, verify_audit_log
 
 ENGAGEMENT_SUBDIRS = ("loot", "scans", "notes", "evidence", "reports")
 console = Console()
@@ -67,10 +67,18 @@ def create_engagement(
     air_gap: bool = True,
     notes: str = "",
     max_rate_pps: int = 1000,
+    expires_at: str | None = None,
 ) -> Path:
     """Scaffold a new engagement workspace, validate `scope.yaml`, initialize `audit.jsonl`, and activate it."""
     if not includes:
         raise click.ClickException("At least one --include target is required.")
+    normalized_expires_at: str | None = None
+    if expires_at is not None:
+        try:
+            normalized_expires_at = parse_iso8601_utc(expires_at).isoformat()
+        except ValueError as exc:
+            raise click.ClickException(f"Invalid --expires-at timestamp '{expires_at}': {exc}") from exc
+
     eng_dir = (root / name).resolve()
     if eng_dir.parent != root:
         raise click.ClickException(f"Invalid engagement name: {name}")
@@ -100,6 +108,8 @@ def create_engagement(
             "max_rate_pps": max_rate_pps,
         },
     }
+    if normalized_expires_at is not None:
+        scope_data["expires_at"] = normalized_expires_at
     scope_path = eng_dir / "scope.yaml"
     scope_path.write_text(yaml.safe_dump(scope_data, sort_keys=False), encoding="utf-8")
 
@@ -130,6 +140,8 @@ def cli(ctx: click.Context, root: Path | None) -> None:
 @click.option("--air-gap/--no-air-gap", default=True, show_default=True, help="Lock AI policy to offline local-only.")
 @click.option("--notes", default="", help="Optional engagement notes.")
 @click.option("--max-rate-pps", type=int, default=1000, show_default=True)
+@click.option("--expires-at", default=None, help="Optional ISO-8601 UTC expiry timestamp (e.g. 2026-12-31T23:59:59Z).")
+@click.option("--ttl-hours", type=int, default=None, help="Optional engagement lifetime in hours from creation.")
 @click.pass_context
 def cmd_new(
     ctx: click.Context,
@@ -141,8 +153,18 @@ def cmd_new(
     air_gap: bool,
     notes: str,
     max_rate_pps: int,
+    expires_at: str | None,
+    ttl_hours: int | None,
 ) -> None:
     """Create and activate a new scoped engagement workspace."""
+    if expires_at is not None and ttl_hours is not None:
+        raise click.ClickException("Specify either --expires-at or --ttl-hours, not both.")
+    resolved_expires_at = expires_at
+    if ttl_hours is not None:
+        if ttl_hours < 0:
+            raise click.ClickException("--ttl-hours must be non-negative.")
+        resolved_expires_at = (datetime.now(timezone.utc) + timedelta(hours=ttl_hours)).isoformat()
+
     root: Path = ctx.obj["root"]
     eng_dir = create_engagement(
         root=root,
@@ -154,6 +176,7 @@ def cmd_new(
         air_gap=air_gap,
         notes=notes,
         max_rate_pps=max_rate_pps,
+        expires_at=resolved_expires_at,
     )
     console.print(f"[bold cyan]Created & activated engagement:[/bold cyan] {name} ({mode})")
     console.print(f"Workspace: {eng_dir}")
@@ -224,6 +247,19 @@ def cmd_status(ctx: click.Context, engagement: str | None) -> None:
     console.print(f"Include   : {', '.join(cfg['scope']['include'])}")
     console.print(f"Exclude   : {', '.join(cfg['scope']['exclude']) or '(none)'}")
     console.print(f"Air-Gap   : {cfg['ai_policy']['air_gap']}")
+    console.print(f"Max Rate  : {cfg['limits']['max_rate_pps']} pps")
+    expires_raw = cfg.get("expires_at")
+    if expires_raw is None:
+        console.print("Expires At: (none)")
+    else:
+        try:
+            exp_dt = parse_iso8601_utc(str(expires_raw))
+            if datetime.now(timezone.utc) >= exp_dt:
+                console.print(f"Expires At: {expires_raw} [red](EXPIRED)[/red]")
+            else:
+                console.print(f"Expires At: {expires_raw} [green](ACTIVE)[/green]")
+        except ValueError:
+            console.print(f"Expires At: {expires_raw} [red](INVALID - FAIL CLOSED)[/red]")
     if valid:
         console.print(f"Audit Log : [green]VALID[/green] ({count} entries)")
     else:

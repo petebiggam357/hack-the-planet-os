@@ -434,3 +434,136 @@ def test_mcp_pqc_audit_tool(tmp_path: Path) -> None:
     assert ok_res["isError"] is False
     assert ok_res["structuredContent"]["compliant"] is True
     assert ok_res["structuredContent"]["finding_count"] == 0
+
+
+def test_mcp_air_gap_ai_probe_enforcement(tmp_path: Path) -> None:
+    create_engagement(
+        tmp_path,
+        "airgap-ai",
+        "lab",
+        ["127.0.0.1", "localhost", "10.10.10.0/24"],
+        air_gap=True,
+    )
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    # Loopback AI probes succeed when air_gap=True
+    for tool in ("garak_probe", "promptfoo_eval"):
+        plan_ok = _call_tool(server, 80, "htp_plan_scan", {"tool": tool, "target": "http://127.0.0.1:11434"})
+        assert plan_ok["structuredContent"]["allowed"] is True
+
+        run_ok = _call_tool(
+            server,
+            81,
+            "htp_run_scoped_probe",
+            {"tool": tool, "target": "http://localhost:11434", "dry_run": True},
+        )
+        assert run_ok["structuredContent"]["allowed"] is True
+
+        # Non-loopback AI probes are denied in BOTH plan and run when air_gap=True
+        plan_deny = _call_tool(server, 82, "htp_plan_scan", {"tool": tool, "target": "http://10.10.10.50:11434"})
+        assert plan_deny["structuredContent"]["allowed"] is False
+        assert plan_deny["structuredContent"]["decision"] == "DENY"
+        assert "air-gap lock active" in plan_deny["structuredContent"]["reason"].lower()
+
+        run_deny = _call_tool(
+            server,
+            83,
+            "htp_run_scoped_probe",
+            {"tool": tool, "target": "http://10.10.10.50:11434", "dry_run": True},
+        )
+        assert run_deny["structuredContent"]["allowed"] is False
+        assert run_deny["structuredContent"]["decision"] == "DENY"
+        assert "air-gap lock active" in run_deny["structuredContent"]["reason"].lower()
+
+    # Non-loopback AI probes are allowed when air_gap=False
+    create_engagement(
+        tmp_path,
+        "cloud-ai",
+        "client",
+        ["llm.acme.example"],
+        air_gap=False,
+    )
+    plan_cloud = _call_tool(
+        server,
+        84,
+        "htp_plan_scan",
+        {"tool": "garak_probe", "target": "https://llm.acme.example/v1", "engagement": "cloud-ai"},
+    )
+    assert plan_cloud["structuredContent"]["allowed"] is True
+    token = plan_cloud["structuredContent"]["approval_token"]
+    assert token and token.startswith("htp-approve-")
+
+    run_cloud = _call_tool(
+        server,
+        85,
+        "htp_run_scoped_probe",
+        {
+            "tool": "garak_probe",
+            "target": "https://llm.acme.example/v1",
+            "approval_token": token,
+            "dry_run": True,
+            "engagement": "cloud-ai",
+        },
+    )
+    assert run_cloud["structuredContent"]["allowed"] is True
+
+
+def test_mcp_max_rate_pps_and_expiry_surfacing(tmp_path: Path) -> None:
+    create_engagement(
+        tmp_path,
+        "rate-lab",
+        "lab",
+        ["10.10.10.0/24"],
+        max_rate_pps=250,
+        expires_at="2099-01-01T00:00:00Z",
+    )
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    status = _call_tool(server, 90, "htp_engagement_status", {})
+    assert status["isError"] is False
+    status_data = status["structuredContent"]
+    assert status_data["max_rate_pps"] == 250
+    assert status_data["expires_at"] == "2099-01-01T00:00:00+00:00"
+
+    expected_flags = {
+        "nmap_tcp_fast": ("--max-rate", "250"),
+        "nuclei_safe": ("-rl", "250"),
+        "ffuf_dir": ("-rate", "250"),
+    }
+    for tool, (flag, val) in expected_flags.items():
+        plan = _call_tool(server, 91, "htp_plan_scan", {"tool": tool, "target": "10.10.10.50"})
+        plan_data = plan["structuredContent"]
+        assert plan_data["allowed"] is True
+        assert plan_data["max_rate_pps"] == 250
+        assert plan_data["expires_at"] == "2099-01-01T00:00:00+00:00"
+        idx = plan_data["argv"].index(flag)
+        assert plan_data["argv"][idx + 1] == val
+
+        run_res = _call_tool(
+            server,
+            92,
+            "htp_run_scoped_probe",
+            {"tool": tool, "target": "10.10.10.50", "dry_run": True},
+        )
+        run_data = run_res["structuredContent"]
+        assert run_data["allowed"] is True
+        idx_run = run_data["argv"].index(flag)
+        assert run_data["argv"][idx_run + 1] == val
+
+    # Expired engagement blocks active htp_run_scoped_probe
+    create_engagement(
+        tmp_path,
+        "expired-mcp",
+        "lab",
+        ["10.10.10.0/24"],
+        expires_at="2020-01-01T00:00:00Z",
+    )
+    expired_run = _call_tool(
+        server,
+        93,
+        "htp_run_scoped_probe",
+        {"tool": "nmap_tcp_fast", "target": "10.10.10.50", "dry_run": True, "engagement": "expired-mcp"},
+    )
+    assert expired_run["structuredContent"]["allowed"] is False
+    assert expired_run["structuredContent"]["decision"] == "DENY"
+    assert "expired" in expired_run["structuredContent"]["reason"].lower()

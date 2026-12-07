@@ -118,6 +118,30 @@ def _matches_rule(target: str, rule: str) -> bool:
     return target == norm_rule
 
 
+def is_loopback_target(target: str) -> bool:
+    """Return True ONLY for loopback IPs/CIDRs (127.0.0.0/8, ::1) or localhost/*.localhost."""
+    norm = normalize_target(target)
+    net = _parse_network(norm)
+    if net is not None:
+        return net.is_loopback
+    return norm == "localhost" or norm.endswith(".localhost")
+
+
+def parse_iso8601_utc(value: str) -> datetime:
+    """Parse an ISO-8601 timestamp (supporting trailing 'Z') into a UTC-aware datetime."""
+    if not isinstance(value, str):
+        raise ValueError("Timestamp must be a string")
+    text = value.strip()
+    if not text:
+        raise ValueError("Timestamp must not be empty")
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    dt = datetime.fromisoformat(text)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def is_lab_safe_target(target: str) -> bool:
     """Return True ONLY for loopback, RFC1918 private, link-local IPs/CIDRs, or local lab hostnames."""
     norm = normalize_target(target)
@@ -245,6 +269,8 @@ class ScopeEnforcer:
         action: str,
         active: bool = False,
         approval_token: str | None = None,
+        ai_probe: bool = False,
+        now: datetime | None = None,
     ) -> ScopeDecision:
         """Evaluate whether `action` against `target` is allowed, logging the decision."""
         try:
@@ -261,6 +287,32 @@ class ScopeEnforcer:
 
         engagement = config["engagement"]
         mode = config["mode"]
+        ai_policy = config["ai_policy"]
+
+        if ai_policy.get("air_gap") is True and ai_policy.get("allow_cloud_fallback") is True:
+            decision = ScopeDecision(
+                allowed=False,
+                decision="DENY",
+                reason="Fail-closed: contradictory ai_policy (air_gap=true and allow_cloud_fallback=true)",
+                normalized_target=target,
+            )
+            self._append_audit(engagement, mode, action, target, decision.decision, decision.reason)
+            return decision
+
+        expires_dt: datetime | None = None
+        expires_raw = config.get("expires_at")
+        if expires_raw is not None:
+            try:
+                expires_dt = parse_iso8601_utc(str(expires_raw))
+            except ValueError as exc:
+                decision = ScopeDecision(
+                    allowed=False,
+                    decision="DENY",
+                    reason=f"Fail-closed: unparseable expires_at '{expires_raw}' ({exc})",
+                    normalized_target=target,
+                )
+                self._append_audit(engagement, mode, action, target, decision.decision, decision.reason)
+                return decision
 
         try:
             norm_target = normalize_target(target)
@@ -273,6 +325,23 @@ class ScopeEnforcer:
             )
             self._append_audit(engagement, mode, action, target, decision.decision, decision.reason)
             return decision
+
+        if expires_dt is not None and active:
+            if now is None:
+                current_now = datetime.now(timezone.utc)
+            elif now.tzinfo is None:
+                current_now = now.replace(tzinfo=timezone.utc)
+            else:
+                current_now = now.astimezone(timezone.utc)
+            if current_now >= expires_dt:
+                decision = ScopeDecision(
+                    allowed=False,
+                    decision="DENY",
+                    reason=f"Engagement expired at {expires_dt.isoformat()}",
+                    normalized_target=norm_target,
+                )
+                self._append_audit(engagement, mode, action, norm_target, decision.decision, decision.reason)
+                return decision
 
         excludes = config["scope"]["exclude"]
         includes = config["scope"]["include"]
@@ -293,6 +362,19 @@ class ScopeEnforcer:
                 allowed=False,
                 decision="DENY",
                 reason=f"Target '{norm_target}' is outside scope.include",
+                normalized_target=norm_target,
+            )
+            self._append_audit(engagement, mode, action, norm_target, decision.decision, decision.reason)
+            return decision
+
+        if ai_probe and ai_policy.get("air_gap") is True and not is_loopback_target(norm_target):
+            decision = ScopeDecision(
+                allowed=False,
+                decision="DENY",
+                reason=(
+                    f"Air-gap lock active: AI probe cannot target non-loopback endpoint '{norm_target}'. "
+                    "Use a loopback endpoint (127.0.0.0/8, ::1, localhost) or disable air_gap with explicit authorization."
+                ),
                 normalized_target=norm_target,
             )
             self._append_audit(engagement, mode, action, norm_target, decision.decision, decision.reason)

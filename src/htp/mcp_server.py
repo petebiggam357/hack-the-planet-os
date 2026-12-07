@@ -27,31 +27,85 @@ PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_SCAN_PROFILES: dict[str, dict[str, Any]] = {
     "nmap_tcp_fast": {
         "binary": "nmap",
-        "build_argv": lambda target, out_file: ["nmap", "-Pn", "-T3", "--top-ports", "100", "-oX", str(out_file), target],
+        "is_ai_probe": False,
+        "build_argv": lambda target, out_file, max_rate_pps=1000: [
+            "nmap",
+            "-Pn",
+            "-T3",
+            "--top-ports",
+            "100",
+            "--max-rate",
+            str(max_rate_pps),
+            "-oX",
+            str(out_file),
+            target,
+        ],
         "output_ext": "xml",
         "description": "Fast top-100 TCP service discovery with XML output",
     },
     "nuclei_safe": {
         "binary": "nuclei",
-        "build_argv": lambda target, out_file: ["nuclei", "-u", target, "-severity", "medium,high,critical", "-jsonl", "-o", str(out_file)],
+        "is_ai_probe": False,
+        "build_argv": lambda target, out_file, max_rate_pps=1000: [
+            "nuclei",
+            "-u",
+            target,
+            "-severity",
+            "medium,high,critical",
+            "-rl",
+            str(max_rate_pps),
+            "-jsonl",
+            "-o",
+            str(out_file),
+        ],
         "output_ext": "jsonl",
         "description": "Non-intrusive Nuclei template scan with JSONL output",
     },
     "ffuf_dir": {
         "binary": "ffuf",
-        "build_argv": lambda target, out_file: ["ffuf", "-u", f"{target}/FUZZ", "-w", "/usr/share/seclists/Discovery/Web-Content/common.txt", "-of", "json", "-o", str(out_file)],
+        "is_ai_probe": False,
+        "build_argv": lambda target, out_file, max_rate_pps=1000: [
+            "ffuf",
+            "-u",
+            f"{target}/FUZZ",
+            "-w",
+            "/usr/share/seclists/Discovery/Web-Content/common.txt",
+            "-rate",
+            str(max_rate_pps),
+            "-of",
+            "json",
+            "-o",
+            str(out_file),
+        ],
         "output_ext": "json",
         "description": "Directory discovery against scoped HTTP target",
     },
     "garak_probe": {
         "binary": "garak",
-        "build_argv": lambda target, out_file: ["garak", "--model_type", "rest", "--model_name", target, "--report_prefix", str(out_file)],
+        "is_ai_probe": True,
+        "build_argv": lambda target, out_file, max_rate_pps=1000: [
+            "garak",
+            "--model_type",
+            "rest",
+            "--model_name",
+            target,
+            "--report_prefix",
+            str(out_file),
+        ],
         "output_ext": "jsonl",
         "description": "NVIDIA Garak LLM vulnerability probe against scoped endpoint",
     },
     "promptfoo_eval": {
         "binary": "promptfoo",
-        "build_argv": lambda target, out_file: ["promptfoo", "eval", "--output", str(out_file), "--var", f"target={target}"],
+        "is_ai_probe": True,
+        "build_argv": lambda target, out_file, max_rate_pps=1000: [
+            "promptfoo",
+            "eval",
+            "--output",
+            str(out_file),
+            "--var",
+            f"target={target}",
+        ],
         "output_ext": "json",
         "description": "Promptfoo LLM red-team evaluation",
     },
@@ -403,9 +457,12 @@ class HtpMcpServer:
                 "engagement": cfg["engagement"],
                 "mode": cfg["mode"],
                 "scope_sha256": sha,
+                "expires_at": cfg.get("expires_at"),
                 "include": cfg["scope"]["include"],
                 "exclude": cfg["scope"]["exclude"],
                 "ai_policy": cfg["ai_policy"],
+                "limits": cfg["limits"],
+                "max_rate_pps": int(cfg["limits"]["max_rate_pps"]),
                 "audit": {"valid": valid, "entries": count, "error": err},
             }
 
@@ -478,10 +535,16 @@ class HtpMcpServer:
             target = str(args["target"])
             if tool not in SUPPORTED_SCAN_PROFILES:
                 raise ValueError(f"Unsupported scan profile: {tool}")
+            profile = SUPPORTED_SCAN_PROFILES[tool]
             eng_dir = self._resolve(engagement)
             cfg, scope_sha = load_scope(eng_dir / "scope.yaml", self.repo_root)
             enforcer = ScopeEnforcer(eng_dir / "scope.yaml", eng_dir / "audit.jsonl", self.repo_root)
-            check = enforcer.evaluate(target=target, action=tool, active=False)
+            check = enforcer.evaluate(
+                target=target,
+                action=tool,
+                active=False,
+                ai_probe=bool(profile.get("is_ai_probe", False)),
+            )
             if not check.allowed:
                 return {
                     "allowed": False,
@@ -489,9 +552,9 @@ class HtpMcpServer:
                     "reason": check.reason,
                     "normalized_target": check.normalized_target,
                 }
-            profile = SUPPORTED_SCAN_PROFILES[tool]
+            max_rate_pps = int(cfg["limits"]["max_rate_pps"])
             out_file = eng_dir / "scans" / f"{tool}_{check.normalized_target.replace('/', '_')}.{profile['output_ext']}"
-            argv = profile["build_argv"](target, out_file)
+            argv = profile["build_argv"](target, out_file, max_rate_pps)
             token = (
                 compute_approval_token(cfg["engagement"], tool, check.normalized_target, scope_sha)
                 if cfg["mode"] == "client"
@@ -502,6 +565,8 @@ class HtpMcpServer:
                 "mode": cfg["mode"],
                 "tool": tool,
                 "normalized_target": check.normalized_target,
+                "expires_at": cfg.get("expires_at"),
+                "max_rate_pps": max_rate_pps,
                 "argv": argv,
                 "output_file": str(out_file.relative_to(eng_dir)),
                 "approval_token": token,
@@ -515,6 +580,7 @@ class HtpMcpServer:
             if tool not in SUPPORTED_SCAN_PROFILES:
                 raise ValueError(f"Unsupported scan profile: {tool}")
 
+            profile = SUPPORTED_SCAN_PROFILES[tool]
             eng_dir = self._resolve(engagement)
             enforcer = ScopeEnforcer(eng_dir / "scope.yaml", eng_dir / "audit.jsonl", self.repo_root)
             decision = enforcer.evaluate(
@@ -522,6 +588,7 @@ class HtpMcpServer:
                 action=tool,
                 active=True,
                 approval_token=approval_token,
+                ai_probe=bool(profile.get("is_ai_probe", False)),
             )
             if not decision.allowed:
                 return {
@@ -532,15 +599,17 @@ class HtpMcpServer:
                     "normalized_target": decision.normalized_target,
                 }
 
-            profile = SUPPORTED_SCAN_PROFILES[tool]
+            cfg, _ = load_scope(eng_dir / "scope.yaml", self.repo_root)
+            max_rate_pps = int(cfg["limits"]["max_rate_pps"])
             out_file = eng_dir / "scans" / f"{tool}_{decision.normalized_target.replace('/', '_')}.{profile['output_ext']}"
-            argv = profile["build_argv"](target, out_file)
+            argv = profile["build_argv"](target, out_file, max_rate_pps)
             if dry_run:
                 return {
                     "executed": False,
                     "dry_run": True,
                     "allowed": True,
                     "decision": decision.decision,
+                    "max_rate_pps": max_rate_pps,
                     "argv": argv,
                     "output_file": str(out_file.relative_to(eng_dir)),
                 }
