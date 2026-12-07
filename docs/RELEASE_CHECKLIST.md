@@ -47,6 +47,7 @@ Run every check below offline after the final edit:
     --output build/out/htp-os-0.0.1-alpha.cdx.json \
     --sha256sums build/out/SHA256SUMS \
     --artifacts-dir build/out
+  # Release tags pass --version <tag-without-v> so the SBOM root matches the tag.
   ```
   Verify `SOURCE_DATE_EPOCH` determinism (two consecutive runs produce identical bytes) and valid `SHA256SUMS` entries via `sha256sum -c`.
 - [ ] **COSMIC `.deb` Package Build**:
@@ -57,7 +58,8 @@ Run every check below offline after the final edit:
   ```
 - [ ] **GitHub Actions Workflows**:
   - `.github/workflows/ci.yml` (`Hack the Planet OS CI`) completes with `conclusion: success` on `main`.
-  - `.github/workflows/release-artifacts.yml` (`workflow_dispatch`) completes with `conclusion: success` and uploads `.deb`, `live-build` staged tree tarball, CycloneDX 1.5 SBOM, and `SHA256SUMS`.
+  - `.github/workflows/release-artifacts.yml` publishes a GitHub Release when a `v*` tag is pushed (see section 4). `workflow_dispatch` still builds the `.deb`, live-build `.tar.xz`, CycloneDX 1.5 SBOM, and `SHA256SUMS`.
+  - `.github/workflows/build-images.yml` stays manual (`workflow_dispatch` only) and derives its version the same way.
 
 ---
 
@@ -80,7 +82,31 @@ Before promoting any built `.iso` or `.qcow2` artifact:
 
 ---
 
-## 4. Future Promotion Criteria (Beyond `v0.0.1-alpha`)
+## 4. Cutting a GitHub Release
+
+Source pins (`pyproject.toml`, manifests, `src/htp/__init__.py`, and the script defaults) stay on the approved version until a bump is explicitly approved. Publishing does not rewrite those pins. The release workflow stamps the **tag version** onto the `.deb`, the CycloneDX SBOM, `SHA256SUMS`, and the live-build archive.
+
+From a commit that is ready to ship:
+
+```bash
+git tag v0.0.2-alpha
+git push origin v0.0.2-alpha
+```
+
+That push runs `.github/workflows/release-artifacts.yml`, which:
+
+1. Derives the version by stripping the leading `v` (`0.0.2-alpha`).
+2. Runs the verification suite, then builds the COSMIC `.deb`, stages the Pop!_OS 24.04 live-build tree, and writes the CycloneDX 1.5 SBOM plus `SHA256SUMS`.
+3. Publishes a GitHub Release on the existing tag and attaches those four artifacts. It does not create a new tag (`gh release create --verify-tag`).
+4. Marks the release as a prerelease when the version contains `alpha`, `beta`, or `rc`.
+
+`workflow_dispatch` still builds and uploads Actions artifacts. Leave `version` empty on a branch to use `pyproject.toml`, or set it (with or without a leading `v`) to stamp a different version without publishing. Dispatching the workflow on an existing `v*` tag rebuilds that tag's version and publishes the Release, which is how a failed publish is rerun. A version input is ignored when the ref is already a version tag.
+
+Image and toolbox builds (`.github/workflows/build-images.yml`) stay manual. They use the same version resolution and do not run on every push.
+
+Do not create the Release from the GitHub UI alone if the artifacts should come from this workflow. The tag push is what builds them.
+
+## 5. Future Promotion Criteria (Beyond `v0.0.1-alpha`)
 
 The repository remains private at `v0.0.1-alpha` until **all** items below are completed and the owner explicitly approves a version bump or public release:
 

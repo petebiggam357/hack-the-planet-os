@@ -5,7 +5,8 @@
 
 set -euo pipefail
 
-VERSION="0.0.1-alpha"
+# Default stays the source pin. HTP_VERSION or --version stamps a release tag.
+VERSION="${HTP_VERSION:-0.0.1-alpha}"
 PKG_NAME="htp-cosmic-applets"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,11 +35,12 @@ usage() {
 Hack the Planet OS COSMIC .deb Packager v${VERSION}
 
 Usage:
-  build-debs.sh [--out-dir DIR] [--arch <amd64|arm64>] [--dry-run|--execute]
+  build-debs.sh [--out-dir DIR] [--arch <amd64|arm64>] [--version VER] [--dry-run|--execute]
 
 Options:
   --out-dir DIR   Directory to write the built .deb package (default: ${SCRIPT_DIR}/out)
   --arch ARCH     Target Debian architecture (default: detected '${ARCH}')
+  --version VER   Package version (default: HTP_VERSION, else 0.0.1-alpha). A single leading v is stripped.
   --dry-run       Print packaging plan and staged layout without building (default)
   --execute       Compile release binaries offline and build .deb via dpkg-deb (never installs)
   -h, --help      Show this help message
@@ -53,6 +55,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --arch)
             ARCH="${2:?missing architecture after --arch}"
+            shift 2
+            ;;
+        --version)
+            VERSION="${2:?missing version after --version}"
             shift 2
             ;;
         --dry-run)
@@ -82,6 +88,14 @@ case "${ARCH}" in
         exit 2
         ;;
 esac
+
+if [[ "${VERSION}" == v[0-9]* ]]; then
+    VERSION="${VERSION#v}"
+fi
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][0-9A-Za-z.+~-]*)?$ ]]; then
+    echo "Invalid version '${VERSION}' (expected MAJOR.MINOR.PATCH with an optional prerelease suffix)" >&2
+    exit 2
+fi
 
 DEB_FILENAME="${PKG_NAME}_${VERSION}_${ARCH}.deb"
 DEB_PATH="${OUT_DIR}/${DEB_FILENAME}"

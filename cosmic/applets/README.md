@@ -39,7 +39,7 @@ cargo build --release --offline --manifest-path cosmic/applets/Cargo.toml
 
 ## 2. Offline `.deb` Packaging (`build-debs.sh`)
 
-[`cosmic/packaging/build-debs.sh`](../packaging/build-debs.sh) packages the compiled release binaries, XDG `.desktop` entries (`desktop/*.desktop`), `cosmic/opsec/htp-anon.sh`, COSMIC cyber-dark theme (`cosmic/theme/htp-dark.ron`), COSMIC Greeter config (`cosmic/greeter/htp-greeter.ron`), and Plymouth boot splash (`cosmic/plymouth/htp-os/`) into `htp-cosmic-applets_0.0.1-alpha_<arch>.deb`:
+[`cosmic/packaging/build-debs.sh`](../packaging/build-debs.sh) packages the compiled release binaries, XDG `.desktop` entries (`desktop/*.desktop`), `cosmic/opsec/htp-anon.sh`, COSMIC cyber-dark theme (`cosmic/theme/htp-dark.ron`), COSMIC Greeter config (`cosmic/greeter/htp-greeter.ron`), and Plymouth boot splash (`cosmic/plymouth/htp-os/`) into `htp-cosmic-applets_<version>_<arch>.deb` (default version `0.0.1-alpha`). Pass `--version` or set `HTP_VERSION` to stamp another version; the release workflow sets this from the git tag:
 
 ```bash
 # Preview staged Debian payload (safe --dry-run default)

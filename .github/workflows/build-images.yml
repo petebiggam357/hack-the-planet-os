@@ -1,4 +1,4 @@
-name: Hack the Planet OS Image & Toolbox Builds (v0.0.1-alpha)
+name: Hack the Planet OS Image & Toolbox Builds
 
 on:
   workflow_dispatch:
@@ -41,16 +41,45 @@ on:
           - amd64
           - amd64-nvidia
           - arm64
+      version:
+        description: "Image version without a leading v. Leave empty to use the selected v* tag, or pyproject.toml when not on a tag."
+        required: false
+        default: ""
+        type: string
 
+# Manual image builds only. Version comes from the selected tag, the version input, or pyproject.toml.
 permissions:
   contents: read
 
-env:
-  HTP_VERSION: "0.0.1-alpha"
-
 jobs:
+  resolve-version:
+    name: Resolve image version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          ./build/scripts/resolve-release-version.sh \
+            --ref "${GITHUB_REF}" \
+            --input "${INPUT_VERSION}" \
+            --event-name "${GITHUB_EVENT_NAME}" \
+            --github-output
+
   oci-toolboxes:
     name: Multi-Arch OCI Toolboxes (${{ matrix.toolbox }})
+    needs: resolve-version
     if: ${{ inputs.build_oci_toolboxes != false }}
     runs-on: ubuntu-latest
     strategy:
@@ -80,14 +109,17 @@ jobs:
           file: containers/${{ matrix.toolbox }}/Containerfile
           platforms: linux/amd64,linux/arm64
           push: false
-          tags: localhost/htp/${{ matrix.toolbox }}:0.0.1-alpha
+          tags: localhost/htp/${{ matrix.toolbox }}:${{ needs.resolve-version.outputs.version }}
           cache-from: type=gha,scope=${{ matrix.toolbox }}
           cache-to: type=gha,mode=max,scope=${{ matrix.toolbox }}
 
   iso-and-packer:
     name: Pop!_OS 24.04 live-build ISO Tree & Packer HCL Validation
+    needs: resolve-version
     if: ${{ inputs.validate_iso_and_packer != false }}
     runs-on: ubuntu-latest
+    env:
+      HTP_VERSION: ${{ needs.resolve-version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -109,11 +141,12 @@ jobs:
         run: packer validate -syntax-only build/ova/htp-vbox.pkr.hcl
 
       - name: Stage Pop!_OS 24.04 live-build ISO workspace
+        env:
+          ISO_FLAVOR: ${{ inputs.iso_flavor || 'core' }}
+          ISO_ARCH: ${{ inputs.iso_arch || 'amd64' }}
         run: |
-          FLAVOR="${{ inputs.iso_flavor || 'core' }}"
-          ARCH="${{ inputs.iso_arch || 'amd64' }}"
-          TREE_DIR="build/out/live-build-${FLAVOR}-${ARCH}"
-          ./build/iso/build-iso.sh --flavor "${FLAVOR}" --arch "${ARCH}" --prepare-tree "${TREE_DIR}"
+          TREE_DIR="build/out/live-build-${ISO_FLAVOR}-${ISO_ARCH}"
+          ./build/iso/build-iso.sh --flavor "${ISO_FLAVOR}" --arch "${ISO_ARCH}" --prepare-tree "${TREE_DIR}" --version "${HTP_VERSION}"
           test -f "${TREE_DIR}/htp-flavor.env"
           test -f "${TREE_DIR}/config/bootloaders/systemd-boot/loader.conf"
           ./build/scripts/qemu-smoke-test.sh --arch amd64 --format iso --dry-run
@@ -121,7 +154,7 @@ jobs:
       - name: Stage and verify System76 NVIDIA ISO workspace
         run: |
           S76_TREE_DIR="build/out/live-build-system76-amd64-nvidia"
-          ./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --prepare-tree "${S76_TREE_DIR}"
+          ./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --prepare-tree "${S76_TREE_DIR}" --version "${HTP_VERSION}"
           test -f "${S76_TREE_DIR}/htp-flavor.env"
           test -f "${S76_TREE_DIR}/config/bootloaders/systemd-boot/loader.conf"
           test -f "${S76_TREE_DIR}/config/hooks/normal/0150-htp-system76.hook.chroot"
@@ -131,14 +164,17 @@ jobs:
       - name: Upload staged live-build ISO workspace
         uses: actions/upload-artifact@v4
         with:
-          name: htp-os-0.0.1-alpha-live-build-tree
+          name: htp-os-${{ needs.resolve-version.outputs.version }}-live-build-tree
           path: build/out/live-build-*
           if-no-files-found: error
 
   arm64-staging:
     name: ARM64 Raspberry Pi 5 & Jetson Staging Verification
+    needs: resolve-version
     if: ${{ inputs.verify_arm64_staging != false }}
     runs-on: ubuntu-latest
+    env:
+      HTP_VERSION: ${{ needs.resolve-version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -159,7 +195,7 @@ jobs:
       - name: Stage and verify Raspberry Pi 5 arm64 workspace
         run: |
           RPI5_DIR="build/out/rpi5-arm64"
-          ./build/arm64/build-rpi5.sh --prepare-tree "${RPI5_DIR}"
+          ./build/arm64/build-rpi5.sh --prepare-tree "${RPI5_DIR}" --version "${HTP_VERSION}"
           test -f "${RPI5_DIR}/htp-flavor.env"
           test -f "${RPI5_DIR}/boot/firmware/config.txt"
           test -f "${RPI5_DIR}/boot/uboot/extlinux/extlinux.conf"
@@ -169,7 +205,7 @@ jobs:
       - name: Stage and verify NVIDIA Jetson arm64 overlay target root
         run: |
           JETSON_DIR="build/out/jetson-arm64"
-          ./build/arm64/setup-jetson.sh --target-root "${JETSON_DIR}"
+          ./build/arm64/setup-jetson.sh --target-root "${JETSON_DIR}" --version "${HTP_VERSION}"
           test -f "${JETSON_DIR}/etc/systemd/system/htp-ollama-jetson.service"
           test -f "${JETSON_DIR}/etc/systemd/system/htp-jetson-ai-init.service"
           test -f "${JETSON_DIR}/etc/htp-os/ollama-jetson.env"
@@ -178,7 +214,7 @@ jobs:
       - name: Upload ARM64 staging artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: htp-os-0.0.1-alpha-arm64-staging
+          name: htp-os-${{ needs.resolve-version.outputs.version }}-arm64-staging
           path: |
             build/out/rpi5-arm64
             build/out/jetson-arm64
@@ -186,8 +222,11 @@ jobs:
 
   iot-nano-staging:
     name: Headless IoT Nano (<900 MB) Staging Verification
+    needs: resolve-version
     if: ${{ inputs.verify_iot_nano_staging != false }}
     runs-on: ubuntu-latest
+    env:
+      HTP_VERSION: ${{ needs.resolve-version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -209,7 +248,7 @@ jobs:
         run: |
           for ARCH in arm64 amd64; do
             IOT_DIR="build/out/iot-${ARCH}"
-            ./build/iot/build-iot.sh --arch "${ARCH}" --prepare-tree "${IOT_DIR}"
+            ./build/iot/build-iot.sh --arch "${ARCH}" --prepare-tree "${IOT_DIR}" --version "${HTP_VERSION}"
             test -f "${IOT_DIR}/htp-flavor.env"
             test -f "${IOT_DIR}/manifests/iot-nano.yaml"
             test -f "${IOT_DIR}/boot/cmdline-headless.txt"
@@ -221,7 +260,7 @@ jobs:
       - name: Upload IoT Nano staging artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: htp-os-0.0.1-alpha-iot-nano-staging
+          name: htp-os-${{ needs.resolve-version.outputs.version }}-iot-nano-staging
           path: |
             build/out/iot-arm64
             build/out/iot-amd64

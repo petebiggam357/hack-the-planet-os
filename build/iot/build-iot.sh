@@ -5,7 +5,8 @@
 
 set -euo pipefail
 
-VERSION="0.0.1-alpha"
+# Default stays the source pin. HTP_VERSION or --version stamps a release tag.
+VERSION="${HTP_VERSION:-0.0.1-alpha}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 FLAVORS_FILE="${REPO_ROOT}/manifests/flavors.yaml"
@@ -21,10 +22,11 @@ usage() {
 Hack the Planet OS Headless IoT Nano Builder v${VERSION}
 
 Usage:
-  build-iot.sh [--arch <arm64|amd64>] [--dry-run|--execute] [--prepare-tree DIR]
+  build-iot.sh [--arch <arm64|amd64>] [--version VER] [--dry-run|--execute] [--prepare-tree DIR]
 
 Options:
   --arch               Target architecture (arm64 -> iot-arm64 .img.xz, amd64 -> iot-amd64 .iso) [default: arm64]
+  --version VER        Product version stamped into the tree (default: HTP_VERSION, else 0.0.1-alpha)
   --dry-run            Print validated headless IoT build plan without modifying host or building image (default)
   --execute            Assemble sub-1 GB headless IoT image (requires root & target image tooling)
   --prepare-tree DIR   Stage htp-flavor.env, manifests/iot-nano.yaml, boot/cmdline-headless.txt,
@@ -38,6 +40,10 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --arch)
             ARCH="${2:?missing architecture after --arch}"
+            shift 2
+            ;;
+        --version)
+            VERSION="${2:?missing version after --version}"
             shift 2
             ;;
         --dry-run)
@@ -101,6 +107,14 @@ PY
     echo "Flavor '${FLAVOR_ID}' not found in ${FLAVORS_FILE}" >&2
     exit 1
 }
+
+if [[ "${VERSION}" == v[0-9]* ]]; then
+    VERSION="${VERSION#v}"
+fi
+if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+~-][0-9A-Za-z.+~-]*)?$ ]]; then
+    echo "Invalid version '${VERSION}' (expected MAJOR.MINOR.PATCH with an optional prerelease suffix)" >&2
+    exit 2
+fi
 
 if [[ "${ARCH}" == "arm64" ]]; then
     ARTIFACT_NAME="htp-os-${VERSION}-iot-arm64.img.xz"

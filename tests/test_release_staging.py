@@ -231,27 +231,49 @@ def test_release_artifacts_workflow_yaml() -> None:
     triggers = parsed.get("on") or parsed.get(True)
     assert isinstance(triggers, dict)
     assert "workflow_dispatch" in triggers
-    assert parsed.get("permissions", {}).get("contents") == "read"
+    dispatch_inputs = triggers["workflow_dispatch"]["inputs"]
+    assert {"flavor", "arch", "version"}.issubset(dispatch_inputs)
+    assert "push" in triggers
+    assert "v*" in (triggers["push"].get("tags") or [])
 
+    # Build stays read-only. Only the publish job may write release contents.
+    assert parsed.get("permissions", {}).get("contents") == "read"
     jobs = parsed.get("jobs", {})
-    assert jobs, "release-artifacts.yml must define at least one job"
+    assert {"release-staging", "publish-release"}.issubset(jobs)
+    assert jobs["release-staging"].get("permissions", {}).get("contents") == "read"
+    publish_perms = jobs["publish-release"].get("permissions", {})
+    assert publish_perms.get("contents") == "write"
+    assert publish_perms.get("actions") == "read"
+    write_jobs = [
+        name
+        for name, job in jobs.items()
+        if (job.get("permissions") or {}).get("contents") == "write"
+    ]
+    assert write_jobs == ["publish-release"]
+    assert "refs/tags/v" in str(jobs["publish-release"].get("if"))
+    assert "needs.release-staging.result == 'success'" in str(jobs["publish-release"].get("if"))
 
     steps = [step for job in jobs.values() for step in job.get("steps", [])]
     all_runs = "\n".join(str(step.get("run", "")) for step in steps)
     all_uses = "\n".join(str(step.get("uses", "")) for step in steps)
 
-    assert "0.0.1-alpha" in raw
+    assert "0.0.1-alpha" not in raw
+    assert "resolve-release-version.sh" in all_runs
     assert "./bin/htp-setup validate" in all_runs
     assert "PYTHONPATH=src pytest -v" in all_runs
     assert "cargo test --manifest-path cosmic/applets/Cargo.toml" in all_runs
     assert "./cosmic/packaging/build-debs.sh --out-dir build/out --execute" in all_runs
+    assert "--version" in all_runs
     assert "build/scripts/generate-sbom.py" in all_runs
     assert "SHA256SUMS" in all_runs
     assert "build/iso/build-iso.sh" in all_runs
     assert "--prepare-tree" in all_runs
     assert "actions/upload-artifact" in all_uses
+    assert "actions/download-artifact" in all_uses
+    assert "gh release create" in all_runs
+    assert "--verify-tag" in all_runs
+    assert "--prerelease" in all_runs
     assert "--public" not in raw
-    assert "gh release create" not in raw
     assert "gh repo edit" not in raw
 
 

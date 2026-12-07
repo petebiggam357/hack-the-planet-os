@@ -1,6 +1,9 @@
-name: Hack the Planet OS Release Staging (v0.0.1-alpha)
+name: Hack the Planet OS Release
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
     inputs:
       flavor:
@@ -20,19 +23,48 @@ on:
           - amd64
           - amd64-nvidia
           - arm64
+      version:
+        description: "Version without a leading v, used only when this run is not on a v* tag. Leave empty to read pyproject.toml."
+        required: false
+        default: ""
+        type: string
 
+# Default token stays read-only. The publish job opts into contents: write.
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release-staging:
-    name: Verify, Package .deb, Stage live-build Tree & Emit SBOM (0.0.1-alpha)
+    name: Verify, package, stage live-build, and emit SBOM
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
-    env:
-      HTP_VERSION: "0.0.1-alpha"
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      source: ${{ steps.version.outputs.source }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          ./build/scripts/resolve-release-version.sh \
+            --ref "${GITHUB_REF}" \
+            --input "${INPUT_VERSION}" \
+            --event-name "${GITHUB_EVENT_NAME}" \
+            --github-output
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -57,31 +89,45 @@ jobs:
             bash -n "${script}"
           done < <(find build cosmic -type f \( -name "*.sh" -o -name "*.hook.chroot" \) -print0 | sort -z)
 
-      - name: Build COSMIC applets .deb package (v0.0.1-alpha)
+      - name: Build COSMIC applets .deb package
+        env:
+          HTP_VERSION: ${{ steps.version.outputs.version }}
         run: |
+          set -euo pipefail
           mkdir -p build/out
-          ./cosmic/packaging/build-debs.sh --out-dir build/out --execute
+          ./cosmic/packaging/build-debs.sh --out-dir build/out --execute --version "${HTP_VERSION}"
 
       - name: Stage Pop!_OS 24.04 live-build workspace preview
+        env:
+          HTP_VERSION: ${{ steps.version.outputs.version }}
+          FLAVOR: ${{ inputs.flavor || 'core' }}
+          ARCH: ${{ inputs.arch || 'amd64' }}
         run: |
-          FLAVOR="${{ inputs.flavor || 'core' }}"
-          ARCH="${{ inputs.arch || 'amd64' }}"
+          set -euo pipefail
           PREVIEW_DIR="build/out/live-build-preview-${FLAVOR}-${ARCH}"
-          ./build/iso/build-iso.sh --flavor "${FLAVOR}" --arch "${ARCH}" --prepare-tree "${PREVIEW_DIR}"
+          ./build/iso/build-iso.sh \
+            --flavor "${FLAVOR}" \
+            --arch "${ARCH}" \
+            --prepare-tree "${PREVIEW_DIR}" \
+            --version "${HTP_VERSION}"
           tar -cJf "build/out/htp-os-${HTP_VERSION}-live-build-${FLAVOR}-${ARCH}.tar.xz" -C "${PREVIEW_DIR}" .
 
       - name: Generate CycloneDX 1.5 SBOM and SHA256SUMS
+        env:
+          HTP_VERSION: ${{ steps.version.outputs.version }}
         run: |
+          set -euo pipefail
           python3 build/scripts/generate-sbom.py \
+            --version "${HTP_VERSION}" \
             --output "build/out/htp-os-${HTP_VERSION}.cdx.json" \
             --sha256sums build/out/SHA256SUMS \
             --artifacts-dir build/out
           (cd build/out && sha256sum -c SHA256SUMS)
 
-      - name: Upload staged v0.0.1-alpha build artifacts
+      - name: Upload staged release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: htp-os-0.0.1-alpha-release-staging
+          name: htp-os-${{ steps.version.outputs.version }}-release-staging
           path: |
             build/out/*.deb
             build/out/*.cdx.json
@@ -89,3 +135,77 @@ jobs:
             build/out/*.tar.xz
             build/out/live-build-preview-*/htp-flavor.env
           if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: release-staging
+    if: ${{ needs.release-staging.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    # contents: write creates the Release. actions: read downloads the staged artifacts.
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download staged release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: htp-os-${{ needs.release-staging.outputs.version }}-release-staging
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          HTP_VERSION: ${{ needs.release-staging.outputs.version }}
+          HTP_PRERELEASE: ${{ needs.release-staging.outputs.prerelease }}
+          HTP_FLAVOR: ${{ inputs.flavor || 'core' }}
+          HTP_ARCH: ${{ inputs.arch || 'amd64' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t debs < <(find dist -type f -name '*.deb' | sort)
+          mapfile -t sboms < <(find dist -type f -name '*.cdx.json' | sort)
+          mapfile -t archives < <(find dist -type f -name '*.tar.xz' | sort)
+          mapfile -t sums < <(find dist -type f -name 'SHA256SUMS' | sort)
+          if [[ ${#debs[@]} -lt 1 || ${#sboms[@]} -lt 1 || ${#archives[@]} -lt 1 || ${#sums[@]} -ne 1 ]]; then
+            echo "Release artifact set is incomplete:" >&2
+            find dist -type f -print >&2
+            exit 1
+          fi
+          files=("${debs[@]}" "${sboms[@]}" "${sums[@]}" "${archives[@]}")
+
+          TAG="${GITHUB_REF#refs/tags/}"
+          if [[ "${TAG}" != "v${HTP_VERSION}" ]]; then
+            echo "Tag ${TAG} does not match resolved version ${HTP_VERSION}" >&2
+            exit 1
+          fi
+
+          {
+            echo "Hack the Planet OS ${HTP_VERSION}"
+            echo ""
+            echo "Built from \`${GITHUB_SHA}\` for flavor \`${HTP_FLAVOR}\` / arch \`${HTP_ARCH}\`."
+            echo ""
+            echo "Assets:"
+            echo "- \`htp-cosmic-applets_${HTP_VERSION}_*.deb\` — COSMIC applets and visual assets"
+            echo "- \`htp-os-${HTP_VERSION}.cdx.json\` — CycloneDX 1.5 SBOM"
+            echo "- \`SHA256SUMS\` — SHA-256 checksums for the files in this release"
+            echo "- \`htp-os-${HTP_VERSION}-live-build-${HTP_FLAVOR}-${HTP_ARCH}.tar.xz\` — staged Pop!_OS 24.04 live-build tree"
+            echo ""
+            echo "Verify with \`sha256sum -c SHA256SUMS\`."
+            if [[ "${HTP_PRERELEASE}" == "true" ]]; then
+              echo ""
+              echo "This is a prerelease (\`${HTP_VERSION}\`)."
+            fi
+          } > release-notes.md
+
+          release_flags=(--title "htp-os ${HTP_VERSION}" --notes-file release-notes.md --verify-tag)
+          if [[ "${HTP_PRERELEASE}" == "true" ]]; then
+            release_flags+=(--prerelease --latest=false)
+          else
+            release_flags+=(--latest)
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" "${release_flags[@]}"
+            gh release upload "${TAG}" "${files[@]}" --clobber
+          else
+            gh release create "${TAG}" "${release_flags[@]}" "${files[@]}"
+          fi
