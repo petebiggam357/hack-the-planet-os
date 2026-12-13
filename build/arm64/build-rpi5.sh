@@ -231,7 +231,7 @@ cleanup_rpi5() {
 trap cleanup_rpi5 EXIT
 
 rm -f "${RAW_IMG}"
-truncate -s 6G "${RAW_IMG}"
+truncate -s 8G "${RAW_IMG}"
 parted -s "${RAW_IMG}" \
     mklabel gpt \
     mkpart RPiBoot fat32 1MiB 513MiB \

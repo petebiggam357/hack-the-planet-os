@@ -331,7 +331,7 @@ if [[ "${ARCH}" == "arm64" ]]; then
     trap cleanup_iot EXIT
 
     rm -f "${RAW_IMG}"
-    truncate -s 3G "${RAW_IMG}"
+    truncate -s 6G "${RAW_IMG}"
     parted -s "${RAW_IMG}" \
         mklabel gpt \
         mkpart ESP fat32 1MiB 257MiB \

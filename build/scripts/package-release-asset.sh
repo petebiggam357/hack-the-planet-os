@@ -43,7 +43,11 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --r2-public-url)
-            R2_PUBLIC_URL="${2:?missing URL after --r2-public-url}"
+            if [[ $# -lt 2 ]]; then
+                echo "Error: missing argument after --r2-public-url" >&2
+                exit 2
+            fi
+            R2_PUBLIC_URL="$2"
             shift 2
             ;;
         --github-output)

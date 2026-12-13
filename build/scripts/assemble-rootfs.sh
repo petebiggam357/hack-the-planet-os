@@ -202,7 +202,11 @@ chmod 0755 "${ROOTFS_DIR}/usr/sbin/policy-rc.d"
 
 # Configure Ubuntu 24.04 noble DEB822 sources + nosnap policy
 rm -f "${ROOTFS_DIR}/etc/apt/sources.list"
-mkdir -p "${ROOTFS_DIR}/etc/apt/sources.list.d" "${ROOTFS_DIR}/etc/apt/preferences.d"
+mkdir -p "${ROOTFS_DIR}/etc/apt/sources.list.d" "${ROOTFS_DIR}/etc/apt/preferences.d" "${ROOTFS_DIR}/etc/apt/apt.conf.d"
+cat <<EOF > "${ROOTFS_DIR}/etc/apt/apt.conf.d/00-htp-nocache"
+APT::Keep-Downloaded-Packages "false";
+Binary::apt::APT::Keep-Downloaded-Packages "false";
+EOF
 cat <<EOF > "${ROOTFS_DIR}/etc/apt/sources.list.d/ubuntu.sources"
 Types: deb
 URIs: ${UBUNTU_MIRROR}

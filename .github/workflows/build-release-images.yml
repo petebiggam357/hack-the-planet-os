@@ -266,11 +266,15 @@ jobs:
             echo "No built image found under build/out" >&2
             exit 1
           fi
-          ./build/scripts/package-release-asset.sh \
-            --file "${ASSET}" \
-            --out-dir "build/release-pkg/${{ matrix.target }}" \
-            --max-chunk-mb 1900 \
-            --r2-public-url "${R2_PUBLIC_URL}"
+          PKG_ARGS=(
+            --file "${ASSET}"
+            --out-dir "build/release-pkg/${{ matrix.target }}"
+            --max-chunk-mb 1900
+          )
+          if [[ -n "${R2_PUBLIC_URL}" ]]; then
+            PKG_ARGS+=(--r2-public-url "${R2_PUBLIC_URL}")
+          fi
+          ./build/scripts/package-release-asset.sh "${PKG_ARGS[@]}"
 
           if [[ -n "${R2_BUCKET}" && -n "${R2_ENDPOINT}" && -n "${AWS_ACCESS_KEY_ID}" && -n "${AWS_SECRET_ACCESS_KEY}" ]]; then
             if command -v aws >/dev/null 2>&1 || (sudo apt-get install -y --no-install-recommends awscli); then
