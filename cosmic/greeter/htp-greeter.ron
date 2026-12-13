@@ -4,6 +4,8 @@
     brand_title: "Hack the Planet OS",
     brand_subtitle: "v0.0.1-alpha • Quantum-First PQC • Purple Team & AI",
     theme_ref: "/usr/share/htp-os/theme/htp-dark.ron",
+    background_image: "/usr/share/htp-os/greeter/htp-greeter-bg.webp",
+    wallpaper_ref: "/usr/share/htp-os/theme/htp-wallpaper.webp",
     is_dark: true,
     palette: (
         background: (0.016, 0.020, 0.027),    // #040507 Void Black

@@ -136,6 +136,136 @@ pub fn format_panel_ipc_frame(
     )
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PopoverToggle {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub active: bool,
+    pub command: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetPopoverModel {
+    pub badge: String,
+    pub primary_iface: String,
+    pub toggles: Vec<PopoverToggle>,
+}
+
+pub fn build_popover_model(
+    state: &NetOpsecState,
+    iface_override: Option<&str>,
+    execute: bool,
+) -> NetPopoverModel {
+    let target_iface = iface_override
+        .map(str::to_string)
+        .or_else(|| state.primary_iface.clone())
+        .unwrap_or_else(|| "wlan0".to_string());
+
+    let ks_action = if state.killswitch_enabled {
+        AnonAction::KillswitchOff
+    } else {
+        AnonAction::KillswitchOn
+    };
+
+    let toggles = vec![
+        PopoverToggle {
+            id: "killswitch",
+            label: "nftables OpSec Killswitch",
+            active: state.killswitch_enabled,
+            command: format_command_line(&build_htp_anon_command(ks_action, None, execute, None)),
+        },
+        PopoverToggle {
+            id: "tor_route",
+            label: "Tor SOCKS Routing",
+            active: state.tor_routing,
+            command: format_command_line(&build_htp_anon_command(
+                AnonAction::TorRoute,
+                None,
+                execute,
+                None,
+            )),
+        },
+        PopoverToggle {
+            id: "mac_spoof",
+            label: "Randomize Hardware MAC",
+            active: state.mac_spoofed,
+            command: format_command_line(&build_htp_anon_command(
+                AnonAction::MacSpoof,
+                Some(&target_iface),
+                execute,
+                None,
+            )),
+        },
+    ];
+
+    NetPopoverModel {
+        badge: format_panel_badge(state),
+        primary_iface: target_iface,
+        toggles,
+    }
+}
+
+pub fn format_popover_json(model: &NetPopoverModel) -> String {
+    let toggles_json: Vec<String> = model
+        .toggles
+        .iter()
+        .map(|t| {
+            format!(
+                "{{\"id\":\"{}\",\"label\":\"{}\",\"active\":{},\"command\":\"{}\"}}",
+                t.id,
+                escape_json(t.label),
+                t.active,
+                escape_json(&t.command),
+            )
+        })
+        .collect();
+    format!(
+        "{{\"app_id\":\"{}\",\"surface\":\"cosmic-applet-popover\",\"badge\":\"{}\",\"primary_iface\":\"{}\",\"toggles\":[{}]}}",
+        APP_ID,
+        escape_json(&model.badge),
+        escape_json(&model.primary_iface),
+        toggles_json.join(","),
+    )
+}
+
+pub fn handle_panel_action_request(request_json: &str, iface_override: Option<&str>) -> String {
+    let parsed = match request_json {
+        s if s.contains("\"killswitch_on\"") => Some(AnonAction::KillswitchOn),
+        s if s.contains("\"killswitch_off\"") => Some(AnonAction::KillswitchOff),
+        s if s.contains("\"tor_route\"") => Some(AnonAction::TorRoute),
+        s if s.contains("\"mac_spoof\"") => Some(AnonAction::MacSpoof),
+        _ => None,
+    };
+    let execute = request_json.contains("\"execute\":true");
+    let iface = iface_override.unwrap_or("wlan0");
+
+    match parsed {
+        Some(action) => {
+            let argv = build_htp_anon_command(
+                action,
+                if matches!(action, AnonAction::MacSpoof) {
+                    Some(iface)
+                } else {
+                    None
+                },
+                execute,
+                None,
+            );
+            let argv_json: Vec<String> = argv
+                .iter()
+                .map(|arg| format!("\"{}\"", escape_json(arg)))
+                .collect();
+            format!(
+                "{{\"accepted\":true,\"action\":\"{}\",\"execute\":{},\"argv\":[{}]}}",
+                action.as_str(),
+                execute,
+                argv_json.join(","),
+            )
+        }
+        None => "{\"accepted\":false,\"error\":\"unsupported_or_disallowed_action\"}".to_string(),
+    }
+}
+
 pub fn dispatch_panel_ipc(
     state: &NetOpsecState,
     env_info: &WaylandPanelEnv,
@@ -267,5 +397,32 @@ mod tests {
         let received = server.join().expect("server thread");
         assert!(received.contains("\"protocol\":\"htp-cosmic-panel-v1\""));
         assert!(received.contains("--execute"));
+    }
+
+    #[test]
+    fn test_popover_model_and_allowlisted_action_dispatch() {
+        let state = NetOpsecState {
+            vpn_active: false,
+            tor_routing: true,
+            killswitch_enabled: false,
+            mac_spoofed: true,
+            primary_iface: Some("eth0".to_string()),
+            ..NetOpsecState::default()
+        };
+        let model = build_popover_model(&state, None, false);
+        let popover = format_popover_json(&model);
+        assert!(popover.contains("\"surface\":\"cosmic-applet-popover\""));
+        assert!(popover.contains("\"primary_iface\":\"eth0\""));
+        assert!(popover.contains("killswitch-on"));
+        assert!(popover.contains("mac-spoof"));
+
+        let accepted = handle_panel_action_request("{\"action\":\"tor_route\",\"execute\":true}", None);
+        assert!(accepted.contains("\"accepted\":true"));
+        assert!(accepted.contains("\"action\":\"tor-route\""));
+        assert!(accepted.contains("\"--execute\""));
+
+        let rejected = handle_panel_action_request("{\"action\":\"rm -rf /\"}", None);
+        assert!(rejected.contains("\"accepted\":false"));
+        assert!(rejected.contains("unsupported_or_disallowed_action"));
     }
 }

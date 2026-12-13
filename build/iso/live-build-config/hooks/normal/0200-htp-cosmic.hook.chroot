@@ -9,9 +9,28 @@ VERSION="0.0.1-alpha"
 
 echo "[htp-cosmic] Provisioning COSMIC Desktop UX & Operator Shell (v${VERSION})..."
 
-# 1. Seed default COSMIC theme & tiling workspace presets in /etc/skel
+# 1. Seed default COSMIC theme, 4K Nano Banana 3 wallpaper & tiling workspace presets in /etc/skel
 SKEL_COSMIC="/etc/skel/.config/cosmic"
-mkdir -p "${SKEL_COSMIC}" /etc/htp-os
+mkdir -p "${SKEL_COSMIC}/com.system76.CosmicBackground/v1" /etc/htp-os
+
+cat <<'EOF' > "${SKEL_COSMIC}/com.system76.CosmicBackground/v1/all"
+(
+    output: "all",
+    source: Path("/usr/share/htp-os/theme/htp-wallpaper.webp"),
+    filter_by_theme: false,
+    rotation_frequency: 3600,
+    filter_method: Lanczos,
+    scaling_mode: Zoom,
+    sampling_method: Alphanumeric,
+)
+EOF
+
+cat <<'EOF' > /etc/htp-os/cosmic-visuals.env
+# Hack the Planet OS Nano Banana 3 Visual Assets
+HTP_WALLPAPER="/usr/share/htp-os/theme/htp-wallpaper.webp"
+HTP_GREETER_BG="/usr/share/htp-os/greeter/htp-greeter-bg.webp"
+HTP_PLYMOUTH_CREST="/usr/share/plymouth/themes/htp-os/htp-owl-crest.png"
+EOF
 
 cat <<'EOF' > /etc/htp-os/cosmic-workspaces.conf
 # Hack the Planet OS COSMIC Tiling Workspace Presets (manifests/cosmic-ux.yaml)

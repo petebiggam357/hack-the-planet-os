@@ -425,3 +425,28 @@ def test_site_cli_tables_and_layout_guardrails() -> None:
     assert "TOOL_CATALOG" in js and "qemu-qcow2-amd64" in js
     assert "34 curated playbooks across 12 categories" in js
     assert "htp-box-iot, htp-box-chain" in js
+
+
+def test_release_signing_and_visual_wiring() -> None:
+    plymouth_script = (REPO_ROOT / "cosmic" / "plymouth" / "htp-os" / "htp-os.script").read_text(encoding="utf-8")
+    greeter_ron = (REPO_ROOT / "cosmic" / "greeter" / "htp-greeter.ron").read_text(encoding="utf-8")
+    cosmic_hook = (
+        REPO_ROOT / "build" / "iso" / "live-build-config" / "hooks" / "normal" / "0200-htp-cosmic.hook.chroot"
+    ).read_text(encoding="utf-8")
+    assert "htp-owl-crest.png" in plymouth_script
+    assert "htp-greeter-bg.webp" in greeter_ron
+    assert "htp-wallpaper.webp" in cosmic_hook
+
+    release_yml = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+    assert "sigstore/cosign-installer@v3" in release_yml
+    assert "actions/attest-build-provenance@v2" in release_yml
+    assert "id-token: write" in release_yml
+    assert "attestations: write" in release_yml
+    assert "--tlog-upload=false" in release_yml
+
+    libcosmic_cargo = REPO_ROOT / "cosmic" / "applets" / "libcosmic-native" / "Cargo.toml"
+    net_gui = REPO_ROOT / "cosmic" / "applets" / "libcosmic-native" / "src" / "bin" / "cosmic-applet-htp-net-gui.rs"
+    status_gui = REPO_ROOT / "cosmic" / "applets" / "libcosmic-native" / "src" / "bin" / "cosmic-applet-htp-status-gui.rs"
+    assert libcosmic_cargo.is_file() and 'version = "0.0.1-alpha"' in libcosmic_cargo.read_text(encoding="utf-8")
+    assert net_gui.is_file() and "cosmic::applet::run" in net_gui.read_text(encoding="utf-8")
+    assert status_gui.is_file() and "cosmic::applet::run" in status_gui.read_text(encoding="utf-8")

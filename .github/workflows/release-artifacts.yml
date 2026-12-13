@@ -141,16 +141,60 @@ jobs:
     needs: release-staging
     if: ${{ needs.release-staging.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
-    # contents: write creates the Release. actions: read downloads the staged artifacts.
+    # contents: write creates the Release. id-token/attestations sign and attest artifacts.
     permissions:
       actions: read
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Download staged release artifacts
         uses: actions/download-artifact@v4
         with:
           name: htp-os-${{ needs.release-staging.outputs.version }}-release-staging
           path: dist
+
+      - name: Install Cosign for keyless Sigstore signing
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign release artifacts and generate SLSA provenance attestations
+        env:
+          COSIGN_YES: "true"
+          REPO_PRIVATE: ${{ github.event.repository.private != false }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tlog_flag="--tlog-upload=false"
+          if [[ "${REPO_PRIVATE}" == "false" ]]; then
+            tlog_flag="--tlog-upload=true"
+          fi
+          while IFS= read -r -d '' artifact; do
+            cosign sign-blob --yes "${tlog_flag}" \
+              --bundle "${artifact}.sigstore.json" \
+              "${artifact}"
+          done < <(find dist -maxdepth 2 -type f \( -name '*.deb' -o -name '*.cdx.json' -o -name 'SHA256SUMS' -o -name '*.tar.xz' \) -print0 | sort -z)
+
+          if [[ -n "${GPG_PRIVATE_KEY}" && -f dist/SHA256SUMS ]]; then
+            printf '%s' "${GPG_PRIVATE_KEY}" | gpg --batch --import
+            gpg_args=(--batch --yes --armor --detach-sign)
+            if [[ -n "${GPG_PASSPHRASE}" ]]; then
+              gpg_args+=(--pinentry-mode loopback --passphrase-fd 0)
+              printf '%s' "${GPG_PASSPHRASE}" | gpg "${gpg_args[@]}" -o dist/SHA256SUMS.asc dist/SHA256SUMS
+            else
+              gpg "${gpg_args[@]}" -o dist/SHA256SUMS.asc dist/SHA256SUMS
+            fi
+          fi
+
+      - name: Generate GitHub SLSA build provenance attestation
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.deb
+            dist/*.cdx.json
+            dist/SHA256SUMS
+            dist/*.tar.xz
 
       - name: Publish GitHub Release
         env:
@@ -168,12 +212,13 @@ jobs:
           mapfile -t sboms < <(find dist -type f -name '*.cdx.json' | sort)
           mapfile -t archives < <(find dist -type f -name '*.tar.xz' | sort)
           mapfile -t sums < <(find dist -type f -name 'SHA256SUMS' | sort)
+          mapfile -t sigs < <(find dist -type f \( -name '*.sigstore.json' -o -name '*.asc' \) | sort)
           if [[ ${#debs[@]} -lt 1 || ${#sboms[@]} -lt 1 || ${#archives[@]} -lt 1 || ${#sums[@]} -ne 1 ]]; then
             echo "Release artifact set is incomplete:" >&2
             find dist -type f -print >&2
             exit 1
           fi
-          files=("${debs[@]}" "${sboms[@]}" "${sums[@]}" "${archives[@]}")
+          files=("${debs[@]}" "${sboms[@]}" "${sums[@]}" "${archives[@]}" "${sigs[@]}")
 
           TAG="${GITHUB_REF#refs/tags/}"
           if [[ "${TAG}" != "v${HTP_VERSION}" ]]; then
@@ -190,6 +235,7 @@ jobs:
             echo "- \`htp-cosmic-applets_${HTP_VERSION}_*.deb\` — COSMIC applets and visual assets"
             echo "- \`htp-os-${HTP_VERSION}.cdx.json\` — CycloneDX 1.5 SBOM"
             echo "- \`SHA256SUMS\` — SHA-256 checksums for the files in this release"
+            echo "- \`*.sigstore.json\` — Keyless Sigstore Cosign bundles (verify with \`build/scripts/verify-release-signatures.sh\`)"
             echo "- \`htp-os-${HTP_VERSION}-live-build-${HTP_FLAVOR}-${HTP_ARCH}.tar.xz\` — staged Pop!_OS 24.04 live-build tree"
             echo ""
             echo "Verify with \`sha256sum -c SHA256SUMS\`."

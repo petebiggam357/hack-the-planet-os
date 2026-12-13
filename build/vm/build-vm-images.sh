@@ -400,7 +400,7 @@ cat <<EOF > "${MNT_DIR}/boot/efi/loader/entries/htp-os.conf"
 title   Hack the Planet OS v${VERSION}
 linux   /htp-os/vmlinuz
 initrd  /htp-os/initrd.img
-options root=UUID=${ROOT_UUID} rw quiet
+options root=UUID=${ROOT_UUID} rw console=ttyS0,115200 console=tty0 quiet
 EOF
 
 sync

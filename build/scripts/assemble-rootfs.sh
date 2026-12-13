@@ -358,6 +358,8 @@ cp -a "${REPO_ROOT}/cosmic/pqc" "${ROOTFS_DIR}/usr/share/htp-os/"
 cp -a "${REPO_ROOT}/cosmic/theme" "${ROOTFS_DIR}/usr/share/htp-os/"
 cp -a "${REPO_ROOT}/cosmic/greeter" "${ROOTFS_DIR}/usr/share/htp-os/"
 cp -a "${REPO_ROOT}/cosmic/system76" "${ROOTFS_DIR}/usr/share/htp-os/"
+mkdir -p "${ROOTFS_DIR}/usr/share/plymouth/themes"
+cp -a "${REPO_ROOT}/cosmic/plymouth/htp-os" "${ROOTFS_DIR}/usr/share/plymouth/themes/"
 
 chroot "${ROOTFS_DIR}" python3 -m pip install --break-system-packages --no-build-isolation --no-deps /opt/htp-os
 
@@ -410,6 +412,12 @@ if [[ -f "${REPO_ROOT}/cosmic/shell/htp.zsh" ]]; then
     mkdir -p "${ROOTFS_DIR}/etc/skel/.config/htp" "${ROOTFS_DIR}/home/htp/.config/htp"
     cp -a "${REPO_ROOT}/cosmic/shell/htp.zsh" "${ROOTFS_DIR}/etc/skel/.config/htp/htp.zsh"
     cp -a "${REPO_ROOT}/cosmic/shell/htp.zsh" "${ROOTFS_DIR}/home/htp/.config/htp/htp.zsh"
+fi
+
+if [[ -d "${ROOTFS_DIR}/etc/skel/.config/cosmic" ]]; then
+    mkdir -p "${ROOTFS_DIR}/home/htp/.config/cosmic"
+    cp -a "${ROOTFS_DIR}/etc/skel/.config/cosmic/." "${ROOTFS_DIR}/home/htp/.config/cosmic/"
+    chroot "${ROOTFS_DIR}" chown -R htp:htp /home/htp/.config
 fi
 
 # Refresh initramfs cleanly and purge transient caches

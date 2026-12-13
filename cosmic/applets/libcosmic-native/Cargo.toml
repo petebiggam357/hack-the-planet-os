@@ -1,0 +1,19 @@
+[package]
+name = "htp-cosmic-applets-gui"
+version = "0.0.1-alpha"
+edition = "2021"
+license = "MIT"
+description = "Native libcosmic Wayland panel applets for Hack the Planet OS"
+
+[[bin]]
+name = "cosmic-applet-htp-net-gui"
+path = "src/bin/cosmic-applet-htp-net-gui.rs"
+
+[[bin]]
+name = "cosmic-applet-htp-status-gui"
+path = "src/bin/cosmic-applet-htp-status-gui.rs"
+
+[dependencies]
+libcosmic = { git = "https://github.com/pop-os/libcosmic.git", default-features = false, features = ["applet", "tokio", "wayland"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

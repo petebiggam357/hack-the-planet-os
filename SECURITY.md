@@ -66,9 +66,9 @@ If you discover a vulnerability in `htp-os` (such as a `scope.yaml` bypass, MCP 
 
 ---
 
-## 5. Artifact Verification (SHA-256 & CycloneDX 1.5 SBOM)
+## 5. Artifact Verification (SHA-256, CycloneDX 1.5 SBOM, Sigstore & SLSA)
 
-Every CI/release-staging artifact set can be verified deterministically offline:
+Every CI/release-staging artifact set can be verified deterministically offline and cryptographically via Sigstore bundles / SLSA attestations:
 
 ```bash
 # 1. Regenerate deterministic CycloneDX 1.5 SBOM & SHA256SUMS (supports SOURCE_DATE_EPOCH)
@@ -77,8 +77,9 @@ python3 build/scripts/generate-sbom.py \
   --sha256sums build/out/SHA256SUMS \
   --artifacts-dir build/out
 
-# 2. Verify SHA-256 checksums for generated artifacts (.deb, live-build tarballs, SBOM)
-(cd build/out && sha256sum -c SHA256SUMS)
+# 2. Verify SHA-256 checksums, keyless *.sigstore.json bundles & optional GPG .asc signatures
+./build/scripts/verify-release-signatures.sh --dir build/out --dry-run
+./build/scripts/verify-release-signatures.sh --dir build/out --execute
 
 # 3. Inspect .deb package metadata and contents before installation
 dpkg-deb --info build/out/htp-cosmic-applets_0.0.1-alpha_*.deb

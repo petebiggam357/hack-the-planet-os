@@ -395,7 +395,7 @@ EOF
 title   Hack the Planet OS v${VERSION} (${FLAVOR_ID})
 linux   /casper/vmlinuz
 initrd  /casper/initrd
-options boot=casper quiet splash ---
+options boot=casper console=ttyS0,115200 console=tty0 quiet splash ---
 EOF
 
     BOOT_MB="$(du -sm "${ISO_STAGE}/casper/vmlinuz" "${ISO_STAGE}/casper/initrd" | awk '{s+=$1} END {print s+64}')"

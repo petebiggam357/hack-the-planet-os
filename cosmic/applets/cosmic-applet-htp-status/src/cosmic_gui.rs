@@ -111,6 +111,72 @@ pub fn format_panel_ipc_frame(state: &HtpStatusState, env_info: &WaylandPanelEnv
     )
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatusPopoverModel {
+    pub pill: String,
+    pub engagement: String,
+    pub scope_mode: String,
+    pub air_gap: bool,
+    pub ram_percent: u64,
+    pub vram_percent: u64,
+    pub gpu_backend: String,
+    pub quick_actions: Vec<(&'static str, &'static str)>,
+}
+
+fn percent_used(used: u64, total: u64) -> u64 {
+    if total == 0 {
+        0
+    } else {
+        (used.saturating_mul(100)) / total
+    }
+}
+
+pub fn build_popover_model(state: &HtpStatusState) -> StatusPopoverModel {
+    StatusPopoverModel {
+        pill: format_status_pill(state),
+        engagement: state
+            .engagement
+            .clone()
+            .unwrap_or_else(|| "none".to_string()),
+        scope_mode: state.scope_mode.clone(),
+        air_gap: state.air_gap,
+        ram_percent: percent_used(state.ram_used_mb, state.ram_total_mb),
+        vram_percent: percent_used(u64::from(state.vram_used_mb), u64::from(state.vram_total_mb)),
+        gpu_backend: state.gpu_backend.clone(),
+        quick_actions: vec![
+            ("Doctor Health Check", "htp doctor"),
+            ("Engagement Status", "htp-eng status"),
+            ("Verify Audit Chain", "htp-eng verify-audit"),
+        ],
+    }
+}
+
+pub fn format_popover_json(model: &StatusPopoverModel) -> String {
+    let actions_json: Vec<String> = model
+        .quick_actions
+        .iter()
+        .map(|(label, cmd)| {
+            format!(
+                "{{\"label\":\"{}\",\"command\":\"{}\"}}",
+                escape_json(label),
+                escape_json(cmd)
+            )
+        })
+        .collect();
+    format!(
+        "{{\"app_id\":\"{}\",\"surface\":\"cosmic-applet-popover\",\"pill\":\"{}\",\"engagement\":\"{}\",\"scope_mode\":\"{}\",\"air_gap\":{},\"ram_percent\":{},\"vram_percent\":{},\"gpu_backend\":\"{}\",\"quick_actions\":[{}]}}",
+        APP_ID,
+        escape_json(&model.pill),
+        escape_json(&model.engagement),
+        escape_json(&model.scope_mode),
+        model.air_gap,
+        model.ram_percent,
+        model.vram_percent,
+        escape_json(&model.gpu_backend),
+        actions_json.join(","),
+    )
+}
+
 pub fn dispatch_panel_ipc(
     state: &HtpStatusState,
     env_info: &WaylandPanelEnv,
@@ -235,5 +301,29 @@ mod tests {
         let received = server.join().expect("server thread");
         assert!(received.contains("\"protocol\":\"htp-cosmic-panel-v1\""));
         assert!(received.contains("\"gpu_backend\":\"nvidia-smi\""));
+    }
+
+    #[test]
+    fn test_status_popover_model_formats_telemetry_and_quick_actions() {
+        let state = HtpStatusState {
+            engagement: Some("purple-audit".to_string()),
+            scope_mode: "client".to_string(),
+            air_gap: true,
+            ram_used_mb: 8192,
+            ram_total_mb: 32768,
+            vram_used_mb: 4096,
+            vram_total_mb: 16384,
+            gpu_backend: "nvidia-smi".to_string(),
+            ..HtpStatusState::default()
+        };
+        let model = build_popover_model(&state);
+        assert_eq!(model.ram_percent, 25);
+        assert_eq!(model.vram_percent, 25);
+
+        let popover = format_popover_json(&model);
+        assert!(popover.contains("\"surface\":\"cosmic-applet-popover\""));
+        assert!(popover.contains("\"engagement\":\"purple-audit\""));
+        assert!(popover.contains("\"scope_mode\":\"client\""));
+        assert!(popover.contains("htp-eng verify-audit"));
     }
 }

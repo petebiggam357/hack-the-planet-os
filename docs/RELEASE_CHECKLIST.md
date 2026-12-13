@@ -36,6 +36,7 @@ Run every check below offline after the final edit:
   bash -n /tmp/htp-stage-verify/etc/htp-os/htp-provision.sh
   ```
 - [ ] **Git Executable Mode Bits (`100755`)**: Ensure all scripts in `bin/*`, `build/**/*.sh`, `build/scripts/*.py`, `build/iso/live-build-config/hooks/normal/*.hook.chroot`, `cosmic/opsec/*.sh`, and `cosmic/packaging/*.sh` are tracked as `100755` (`git ls-files -s`).
+- [ ] **Release Signature Verifier (`verify-release-signatures.sh`)**: Confirm `./build/scripts/verify-release-signatures.sh --dry-run` succeeds cleanly and `.sigstore.json` / optional `.asc` verification passes on release downloads.
 
 ---
 
@@ -112,5 +113,5 @@ The repository remains private at `v0.0.1-alpha` until **all** items below are c
 
 1. **Full Pop!_OS 24.04 Chroot ISO Builds**: End-to-end `live-build` + `distinst` assembly and UEFI boot verification across `core-amd64`, `full-amd64`, `core-amd64-nvidia`, `full-amd64-nvidia`, `core-arm64`, and `full-arm64`.
 2. **Appliance & ARM64 Hardware Sign-Off**: Packer builds for `vbox-ova-amd64` and `qemu-qcow2-amd64`, plus physical boot and runtime verification on Raspberry Pi 5 (`rpi5-arm64`) and NVIDIA Jetson (`jetson-arm64`).
-3. **Vendored `libcosmic` GUI Panel Widgets**: Online Pop!_OS build compiling `cosmic-applet-htp-net` and `cosmic-applet-htp-status` with `cosmic::applet` UI widgets alongside existing stdlib telemetry tests.
-4. **Signed Artifacts & External Review**: Detached GPG/cosign signatures for `SHA256SUMS` and `.deb`/`.iso` artifacts, plus an independent audit of `scope.py`, `mcp_server.py`, and `htp-ai-airgap.nft`.
+3. **Native `libcosmic` Wayland GUI Applets ([`cosmic/applets/libcosmic-native/`](../cosmic/applets/libcosmic-native/Cargo.toml))**: Build in an online Pop!_OS 24.04 environment via `./cosmic/packaging/build-debs.sh --with-libcosmic --out-dir build/out --execute` alongside the offline stdlib telemetry tests.
+4. **Signed Artifacts & External Review**: Verify Sigstore `*.sigstore.json` bundles, SLSA provenance attestations, and optional GPG `.asc` signatures via `./build/scripts/verify-release-signatures.sh --dir build/out --execute`, plus an independent audit of `scope.py`, `mcp_server.py`, and `htp-ai-airgap.nft`.

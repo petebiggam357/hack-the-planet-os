@@ -61,11 +61,13 @@ Staged package payload paths inside the `.deb`:
 
 ---
 
-## 3. Optional Online Pop!_OS `libcosmic` Panel Widget Integration
+## 3. Native `libcosmic` Wayland GUI Applets & Interactive Popover IPC
 
-To compile full graphical COSMIC panel applets in an **online Pop!_OS 24.04** build environment (with `libcosmic`, `cosmic-panel`, and Wayland development headers available):
+Two layers provide full COSMIC panel UI integration:
 
-1. Vendor or add `libcosmic` (`cosmic::app`, `cosmic::applet`, `cosmic::iced`) under `[dependencies]` in each crate's `Cargo.toml` (gated behind an optional Cargo feature such as `libcosmic-gui` so offline `cargo test` continues to pass without network access).
-2. Keep all telemetry parsing (`collect_net_state`, `collect_status`, `format_panel_badge`, `format_status_pill`, `build_htp_anon_command`) in the existing pure-Rust stdlib library functions.
-3. Wrap the telemetry state structs inside a `cosmic::Application` (`cosmic::applet::core::Window`) subscription that polls on a 2–5 second ticker and invokes `htp-anon.sh` via user confirmation for OpSec killswitch / Tor / MAC toggles.
-4. Install the resulting `.desktop` files (`com.htpos.CosmicAppletNet.desktop`, `com.htpos.CosmicAppletStatus.desktop`) into `/usr/share/applications/` and register their App IDs in COSMIC Panel settings.
+1. **Offline-safe `--features cosmic-gui` (`cosmic_gui.rs`)**: Compiles and passes tests **100% offline** (`cargo test --manifest-path cosmic/applets/Cargo.toml --features cosmic-gui --offline`), adding Wayland panel IPC frames, `NetPopoverModel` / `StatusPopoverModel` JSON builders, and allowlisted `handle_panel_action_request` validation (never accepting arbitrary shell commands).
+2. **Online native `libcosmic` workspace ([`libcosmic-native/`](libcosmic-native/Cargo.toml))**: Standalone `cosmic::Application` Wayland binaries (`cosmic-applet-htp-net-gui` and `cosmic-applet-htp-status-gui`) rendering interactive COSMIC panel pills, `autosize` Wayland popovers, and togglers backed by `/usr/bin/cosmic-applet-htp-{net,status} --json` and `/usr/libexec/htp-os/htp-anon.sh`. Build & bundle them into the `.deb` in an online Pop!_OS 24.04 environment via:
+
+```bash
+./cosmic/packaging/build-debs.sh --with-libcosmic --out-dir build/out --execute
+```

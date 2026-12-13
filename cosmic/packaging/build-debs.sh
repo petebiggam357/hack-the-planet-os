@@ -27,23 +27,26 @@ detect_arch() {
 }
 
 DRY_RUN=true
+WITH_LIBCOSMIC=false
 OUT_DIR="${SCRIPT_DIR}/out"
 ARCH="$(detect_arch)"
+LIBCOSMIC_MANIFEST="${APPLETS_DIR}/libcosmic-native/Cargo.toml"
 
 usage() {
     cat <<EOF
 Hack the Planet OS COSMIC .deb Packager v${VERSION}
 
 Usage:
-  build-debs.sh [--out-dir DIR] [--arch <amd64|arm64>] [--version VER] [--dry-run|--execute]
+  build-debs.sh [--out-dir DIR] [--arch <amd64|arm64>] [--version VER] [--with-libcosmic] [--dry-run|--execute]
 
 Options:
-  --out-dir DIR   Directory to write the built .deb package (default: ${SCRIPT_DIR}/out)
-  --arch ARCH     Target Debian architecture (default: detected '${ARCH}')
-  --version VER   Package version (default: HTP_VERSION, else 0.0.1-alpha). A single leading v is stripped.
-  --dry-run       Print packaging plan and staged layout without building (default)
-  --execute       Compile release binaries offline and build .deb via dpkg-deb (never installs)
-  -h, --help      Show this help message
+  --out-dir DIR     Directory to write the built .deb package (default: ${SCRIPT_DIR}/out)
+  --arch ARCH       Target Debian architecture (default: detected '${ARCH}')
+  --version VER     Package version (default: HTP_VERSION, else 0.0.1-alpha). A single leading v is stripped.
+  --with-libcosmic  Also build & bundle native libcosmic Wayland applet GUI binaries (requires online Pop!_OS build env)
+  --dry-run         Print packaging plan and staged layout without building (default)
+  --execute         Compile release binaries offline and build .deb via dpkg-deb (never installs)
+  -h, --help        Show this help message
 EOF
 }
 
@@ -60,6 +63,10 @@ while [[ $# -gt 0 ]]; do
         --version)
             VERSION="${2:?missing version after --version}"
             shift 2
+            ;;
+        --with-libcosmic)
+            WITH_LIBCOSMIC=true
+            shift
             ;;
         --dry-run)
             DRY_RUN=true
@@ -114,6 +121,7 @@ if [[ "${DRY_RUN}" == "true" ]]; then
   2. Stage Debian package root:
      - /usr/bin/cosmic-applet-htp-net
      - /usr/bin/cosmic-applet-htp-status
+$(if [[ "${WITH_LIBCOSMIC}" == "true" ]]; then echo "     - /usr/bin/cosmic-applet-htp-net-gui"; echo "     - /usr/bin/cosmic-applet-htp-status-gui"; fi)
      - /usr/libexec/htp-os/htp-anon.sh
      - /usr/share/applications/com.htpos.CosmicAppletNet.desktop
      - /usr/share/applications/com.htpos.CosmicAppletStatus.desktop
@@ -165,6 +173,16 @@ install -d "${STAGING_DIR}/usr/share/plymouth/themes/htp-os"
 
 install -m 0755 "${RELEASE_DIR}/cosmic-applet-htp-net" "${STAGING_DIR}/usr/bin/cosmic-applet-htp-net"
 install -m 0755 "${RELEASE_DIR}/cosmic-applet-htp-status" "${STAGING_DIR}/usr/bin/cosmic-applet-htp-status"
+if [[ "${WITH_LIBCOSMIC}" == "true" ]]; then
+    echo "[1b/3] Compiling native libcosmic GUI applets..."
+    cargo build --release --manifest-path "${LIBCOSMIC_MANIFEST}"
+    LIBCOSMIC_RELEASE_DIR="${APPLETS_DIR}/libcosmic-native/target/release"
+    for gui_bin in cosmic-applet-htp-net-gui cosmic-applet-htp-status-gui; do
+        if [[ -x "${LIBCOSMIC_RELEASE_DIR}/${gui_bin}" ]]; then
+            install -m 0755 "${LIBCOSMIC_RELEASE_DIR}/${gui_bin}" "${STAGING_DIR}/usr/bin/${gui_bin}"
+        fi
+    done
+fi
 install -m 0755 "${COSMIC_DIR}/opsec/htp-anon.sh" "${STAGING_DIR}/usr/libexec/htp-os/htp-anon.sh"
 
 install -m 0644 "${APPLETS_DIR}/desktop/com.htpos.CosmicAppletNet.desktop" "${STAGING_DIR}/usr/share/applications/com.htpos.CosmicAppletNet.desktop"

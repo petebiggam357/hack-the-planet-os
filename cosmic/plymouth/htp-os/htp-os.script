@@ -9,21 +9,27 @@ screen_h = Window.GetHeight();
 center_x = screen_w / 2;
 center_y = screen_h / 2;
 
+// Golden Pirate Owl & Olive Branch Crest (Nano Banana 3 asset)
+crest_raw = Image("htp-owl-crest.png");
+crest_img = crest_raw.Scale(220, 220);
+crest_sprite = Sprite(crest_img);
+crest_sprite.SetPosition(center_x - 110, center_y - 196, 10);
+
 // Primary brand headline (#F5C542 Burnished Metallic Gold)
 title_img = Image.Text("HACK THE PLANET OS", 0.961, 0.773, 0.259, 1.0, "JetBrains Mono Bold 24");
 title_sprite = Sprite(title_img);
-title_sprite.SetPosition(center_x - title_img.GetWidth() / 2, center_y - 72, 10);
+title_sprite.SetPosition(center_x - title_img.GetWidth() / 2, center_y + 38, 10);
 
 // Version & security posture subtitle (#CBD5E1 Tactical Steel)
 subtitle_img = Image.Text("v0.0.1-alpha  •  QUANTUM-FIRST PQC  •  NODE HTP-2600", 0.796, 0.835, 0.882, 1.0, "JetBrains Mono 11");
 subtitle_sprite = Sprite(subtitle_img);
-subtitle_sprite.SetPosition(center_x - subtitle_img.GetWidth() / 2, center_y - 34, 10);
+subtitle_sprite.SetPosition(center_x - subtitle_img.GetWidth() / 2, center_y + 76, 10);
 
 // Progress bar track (#12161F) and active phosphor CRT green fill (#00FF66)
 bar_w = 320;
 bar_h = 6;
 bar_x = center_x - bar_w / 2;
-bar_y = center_y + 12;
+bar_y = center_y + 114;
 
 track_img = Image(bar_w, bar_h);
 for (x = 0; x < bar_w; x++) {
@@ -91,6 +97,7 @@ fun display_normal_callback() {
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
 
 fun quit_callback() {
+    crest_sprite.SetOpacity(0);
     title_sprite.SetOpacity(0);
     subtitle_sprite.SetOpacity(0);
     track_sprite.SetOpacity(0);

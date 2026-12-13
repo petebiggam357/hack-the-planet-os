@@ -130,6 +130,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -173,6 +175,7 @@ jobs:
         run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "${GITHUB_OUTPUT}"
 
       - name: Build and push multi-arch OCI toolbox
+        id: push
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -184,6 +187,30 @@ jobs:
             ghcr.io/${{ steps.ns.outputs.owner }}/${{ matrix.toolbox }}:latest
           cache-from: type=gha,scope=ghcr-${{ matrix.toolbox }}
           cache-to: type=gha,mode=max,scope=ghcr-${{ matrix.toolbox }}
+
+      - name: Install Cosign for OCI signing
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign pushed multi-arch OCI toolbox digest
+        env:
+          COSIGN_YES: "true"
+          REPO_PRIVATE: ${{ github.event.repository.private != false }}
+        run: |
+          set -euo pipefail
+          tlog_flag="--tlog-upload=false"
+          if [[ "${REPO_PRIVATE}" == "false" ]]; then
+            tlog_flag="--tlog-upload=true"
+          fi
+          cosign sign --yes "${tlog_flag}" \
+            "ghcr.io/${{ steps.ns.outputs.owner }}/${{ matrix.toolbox }}@${{ steps.push.outputs.digest }}"
+
+      - name: Generate OCI SLSA provenance attestation
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/${{ steps.ns.outputs.owner }}/${{ matrix.toolbox }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
 
   build-images:
     name: Build ${{ matrix.target }}
@@ -252,6 +279,23 @@ jobs:
           esac
           ls -lh build/out/
 
+      - name: Run UEFI QEMU boot smoke test (amd64 ISO/QCOW2)
+        if: ${{ matrix.runner == 'ubuntu-24.04' && (matrix.kind == 'iso' || (matrix.kind == 'vm' && matrix.format == 'qcow2')) }}
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+          SMOKE_FMT="${{ matrix.kind == 'iso' && 'iso' || 'qcow2' }}"
+          ASSET="$(find build/out -maxdepth 1 -type f -name "*.${SMOKE_FMT}" | sort | head -n 1)"
+          if [[ -n "${ASSET}" ]]; then
+            ./build/scripts/qemu-smoke-test.sh \
+              --arch amd64 \
+              --format "${SMOKE_FMT}" \
+              --image "${ASSET}" \
+              --memory 2048 \
+              --timeout 90 \
+              --execute
+          fi
+
       - name: Package asset for GitHub Release / optional Cloudflare R2
         env:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
@@ -298,6 +342,8 @@ jobs:
     permissions:
       actions: read
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Download compiled image artifacts
         uses: actions/download-artifact@v4
@@ -306,8 +352,15 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Install Cosign for checksum signing
+        uses: sigstore/cosign-installer@v3
+
       - name: Upload images and checksums to GitHub Release
         env:
+          COSIGN_YES: "true"
+          REPO_PRIVATE: ${{ github.event.repository.private != false }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
           HTP_VERSION: ${{ needs.resolve-version.outputs.version }}
           HTP_PRERELEASE: ${{ needs.resolve-version.outputs.prerelease }}
           GH_TOKEN: ${{ github.token }}
@@ -318,7 +371,7 @@ jobs:
           TAG="v${HTP_VERSION}"
           OWNER_LC="${GITHUB_REPOSITORY_OWNER,,}"
 
-          mapfile -t upload_files < <(find dist -maxdepth 2 -type f ! -name 'SHA256SUMS-images.txt' | sort)
+          mapfile -t upload_files < <(find dist -maxdepth 2 -type f ! -name 'SHA256SUMS-images.txt*' | sort)
           if [[ ${#upload_files[@]} -lt 1 ]]; then
             echo "No packaged release assets found under dist/" >&2
             exit 1
@@ -326,9 +379,28 @@ jobs:
 
           (
             cd dist
-            find . -maxdepth 2 -type f ! -name 'SHA256SUMS-images.txt' -printf '%P\n' | sort | xargs sha256sum > SHA256SUMS-images.txt
+            find . -maxdepth 2 -type f ! -name 'SHA256SUMS-images.txt*' -printf '%P\n' | sort | xargs sha256sum > SHA256SUMS-images.txt
           )
-          upload_files+=("dist/SHA256SUMS-images.txt")
+          tlog_flag="--tlog-upload=false"
+          if [[ "${REPO_PRIVATE}" == "false" ]]; then
+            tlog_flag="--tlog-upload=true"
+          fi
+          cosign sign-blob --yes "${tlog_flag}" \
+            --bundle dist/SHA256SUMS-images.txt.sigstore.json \
+            dist/SHA256SUMS-images.txt
+          upload_files+=("dist/SHA256SUMS-images.txt" "dist/SHA256SUMS-images.txt.sigstore.json")
+
+          if [[ -n "${GPG_PRIVATE_KEY}" ]]; then
+            printf '%s' "${GPG_PRIVATE_KEY}" | gpg --batch --import
+            gpg_args=(--batch --yes --armor --detach-sign)
+            if [[ -n "${GPG_PASSPHRASE}" ]]; then
+              gpg_args+=(--pinentry-mode loopback --passphrase-fd 0)
+              printf '%s' "${GPG_PASSPHRASE}" | gpg "${gpg_args[@]}" -o dist/SHA256SUMS-images.txt.asc dist/SHA256SUMS-images.txt
+            else
+              gpg "${gpg_args[@]}" -o dist/SHA256SUMS-images.txt.asc dist/SHA256SUMS-images.txt
+            fi
+            upload_files+=("dist/SHA256SUMS-images.txt.asc")
+          fi
 
           if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
             flags=(--title "htp-os ${HTP_VERSION}" --notes "Automated multi-flavor build for ${TAG} (OCI toolboxes: ghcr.io/${OWNER_LC}/htp-box-*:${HTP_VERSION}).")
@@ -339,3 +411,9 @@ jobs:
           fi
 
           gh release upload "${TAG}" --repo "${REPO}" "${upload_files[@]}" --clobber
+
+      - name: Generate GitHub SLSA attestation for image checksums
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/SHA256SUMS-images.txt

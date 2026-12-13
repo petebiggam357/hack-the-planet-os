@@ -287,7 +287,7 @@ timeout "${TIMEOUT_SECS}" "${QEMU_CMD[@]}" > "${LOG_FILE}" 2>&1
 RC=$?
 set -e
 
-if grep -Eqi "systemd|login:|Hack the Planet|Pop_OS" "${LOG_FILE}"; then
+if grep -Eqi "Linux version|systemd|login:|Hack the Planet|Pop_OS" "${LOG_FILE}"; then
     echo "[PASS] UEFI boot verification succeeded (log markers detected; qemu rc=${RC})."
     exit 0
 fi

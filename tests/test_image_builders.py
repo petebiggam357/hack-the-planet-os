@@ -288,3 +288,25 @@ def test_build_release_images_workflow_validity() -> None:
         assert target in raw
     assert "ubuntu-24.04-arm" in raw
     assert "ubuntu-24.04" in raw
+    assert "sigstore/cosign-installer@v3" in raw
+    assert "actions/attest-build-provenance@v2" in raw
+    assert "id-token: write" in raw
+    assert "attestations: write" in raw
+    assert "qemu-smoke-test.sh" in raw
+
+
+def test_verify_release_signatures_script_dry_run() -> None:
+    verifier = REPO_ROOT / "build" / "scripts" / "verify-release-signatures.sh"
+    assert verifier.is_file()
+    assert os.access(verifier, os.X_OK)
+    subprocess.run(["bash", "-n", str(verifier)], check=True)
+
+    proc = subprocess.run(
+        ["bash", str(verifier), "--dir", str(REPO_ROOT), "--dry-run"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "[DRY-RUN]" in proc.stdout
+    assert "cosign verify-blob" in proc.stdout
