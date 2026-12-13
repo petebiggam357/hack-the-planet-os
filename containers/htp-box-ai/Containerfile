@@ -11,7 +11,7 @@ LABEL org.opencontainers.image.title="htp-box-ai" \
       org.opencontainers.image.description="First-party AI red-teaming and LLM security evaluation toolbox for Hack the Planet OS"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl git build-essential \
+        ca-certificates curl git build-essential rustc cargo pkg-config libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --upgrade pip \

@@ -198,7 +198,7 @@ if [[ "${ARCH}" == "amd64" ]]; then
     if [[ "${FORMAT}" == "iso" ]]; then
         DRIVE_ARGS=("-cdrom" "${IMAGE}" "-boot" "d")
     else
-        DRIVE_ARGS=("-drive" "if=virtio,format=qcow2,file=${IMAGE}")
+        DRIVE_ARGS=("-drive" "if=virtio,format=qcow2,snapshot=on,file=${IMAGE}")
     fi
 else
     QEMU_BIN="qemu-system-aarch64"
@@ -216,7 +216,7 @@ else
         )
     else
         DRIVE_ARGS=(
-            "-drive" "if=none,id=hd0,format=qcow2,file=${IMAGE}"
+            "-drive" "if=none,id=hd0,format=qcow2,snapshot=on,file=${IMAGE}"
             "-device" "virtio-blk-pci,drive=hd0"
         )
     fi

@@ -277,6 +277,7 @@ jobs:
               exit 2
               ;;
           esac
+          sudo chown -R "$(id -u):$(id -g)" build/out
           ls -lh build/out/
 
       - name: Run UEFI QEMU boot smoke test (amd64 ISO/QCOW2)

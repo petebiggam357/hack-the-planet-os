@@ -10,8 +10,8 @@ LABEL org.opencontainers.image.title="htp-box-cloud" \
       org.opencontainers.image.description="First-party multi-cloud CSPM, Kubernetes auditing, container SBOM, and git secret scanning toolbox"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl git jq golang-go \
-        python3 python3-pip python3-venv \
+        ca-certificates curl git jq golang-go build-essential \
+        python3 python3-dev python3-pip python3-venv libffi-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 ENV GOPATH="/opt/go"

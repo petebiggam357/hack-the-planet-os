@@ -22,7 +22,8 @@ RUN go install github.com/owasp-amass/amass/v4/...@latest \
 
 RUN python3 -m venv /opt/htp-osint \
     && /opt/htp-osint/bin/pip install --no-cache-dir --upgrade pip \
-    && /opt/htp-osint/bin/pip install --no-cache-dir theHarvester sherlock-project maigret spiderfoot fierce
+    && /opt/htp-osint/bin/pip install --no-cache-dir theHarvester sherlock-project maigret fierce \
+    && git clone --depth 1 https://github.com/smicallef/spiderfoot.git /opt/spiderfoot
 
 ENV PATH="/opt/htp-osint/bin:/opt/go/bin:${PATH}"
 WORKDIR /workspace

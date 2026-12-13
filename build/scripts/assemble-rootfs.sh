@@ -367,7 +367,7 @@ if [[ -n "${STAGED_TREE}" && -d "${STAGED_TREE}" ]]; then
     if [[ -d "${STAGED_TREE}/config/includes.chroot" ]]; then
         cp -a "${STAGED_TREE}/config/includes.chroot/." "${ROOTFS_DIR}/"
     fi
-    if [[ -d "${STAGED_TREE}/rootfs" ]]; then
+    if [[ -d "${STAGED_TREE}/rootfs" && "$(realpath "${STAGED_TREE}/rootfs")" != "$(realpath "${ROOTFS_DIR}")" ]]; then
         cp -a "${STAGED_TREE}/rootfs/." "${ROOTFS_DIR}/"
     fi
     if [[ -f "${STAGED_TREE}/htp-flavor.env" ]]; then
