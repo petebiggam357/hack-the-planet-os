@@ -28,6 +28,7 @@ toolboxes:
       - vbox-ova-amd64
       - qemu-qcow2-amd64
       - rpi5-arm64
+      - jetson-arm64
 
   htp-box-web:
     image: "localhost/htp/htp-box-web:0.0.1-alpha"
@@ -53,6 +54,7 @@ toolboxes:
       - vbox-ova-amd64
       - qemu-qcow2-amd64
       - rpi5-arm64
+      - jetson-arm64
 
   htp-box-ad:
     image: "localhost/htp/htp-box-ad:0.0.1-alpha"
@@ -207,3 +209,203 @@ toolboxes:
       - system76-arm64
       - vbox-ova-amd64
       - qemu-qcow2-amd64
+
+  htp-box-osint:
+    image: "localhost/htp/htp-box-osint:0.0.1-alpha"
+    containerfile: "containers/htp-box-osint/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party OSINT, subdomain mapping, DNS reconnaissance, and attack-surface discovery toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - amass
+      - theHarvester
+      - sherlock
+      - maigret
+      - spiderfoot
+      - recon-ng
+      - dnsx
+      - fierce
+      - gau
+      - waybackurls
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-vuln:
+    image: "localhost/htp/htp-box-vuln:0.0.1-alpha"
+    containerfile: "containers/htp-box-vuln/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party template vulnerability scanning, CVE auditing, and web scanner toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - nuclei
+      - nikto
+      - wapiti
+      - trivy
+      - grype
+      - lynis
+      - sqlmap
+      - nosqlmap
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-exploit:
+    image: "localhost/htp/htp-box-exploit:0.0.1-alpha"
+    containerfile: "containers/htp-box-exploit/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party exploitation frameworks, ExploitDB lookup, ROP tooling, and C2 client toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - msfconsole
+      - msfvenom
+      - searchsploit
+      - sliver-client
+      - pwn
+      - ROPgadget
+      - chisel
+      - ligolo-proxy
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-crack:
+    image: "localhost/htp/htp-box-crack:0.0.1-alpha"
+    containerfile: "containers/htp-box-crack/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party GPU/CPU password auditing, custom wordlist synthesis, and credential testing toolbox"
+    gpu_passthrough: true
+    host_network: true
+    exported_binaries:
+      - hashcat
+      - john
+      - hydra
+      - medusa
+      - ncrack
+      - cewl
+      - crunch
+      - cupp
+      - nth
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-wireless:
+    image: "localhost/htp/htp-box-wireless:0.0.1-alpha"
+    containerfile: "containers/htp-box-wireless/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party 802.11 Wi-Fi, BLE, sub-GHz SDR telemetry, and RFID security assessment toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - aircrack-ng
+      - wifite
+      - bettercap
+      - hcxdumptool
+      - hcxpcapngtool
+      - kismet
+      - rtl_433
+      - proxmark3
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+      - rpi5-arm64
+
+  htp-box-cloud:
+    image: "localhost/htp/htp-box-cloud:0.0.1-alpha"
+    containerfile: "containers/htp-box-cloud/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "First-party multi-cloud CSPM, Kubernetes auditing, container SBOM, and git secret scanning toolbox"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - trivy
+      - grype
+      - syft
+      - trufflehog
+      - gitleaks
+      - scout
+      - prowler
+      - pacu
+      - kube-hunter
+      - kube-bench
+      - cloudfox
+    included_in_flavors:
+      - full-amd64
+      - full-amd64-nvidia
+      - full-arm64
+      - system76-amd64
+      - system76-amd64-nvidia
+      - system76-arm64
+      - vbox-ova-amd64
+      - qemu-qcow2-amd64
+
+  htp-box-ext:
+    image: "localhost/htp/htp-box-ext:0.0.1-alpha"
+    containerfile: "containers/htp-box-ext/Containerfile"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    description: "Quarantined rootless extended security sandbox for long-tail legacy utilities without host APT pollution"
+    gpu_passthrough: false
+    host_network: true
+    exported_binaries:
+      - htp-ext-run
+      - hping3
+      - arp-scan
+      - dnsenum
+      - dnsrecon
+      - enum4linux-ng
+      - nbtscan
+      - sslyze
+      - wafw00f
+      - whatweb
+      - gobuster
+      - foremost
+      - scalpel
+    included_in_flavors: []

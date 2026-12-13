@@ -7,9 +7,12 @@ flavors:
     bootloader: "systemd-boot"
     size_budget_gb: 4.5
     nvidia_driver: false
+    tool_profile: "default"
+    lazy_arsenal_shims: true
+    prebaked_wordlists: []
     prebaked_toolboxes: []
     prebaked_ai_tier: null
-    description: "Lean Live/Install ISO for amd64 systems; pulls OCI toolboxes and GGUF models on demand"
+    description: "Lean Live/Install ISO for amd64 systems; ships default (~150) core tools + lazy arsenal shims on demand"
 
   core-amd64-nvidia:
     tier: "core"
@@ -18,17 +21,25 @@ flavors:
     bootloader: "systemd-boot"
     size_budget_gb: 5.0
     nvidia_driver: true
+    tool_profile: "default"
+    lazy_arsenal_shims: true
+    prebaked_wordlists: []
     prebaked_toolboxes: []
     prebaked_ai_tier: null
-    description: "Lean Live/Install ISO for NVIDIA amd64 systems with pre-integrated CUDA & container toolkit"
+    description: "Lean Live/Install ISO for NVIDIA amd64 systems with pre-integrated CUDA, default toolset & lazy arsenal shims"
 
   full-amd64:
     tier: "full"
     arch: "amd64"
     format: "iso"
     bootloader: "systemd-boot"
-    size_budget_gb: 11.0
+    size_budget_gb: 11.8
     nvidia_driver: false
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -38,16 +49,27 @@ flavors:
       - htp-box-blue
       - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready Live/Install ISO with all 8 amd64 toolboxes and 7B/8B Q4 local model"
+    description: "Air-gap ready Live/Install ISO with all 14 amd64 domain toolboxes, large (~350+) arsenal, wordlists, and 7B/8B Q4 local model"
 
   full-amd64-nvidia:
     tier: "full"
     arch: "amd64"
     format: "iso"
     bootloader: "systemd-boot"
-    size_budget_gb: 11.5
+    size_budget_gb: 12.2
     nvidia_driver: true
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -57,8 +79,14 @@ flavors:
       - htp-box-blue
       - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "gpu-mid"
-    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 8 toolboxes, and 7B/8B Q4 model"
+    description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 14 domain toolboxes, large arsenal, wordlists, and 7B/8B Q4 model"
 
   core-arm64:
     tier: "core"
@@ -67,17 +95,25 @@ flavors:
     bootloader: "systemd-boot"
     size_budget_gb: 4.2
     nvidia_driver: false
+    tool_profile: "default"
+    lazy_arsenal_shims: true
+    prebaked_wordlists: []
     prebaked_toolboxes: []
     prebaked_ai_tier: null
-    description: "Lean UEFI ARM64 ISO for Apple Silicon VMs (UTM/Parallels) and ARM64 workstations"
+    description: "Lean UEFI ARM64 ISO for Apple Silicon VMs (UTM/Parallels) and ARM64 workstations with lazy arsenal shims"
 
   full-arm64:
     tier: "full"
     arch: "arm64"
     format: "iso"
     bootloader: "systemd-boot"
-    size_budget_gb: 10.5
+    size_budget_gb: 11.2
     nvidia_driver: false
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -87,16 +123,27 @@ flavors:
       - htp-box-blue
       - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "cpu-lite"
-    description: "Air-gap ready UEFI ARM64 ISO with all 8 ARM64 toolboxes and 3B Q4 local model"
+    description: "Air-gap ready UEFI ARM64 ISO with all 14 ARM64 domain toolboxes, large arsenal, wordlists, and 3B Q4 local model"
 
   vbox-ova-amd64:
     tier: "full"
     arch: "amd64"
     format: "ova"
     bootloader: "systemd-boot"
-    size_budget_gb: 12.0
+    size_budget_gb: 12.4
     nvidia_driver: false
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -104,17 +151,29 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "cpu-lite"
-    description: "Pre-configured VirtualBox OVA appliance with guest additions and full toolbox stack"
+    description: "Pre-configured VirtualBox OVA appliance with guest additions and all 14 domain toolboxes"
 
   qemu-qcow2-amd64:
     tier: "full"
     arch: "amd64"
     format: "qcow2"
     bootloader: "systemd-boot"
-    size_budget_gb: 11.5
+    size_budget_gb: 12.0
     nvidia_driver: false
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -122,9 +181,16 @@ flavors:
       - htp-box-re
       - htp-box-ai
       - htp-box-blue
+      - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "cpu-lite"
-    description: "Pre-configured QEMU/KVM QCOW2 image with SPICE/VirtIO agents"
+    description: "Pre-configured QEMU/KVM & Proxmox QCOW2 appliance with SPICE/VirtIO agents and all 14 domain toolboxes"
 
   rpi5-arm64:
     tier: "edge"
@@ -133,12 +199,17 @@ flavors:
     bootloader: "rpi-uboot"
     size_budget_gb: 5.5
     nvidia_driver: false
+    tool_profile: "top25"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
       - htp-box-blue
+      - htp-box-wireless
     prebaked_ai_tier: "cpu-lite"
-    description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image"
+    description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image with top25 essentials + net/web/blue/wireless toolboxes"
 
   jetson-arm64:
     tier: "edge-ai"
@@ -147,10 +218,15 @@ flavors:
     bootloader: "jetson-uefi"
     size_budget_gb: 8.0
     nvidia_driver: true
+    tool_profile: "top25"
+    lazy_arsenal_shims: true
+    prebaked_wordlists: []
     prebaked_toolboxes:
       - htp-box-ai
+      - htp-box-net
+      - htp-box-web
     prebaked_ai_tier: "jetson-cuda"
-    description: "NVIDIA Jetson Orin / JetPack CUDA edge AI hacking appliance overlay"
+    description: "NVIDIA Jetson Orin / JetPack CUDA edge AI hacking appliance overlay with top25 essentials + ai/net/web toolboxes"
 
   iot-arm64:
     tier: "iot-nano"
@@ -159,10 +235,13 @@ flavors:
     bootloader: "rpi-uboot"
     size_budget_gb: 0.85
     nvidia_driver: false
+    tool_profile: "top25"
+    lazy_arsenal_shims: false
+    prebaked_wordlists: []
     prebaked_toolboxes:
       - htp-box-iot
     prebaked_ai_tier: "edge-nano"
-    description: "Sub-900 MB headless ARM64 IoT SBC drop-box & Blue Team edge sensor image"
+    description: "Sub-900 MB headless ARM64 IoT SBC drop-box & Blue Team edge sensor image with top25 compact hardware/sensor tools"
 
   iot-amd64:
     tier: "iot-nano"
@@ -171,19 +250,27 @@ flavors:
     bootloader: "systemd-boot"
     size_budget_gb: 0.90
     nvidia_driver: false
+    tool_profile: "top25"
+    lazy_arsenal_shims: false
+    prebaked_wordlists: []
     prebaked_toolboxes:
       - htp-box-iot
     prebaked_ai_tier: "edge-nano"
-    description: "Sub-900 MB headless x86_64 IoT field probe & Blue Team edge sensor ISO"
+    description: "Sub-900 MB headless x86_64 IoT field probe & Blue Team edge sensor ISO with top25 compact hardware/sensor tools"
 
   system76-amd64:
     tier: "system76"
     arch: "amd64"
     format: "iso"
     bootloader: "systemd-boot"
-    size_budget_gb: 11.2
+    size_budget_gb: 11.8
     nvidia_driver: false
     system76_drivers: true
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -193,17 +280,28 @@ flavors:
       - htp-box-blue
       - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "cpu-lite"
-    description: "Dedicated System76 amd64 ISO (Lemur Pro, Darter Pro, Pangolin, Thelio) with System76 DKMS/power/scheduler /etc optimization and all 8 toolboxes"
+    description: "Dedicated System76 amd64 ISO (Lemur Pro, Darter Pro, Pangolin, Thelio) with DKMS/power/scheduler tuning and all 14 toolboxes"
 
   system76-amd64-nvidia:
     tier: "system76"
     arch: "amd64"
     format: "iso"
     bootloader: "systemd-boot"
-    size_budget_gb: 11.8
+    size_budget_gb: 12.4
     nvidia_driver: true
     system76_drivers: true
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -213,17 +311,28 @@ flavors:
       - htp-box-blue
       - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "gpu-mid"
-    description: "Dedicated System76 NVIDIA ISO optimized for Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with CUDA, DKMS/power/scheduler, and all 8 toolboxes"
+    description: "Dedicated System76 NVIDIA ISO optimized for Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with CUDA, DKMS tuning, and all 14 toolboxes"
 
   system76-arm64:
     tier: "system76"
     arch: "arm64"
     format: "iso"
     bootloader: "systemd-boot"
-    size_budget_gb: 11.0
+    size_budget_gb: 11.6
     nvidia_driver: false
     system76_drivers: true
+    tool_profile: "large"
+    lazy_arsenal_shims: true
+    prebaked_wordlists:
+      - rockyou
+      - exploitdb-index
     prebaked_toolboxes:
       - htp-box-net
       - htp-box-web
@@ -233,5 +342,11 @@ flavors:
       - htp-box-blue
       - htp-box-iot
       - htp-box-chain
+      - htp-box-osint
+      - htp-box-vuln
+      - htp-box-exploit
+      - htp-box-crack
+      - htp-box-wireless
+      - htp-box-cloud
     prebaked_ai_tier: "gpu-mid"
-    description: "Dedicated System76 Thelio Astra ARM64 workstation ISO with System76 IO/power/scheduler optimization, all 8 toolboxes, and gpu-mid AI tier"
+    description: "Dedicated System76 Thelio Astra ARM64 workstation ISO with System76 IO/power/scheduler optimization, all 14 toolboxes, and gpu-mid AI tier"

@@ -72,7 +72,36 @@ def test_htp_subcommand_dispatch(tmp_path: Path) -> None:
 
 def test_bin_htp_wrappers_executable() -> None:
     repo_root = find_repo_root()
-    for binary in ("htp", "htp-blue", "htp-chain", "htp-iot", "htp-pqc", "htp-report", "htp-toolbox"):
+    for binary in ("htp", "htp-banner", "htp-blue", "htp-chain", "htp-iot", "htp-pkg", "htp-pqc", "htp-report", "htp-toolbox"):
         res = subprocess.run([str(repo_root / "bin" / binary), "--version"], capture_output=True, text=True, check=False)
         assert res.returncode == 0, res.stderr
         assert __version__ in res.stdout
+
+
+def test_htp_banner_plain_and_full() -> None:
+    from htp.banner import art_lines, art_width
+
+    runner = CliRunner()
+    res = runner.invoke(cli, ["banner", "--plain", "--width", "80"])
+    assert res.exit_code == 0, res.output
+    assert "H A C K   T H E   P L A N E T   O S" in res.output
+    assert all(len(line) <= 80 for line in res.output.splitlines())
+
+    res_wide = runner.invoke(cli, ["banner", "--plain", "--width", "120"])
+    assert res_wide.exit_code == 0, res_wide.output
+    assert "█" in res_wide.output
+
+    res_full = runner.invoke(cli, ["banner", "--plain", "--full"])
+    assert res_full.exit_code == 0, res_full.output
+    full_lines = res_full.output.splitlines()
+    assert art_width() > 200
+    for raw in art_lines():
+        assert raw in full_lines
+    assert __version__ in res_full.output
+
+
+def test_htp_no_subcommand_shows_help_without_banner_when_piped() -> None:
+    res = CliRunner().invoke(cli, [])
+    assert res.exit_code == 0, res.output
+    assert "Commands:" in res.output
+    assert "banner" in res.output

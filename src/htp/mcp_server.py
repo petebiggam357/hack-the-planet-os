@@ -19,6 +19,7 @@ from htp.chain import decode_evm_calldata, trace_transaction_graph
 from htp.eng import ENGAGEMENT_SUBDIRS, get_engagements_root, resolve_engagement_dir
 from htp.iot import triage_firmware_image
 from htp.kb import CATEGORIES, get_default_kb_path, search_kb
+from htp.pkg import collect_pkg_status, search_tools
 from htp.pqc import audit_pqc_posture
 from htp.scope import ScopeEnforcer, compute_approval_token, load_scope, verify_audit_log
 
@@ -424,6 +425,25 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "htp_tool_search",
+        "description": "Read-only: search the first-party Hack the Planet OS security tool arsenal (`manifests/tool-catalog.yaml`) by keyword, category, bundle profile (top25/default/large/arsenal), or GUI filter.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "default": ""},
+                "category": {"type": "string"},
+                "profile": {"type": "string", "enum": ["top25", "default", "large", "arsenal"]},
+                "gui_only": {"type": "boolean", "default": False},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
+            },
+        },
+    },
+    {
+        "name": "htp_tool_catalog_status",
+        "description": "Read-only: summarize all 15 security tool categories, 4 profiles, 15 multi-arch OCI toolboxes, wordlists, and locally detected binaries.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
 ]
 
 
@@ -693,6 +713,23 @@ class HtpMcpServer:
         if name == "htp_pqc_audit":
             raw_root = args.get("root") or "/"
             return audit_pqc_posture(root=Path(str(raw_root)), repo_root=self.repo_root)
+
+        if name == "htp_tool_search":
+            try:
+                hits = search_tools(
+                    query=str(args.get("query") or ""),
+                    category=args.get("category"),
+                    profile=args.get("profile"),
+                    gui_only=bool(args.get("gui_only", False)),
+                    repo_root=self.repo_root,
+                )
+            except click.ClickException as exc:
+                raise ValueError(exc.message) from exc
+            limit = max(1, min(int(args.get("limit", 25)), 100))
+            return {"count": len(hits), "tools": hits[:limit]}
+
+        if name == "htp_tool_catalog_status":
+            return collect_pkg_status(repo_root=self.repo_root)
 
         raise ValueError(f"Unknown tool: {name}")
 

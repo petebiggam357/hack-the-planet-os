@@ -1,0 +1,29 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# First-party multi-arch OSINT & passive recon toolbox (linux/amd64, linux/arm64)
+FROM ubuntu:24.04
+
+ARG TARGETARCH
+ENV DEBIAN_FRONTEND=noninteractive
+
+LABEL org.opencontainers.image.title="htp-box-osint" \
+      org.opencontainers.image.version="0.0.1-alpha" \
+      org.opencontainers.image.description="First-party OSINT, subdomain mapping, DNS reconnaissance, and attack-surface discovery toolbox"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl git dnsutils whois golang-go \
+        python3 python3-pip python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV GOPATH="/opt/go"
+RUN go install github.com/owasp-amass/amass/v4/...@latest \
+    && go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest \
+    && go install github.com/lc/gau/v2/cmd/gau@latest \
+    && go install github.com/tomnomnom/waybackurls@latest
+
+RUN python3 -m venv /opt/htp-osint \
+    && /opt/htp-osint/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/htp-osint/bin/pip install --no-cache-dir theHarvester sherlock-project maigret spiderfoot fierce
+
+ENV PATH="/opt/htp-osint/bin:/opt/go/bin:${PATH}"
+WORKDIR /workspace
+CMD ["/bin/bash"]

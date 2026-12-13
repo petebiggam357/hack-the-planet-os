@@ -108,6 +108,8 @@ def test_generate_sbom_cyclonedx_and_determinism(tmp_path: Path) -> None:
     assert meta_props["htp:pqc_mandatory"] == "true"
     assert meta_props["htp:allow_downgrade"] == "false"
     assert "htp:manifest_sha256:manifests/pqc-crypto.yaml" in meta_props
+    assert "htp:manifest_sha256:manifests/tool-catalog.yaml" in meta_props
+    assert {"htp-box-osint", "htp-box-exploit", "htp-box-cloud", "htp-box-ext"}.issubset(names)
 
     sums_lines = sums_file.read_text(encoding="utf-8").strip().splitlines()
     sums_map = {line.split("  ", 1)[1]: line.split("  ", 1)[0] for line in sums_lines}

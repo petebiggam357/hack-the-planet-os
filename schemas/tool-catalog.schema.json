@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hacktheplanetos.org/schemas/tool-catalog.schema.json",
+  "title": "Hack the Planet OS First-Party Tool Arsenal Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "arsenal_target_count", "categories", "profiles", "wordlists", "tools"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "0.0.1-alpha"
+    },
+    "arsenal_target_count": {
+      "type": "integer",
+      "minimum": 100
+    },
+    "categories": {
+      "type": "object",
+      "minProperties": 15,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "default_box"],
+        "properties": {
+          "name": { "type": "string", "minLength": 2 },
+          "description": { "type": "string", "minLength": 4 },
+          "default_box": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "required": ["top25", "default", "large", "arsenal"],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "target_tool_count", "size_budget_gb", "lazy_shims"],
+        "properties": {
+          "description": { "type": "string", "minLength": 4 },
+          "target_tool_count": { "type": "integer", "minimum": 10 },
+          "size_budget_gb": { "type": "number", "minimum": 0.1 },
+          "lazy_shims": { "type": "boolean" }
+        }
+      }
+    },
+    "wordlists": {
+      "type": "object",
+      "required": ["rockyou", "exploitdb-index", "seclists"],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "size_mb", "prebaked_in_profiles", "install_path", "source_url", "sha256_mode"],
+        "properties": {
+          "description": { "type": "string", "minLength": 4 },
+          "size_mb": { "type": "number", "minimum": 1 },
+          "prebaked_in_profiles": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["top25", "default", "large", "arsenal"] }
+          },
+          "install_path": { "type": "string", "pattern": "^/" },
+          "source_url": { "type": "string", "pattern": "^https://" },
+          "sha256_mode": { "type": "string", "enum": ["release-checksum", "git-commit-verify", "manifest-pin"] }
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category", "profiles", "delivery", "box", "binaries", "gui", "arches", "air_gap_ready", "description"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "minLength": 2 },
+          "profiles": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "enum": ["top25", "default", "large", "arsenal"] }
+          },
+          "delivery": {
+            "type": "string",
+            "enum": ["apt-noble", "go", "cargo", "uv", "flatpak", "toolbox", "ext-sandbox"]
+          },
+          "box": { "type": ["string", "null"] },
+          "binaries": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "gui": { "type": "boolean" },
+          "arches": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "enum": ["amd64", "arm64"] }
+          },
+          "air_gap_ready": { "type": "boolean" },
+          "description": { "type": "string", "minLength": 4 }
+        }
+      }
+    }
+  }
+}

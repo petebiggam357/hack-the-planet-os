@@ -15,6 +15,8 @@ from rich.table import Table
 from htp import __version__
 from htp.ai import cli as ai_cli
 from htp.audit import cli as audit_cli
+from htp.banner import cli as banner_cli
+from htp.banner import print_banner
 from htp.blue import cli as blue_cli
 from htp.chain import cli as chain_cli
 from htp.eng import cli as eng_cli
@@ -24,6 +26,8 @@ from htp.kb import cli as kb_cli
 from htp.lab import cli as lab_cli
 from htp.manifests import detect_hardware, find_repo_root, validate_all_manifests
 from htp.mcp_server import cli as mcp_cli
+from htp.pkg import cli as pkg_cli
+from htp.pkg import collect_pkg_status
 from htp.pqc import cli as pqc_cli
 from htp.report import cli as report_cli
 from htp.scope import load_scope, verify_audit_log
@@ -138,14 +142,23 @@ def collect_doctor_report(
             "total": len(DOCTOR_TOOLCHAIN_BINARIES),
             "binaries": toolchain,
         },
+        "tool_catalog": collect_pkg_status(repo_root=root),
         "engagement": engagement_status,
     }
 
 
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.group(
+    context_settings={"help_option_names": ["-h", "--help"]},
+    invoke_without_command=True,
+)
 @click.version_option(version=__version__, prog_name="htp")
-def cli() -> None:
+@click.pass_context
+def cli(ctx: click.Context) -> None:
     """Hack the Planet OS unified operator CLI (`htp`)."""
+    if ctx.invoked_subcommand is None:
+        if sys.stdout.isatty():
+            print_banner()
+        click.echo(ctx.get_help())
 
 
 @cli.command("version")
@@ -196,6 +209,14 @@ def cmd_doctor(root: Path | None, as_json: bool) -> None:
         f"Present: {', '.join(present) or 'none'} | Missing: {', '.join(missing) or 'none'}",
     )
 
+    cat = diag.get("tool_catalog", {})
+    if cat:
+        table.add_row(
+            "Tool Arsenal Catalog",
+            f"[green]{cat.get('catalog_tool_count', 0)} CURATED[/green]",
+            f"{cat.get('category_count', 15)} categories | {cat.get('toolbox_count', 15)} toolboxes | {cat.get('arsenal_target_count', 600)}+ target parity",
+        )
+
     eng = diag["engagement"]
     if eng["active"] is None:
         eng_badge = "[yellow]NONE[/yellow]"
@@ -226,6 +247,9 @@ cli.add_command(iot_cli, name="iot")
 cli.add_command(report_cli, name="report")
 cli.add_command(pqc_cli, name="pqc")
 cli.add_command(toolbox_cli, name="toolbox")
+cli.add_command(pkg_cli, name="tools")
+cli.add_command(pkg_cli, name="pkg")
+cli.add_command(banner_cli, name="banner")
 
 
 def main() -> None:

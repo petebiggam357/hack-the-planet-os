@@ -37,6 +37,7 @@ EXPECTED_MANIFESTS: dict[str, list[str]] = {
         "groups",
         "etc_configs",
     ],
+    "tool-catalog.yaml": ["version", "arsenal_target_count", "categories", "profiles", "wordlists", "tools"],
     "flavors.yaml": ["version", "flavors"],
 }
 
@@ -302,6 +303,38 @@ def validate_all_manifests(repo_root: Path | None = None) -> list[str]:
                     errors.append(f"pqc-crypto.yaml: missing etc_configs template '{src_rel}'")
                 if not str(target_path).startswith("/etc/"):
                     errors.append(f"pqc-crypto.yaml: etc_configs target '{target_path}' must start with '/etc/'")
+
+    # Cross-check first-party tool catalog against schema and toolboxes.yaml
+    catalog_doc = loaded.get("tool-catalog.yaml")
+    catalog_schema_path = root / "schemas" / "tool-catalog.schema.json"
+    if not catalog_schema_path.is_file():
+        errors.append(f"Missing tool-catalog JSON schema: {catalog_schema_path}")
+    elif catalog_doc:
+        try:
+            cat_schema = json.loads(catalog_schema_path.read_text(encoding="utf-8"))
+            jsonschema.Draft202012Validator.check_schema(cat_schema)
+            validator = jsonschema.Draft202012Validator(cat_schema)
+            for verr in sorted(validator.iter_errors(catalog_doc), key=lambda e: list(e.path)):
+                errors.append(f"tool-catalog.yaml: {verr.message}")
+        except (json.JSONDecodeError, jsonschema.SchemaError) as exc:
+            errors.append(f"Invalid tool-catalog.schema.json: {exc}")
+
+        cat_ids = set((catalog_doc.get("categories") or {}).keys())
+        prof_ids = set((catalog_doc.get("profiles") or {}).keys())
+        seen_tool_ids: set[str] = set()
+        for tool in catalog_doc.get("tools") or []:
+            tid = str(tool.get("id", ""))
+            if tid in seen_tool_ids:
+                errors.append(f"tool-catalog.yaml: duplicate tool id '{tid}'")
+            seen_tool_ids.add(tid)
+            if tool.get("category") not in cat_ids:
+                errors.append(f"tool-catalog.yaml:{tid}: unknown category '{tool.get('category')}'")
+            for prof in tool.get("profiles") or []:
+                if prof not in prof_ids:
+                    errors.append(f"tool-catalog.yaml:{tid}: unknown profile '{prof}'")
+            box_ref = tool.get("box")
+            if box_ref and toolbox_names and box_ref not in toolbox_names:
+                errors.append(f"tool-catalog.yaml:{tid}: unknown toolbox '{box_ref}'")
 
     return errors
 

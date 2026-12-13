@@ -91,7 +91,7 @@ def test_blockchain_forensics_manifest_and_toolbox() -> None:
     assert groups["compliance_reporting"]["tools"] == ["htp-report", "graphviz"]
 
     toolboxes = load_manifest("toolboxes.yaml", root)["toolboxes"]
-    assert len(toolboxes) == 8
+    assert len(toolboxes) == 15
     assert "htp-box-chain" in toolboxes
     chain_box = toolboxes["htp-box-chain"]
     assert set(chain_box["platforms"]) == {"linux/amd64", "linux/arm64"}
@@ -124,6 +124,32 @@ def test_ai_tier_recommendation() -> None:
     assert recommend_ai_tier("amd64", "nvidia", 8.0) == "gpu-mid"
     assert recommend_ai_tier("amd64", "nvidia", 24.0) == "gpu-pro"
     assert recommend_ai_tier("arm64", "nvidia", 16.0, is_jetson=True) == "jetson-cuda"
+
+
+def test_tool_catalog_manifest_integrity() -> None:
+    root = find_repo_root()
+    catalog = load_manifest("tool-catalog.yaml", root)
+    assert catalog["version"] == "0.0.1-alpha"
+    assert catalog["arsenal_target_count"] >= 600
+    assert len(catalog["categories"]) == 15
+    assert set(catalog["profiles"]) == {"top25", "default", "large", "arsenal"}
+    assert set(catalog["wordlists"]) == {"rockyou", "exploitdb-index", "seclists"}
+    assert len(catalog["tools"]) >= 100
+
+    toolboxes = load_manifest("toolboxes.yaml", root)["toolboxes"]
+    for new_box in (
+        "htp-box-osint",
+        "htp-box-vuln",
+        "htp-box-exploit",
+        "htp-box-crack",
+        "htp-box-wireless",
+        "htp-box-cloud",
+        "htp-box-ext",
+    ):
+        assert new_box in toolboxes, f"Missing new toolbox {new_box}"
+        cf_path = root / toolboxes[new_box]["containerfile"]
+        assert cf_path.is_file(), f"Missing Containerfile for {new_box}: {cf_path}"
+        assert set(toolboxes[new_box]["platforms"]) == {"linux/amd64", "linux/arm64"}
 
 
 def test_first_party_brand_purity() -> None:

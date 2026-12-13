@@ -13,6 +13,7 @@ FLAVORS_FILE="${REPO_ROOT}/manifests/flavors.yaml"
 
 FLAVOR="core"
 ARCH="amd64"
+TOOL_PROFILE_OVERRIDE=""
 DRY_RUN=true
 PREPARE_TREE_DIR=""
 
@@ -21,12 +22,13 @@ usage() {
 Hack the Planet OS ISO Builder v${VERSION}
 
 Usage:
-  build-iso.sh --flavor <core|full|system76> --arch <amd64|amd64-nvidia|arm64> [--version VER] [--dry-run|--execute] [--prepare-tree DIR]
+  build-iso.sh --flavor <core|full|system76> --arch <amd64|amd64-nvidia|arm64> [--version VER] [--tool-profile <top25|default|large|arsenal>] [--dry-run|--execute] [--prepare-tree DIR]
 
 Options:
-  --flavor             ISO flavor tier (core ~4.5 GB, full ~11 GB air-gap ready, system76 ~11-11.8 GB System76-tuned)
+  --flavor             ISO flavor tier (core ~4.5 GB, full ~11-12 GB air-gap ready, system76 ~11.6-12.4 GB System76-tuned)
   --arch               Target architecture profile (amd64, amd64-nvidia, arm64)
   --version VER        Product version stamped into the tree (default: HTP_VERSION, else 0.0.1-alpha)
+  --tool-profile       Override flavor tool profile (top25, default, large, arsenal)
   --dry-run            Print validated build plan without invoking live-build (default)
   --execute            Run live-build + distinst + systemd-boot ISO assembly (requires root & Pop!_OS build deps)
   --prepare-tree DIR   Stage a complete Pop!_OS 24.04 live-build workspace into DIR (non-root, offline-safe)
@@ -45,6 +47,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --version)
             VERSION="${2:?missing version after --version}"
+            shift 2
+            ;;
+        --tool-profile)
+            TOOL_PROFILE_OVERRIDE="${2:?missing tool profile}"
             shift 2
             ;;
         --dry-run)
@@ -178,16 +184,19 @@ prepare_live_build_tree() {
         cp -a "${system76_src}/." "${target_dir}/config/includes.chroot/usr/share/htp-os/system76/"
     fi
 
-    python3 - "${FLAVORS_FILE}" "${FLAVOR_ID}" "${FLAVOR}" "${ARCH}" "${VERSION}" "${ISO_NAME}" "${target_dir}/htp-flavor.env" <<'PY'
+    python3 - "${FLAVORS_FILE}" "${FLAVOR_ID}" "${FLAVOR}" "${ARCH}" "${VERSION}" "${ISO_NAME}" "${target_dir}/htp-flavor.env" "${TOOL_PROFILE_OVERRIDE}" <<'PY'
 import sys
 import yaml
 
-flavors_path, flavor_id, flavor_tier, target_arch, version, iso_name, env_path = sys.argv[1:8]
+flavors_path, flavor_id, flavor_tier, target_arch, version, iso_name, env_path, tool_profile_override = sys.argv[1:9]
 with open(flavors_path, "r", encoding="utf-8") as fh:
     data = yaml.safe_load(fh)
 
 cfg = data["flavors"][flavor_id]
 boxes = ",".join(cfg.get("prebaked_toolboxes", []) or [])
+wordlists = ",".join(cfg.get("prebaked_wordlists", []) or [])
+tool_profile = tool_profile_override or cfg.get("tool_profile") or ("large" if flavor_tier in ("full", "system76") else "default")
+lazy_shims = "true" if cfg.get("lazy_arsenal_shims", True) else "false"
 ai_tier = cfg.get("prebaked_ai_tier") or "on-demand"
 nvidia = "true" if cfg.get("nvidia_driver") else "false"
 s76_drivers = "true" if cfg.get("system76_drivers") else "false"
@@ -210,6 +219,9 @@ lines = [
     f"HTP_SYSTEM76_DRIVERS={s76_drivers}",
     "HTP_PQC_MANDATORY=true",
     "HTP_ALLOW_DOWNGRADE=false",
+    f"HTP_TOOL_PROFILE={tool_profile}",
+    f"HTP_LAZY_ARSENAL_SHIMS={lazy_shims}",
+    f'HTP_PREBAKED_WORDLISTS="{wordlists}"',
     f'HTP_PREBAKED_TOOLBOXES="{boxes}"',
     f'HTP_PREBAKED_AI_TIER="{ai_tier}"',
     f'HTP_ISO_NAME="{iso_name}"',

@@ -1,0 +1,28 @@
+# Hack the Planet OS (htp-os) v0.0.1-alpha
+# First-party multi-arch vulnerability & CVE scanning toolbox (linux/amd64, linux/arm64)
+FROM ubuntu:24.04
+
+ARG TARGETARCH
+ENV DEBIAN_FRONTEND=noninteractive
+
+LABEL org.opencontainers.image.title="htp-box-vuln" \
+      org.opencontainers.image.version="0.0.1-alpha" \
+      org.opencontainers.image.description="First-party template vulnerability scanning, CVE auditing, and web scanner toolbox"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl git nikto sqlmap lynis golang-go \
+        python3 python3-pip python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV GOPATH="/opt/go"
+RUN go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest \
+    && curl -fsSL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin \
+    && curl -fsSL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b /usr/local/bin
+
+RUN python3 -m venv /opt/htp-vuln \
+    && /opt/htp-vuln/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/htp-vuln/bin/pip install --no-cache-dir wapiti3
+
+ENV PATH="/opt/htp-vuln/bin:/opt/go/bin:${PATH}"
+WORKDIR /workspace
+CMD ["/bin/bash"]

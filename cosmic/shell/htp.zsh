@@ -27,6 +27,7 @@ fi
 # ---------------------------------------------------------------------------
 alias htp-doc='htp doctor'
 alias htp-ver='htp version'
+alias htp-motd='htp banner'
 alias htp-val='htp-setup validate'
 alias htp-hw='htp-setup detect-hw'
 
@@ -48,6 +49,8 @@ alias htp-rep-ls='htp-report list'
 alias htp-box-ls='htp-toolbox list'
 alias htp-box-st='htp-toolbox status'
 alias htp-box-run='htp-toolbox run'
+alias htp-pkg-s='htp-pkg search'
+alias htp-pkg-st='htp-pkg status'
 
 alias htp-ai-st='htp-ai status'
 alias htp-lab-ls='htp-lab list'
@@ -92,10 +95,10 @@ htp-kb-find() {
     htp-kb search "$*"
 }
 
-# Run an interactive shell or command inside one of the 5 htp-box-* OCI toolboxes
+# Run an interactive shell or command inside one of the 15 htp-box-* OCI toolboxes
 htp-box-enter() {
     if [ $# -lt 1 ]; then
-        echo "Usage: htp-box-enter <htp-box-net|htp-box-web|htp-box-ad|htp-box-re|htp-box-ai> [cmd...]" >&2
+        echo "Usage: htp-box-enter <htp-box-name> [cmd...]  (run 'htp-toolbox list' for all 15 toolboxes)" >&2
         return 2
     fi
     local box="$1"
@@ -118,3 +121,14 @@ htp-env() {
     printf 'HTP_ACTIVE_ENGAGEMENT=%s\n' "${active_eng:-"(none)"}"
     printf 'HTP_AIR_GAP=%s\n' "$HTP_AIR_GAP"
 }
+
+# HACK THE PLANET OS login banner (opt-out with HTP_BANNER=0; auto-fits terminal width)
+htp-banner-motd() {
+    if [ "${HTP_BANNER:-1}" = "1" ] && [ -t 1 ] && command -v htp >/dev/null 2>&1; then
+        htp banner 2>/dev/null || true
+    fi
+}
+if [[ -o interactive ]] && [ -z "${HTP_BANNER_SHOWN:-}" ]; then
+    export HTP_BANNER_SHOWN=1
+    htp-banner-motd
+fi

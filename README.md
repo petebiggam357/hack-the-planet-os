@@ -14,7 +14,7 @@
 
 <p align="center">
   <strong>First-party Pop!_OS 24.04 COSMIC Purple Team security distribution engineered to be AI-native, AI-red-teaming native, Blue Team / DFIR ready, Quantum-First PQC encrypted, and sub-1 GB IoT edge ready.</strong><br/>
-  Zero Repo Pollution • Mandatory Quantum-First PQC (Zero Downgrade) • Red + Blue + AI Defense + IoT Nano + Blockchain Forensics • 17-Tool MCP Hub • Dual-Track ISO / OVA / ARM64 / Headless IoT
+  Zero Repo Pollution • Mandatory Quantum-First PQC (Zero Downgrade) • 600+ First-Party Tool Arsenal • Red + Blue + AI Defense + IoT Nano + Blockchain Forensics • 19-Tool MCP Hub • Dual-Track ISO / OVA / QCOW2 / ARM64 / Headless IoT
 </p>
 
 ---
@@ -32,10 +32,10 @@
 |   Blue/Defense: htp-blue (Sigma Hunt, IOC, Harden Audit, Triage, AI Guard)  |
 +-----------------------------------------------------------------------------+
 | LAYER 3: AI-Native OS Layer (Local-First GPU + Air-Gap + MCP Hub)           |
-|   Ollama / llama.cpp • Edge-Nano -> GPU-Pro Tiers • 17-Tool htp-mcp Hub     |
+|   Ollama / llama.cpp • Edge-Nano -> GPU-Pro Tiers • 19-Tool htp-mcp Hub     |
 +-----------------------------------------------------------------------------+
-| LAYER 2: First-Party Security Core & Multi-Arch OCI Toolboxes               |
-|   Native/IoT Core + htp-box-{net,web,ad,re,ai,blue,iot,chain} + htp-{pqc,eng,iot,chain} |
+| LAYER 2: First-Party Security Core, 600+ Arsenal & 15 Multi-Arch Toolboxes  |
+|   Native/IoT Core + htp-pkg + 14 Domain Boxes + htp-box-ext + htp-* CLIs    |
 +-----------------------------------------------------------------------------+
 | LAYER 1: Pop!_OS 24.04 LTS + COSMIC (Rust DE + System76 Kernel & GPUs)      |
 |   Mandatory Quantum-First PQC (LUKS2 XTS-512+ML-KEM-1024) • Applets • OpSec |
@@ -48,8 +48,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INSTALLATION.md](docs/IN
 
 | Component | Entry Point / Path | Purpose |
 | :--- | :--- | :--- |
-| **Unified Operator CLI** | [`bin/htp`](bin/htp) | Umbrella CLI providing `htp version`, `htp doctor` (manifests, hardware/VRAM tier, 14-binary toolchain, active engagement), and subcommands (`setup`, `pqc`, `eng`, `mcp`, `kb`, `lab`, `ai`, `audit`, `blue`, `chain`, `iot`, `report`, `toolbox`). |
-| **Transformer & Validator** | [`bin/htp-setup`](bin/htp-setup) | Validates all 11 manifests (`core-native`, `iot-nano`, `ai-native`, `ai-redteam`, `blue-team`, `blockchain-forensics`, `pqc-crypto`, `toolboxes`, `cosmic-ux`, `system76`, `flavors`), detects host OS/GPU/VRAM tier & System76 DMI hardware, previews provisioning (`--flavor core\|full\|iot\|system76`, `--with-system76/--no-with-system76`, `--ai-tier edge-nano\|...`, `--dry-run` default), and stages chroot trees with mandatory Quantum-First PQC `/etc` configs via `apply --execute --target-root <dir>`. |
+| **Unified Operator CLI & Banner** | [`bin/htp`](bin/htp), [`bin/htp-banner`](bin/htp-banner) | Umbrella CLI providing `htp version`, `htp banner` (custom operator ASCII art + `HACK THE PLANET OS` title, `--full`/`--width`/`--plain`), `htp doctor` (manifests, tool arsenal, hardware/VRAM tier, 14-binary toolchain, active engagement), and subcommands (`setup`, `pqc`, `eng`, `mcp`, `kb`, `lab`, `ai`, `audit`, `blue`, `chain`, `iot`, `report`, `toolbox`, `tools`, `pkg`). |
+| **Tool Arsenal Manager** | [`bin/htp-pkg`](bin/htp-pkg) | Manages **129 curated / 600+ total arsenal tools** across 15 categories (`manifests/tool-catalog.yaml`) and 4 bundle profiles (`top25`, `default`, `large`, `arsenal`), routing cleanly to Pop!_OS `noble` APT, Go/Rust/`uv`, 14 domain OCI toolboxes, or the quarantined `htp-box-ext` sandbox—with lazy air-gap-aware host shims (`HTP_AIR_GAP`), XDG `.desktop` export, and `rockyou` / `exploitdb-index` / on-demand `seclists` wordlists. |
+| **Transformer & Validator** | [`bin/htp-setup`](bin/htp-setup) | Validates all 12 manifests (`core-native`, `iot-nano`, `ai-native`, `ai-redteam`, `blue-team`, `blockchain-forensics`, `pqc-crypto`, `toolboxes`, `tool-catalog`, `cosmic-ux`, `system76`, `flavors`), detects host OS/GPU/VRAM tier & System76 DMI hardware, previews provisioning (`--flavor core\|full\|iot\|system76`, `--with-system76/--no-with-system76`, `--ai-tier edge-nano\|...`, `--dry-run` default), and stages chroot trees with mandatory Quantum-First PQC `/etc` configs via `apply --execute --target-root <dir>`. |
 | **Mandatory Quantum-First PQC** | [`bin/htp-pqc`](bin/htp-pqc) | Enforces zero-downgrade Post-Quantum Cryptography (`manifests/pqc-crypto.yaml`, `allow_downgrade: false`): mandatory LUKS2 AES-256-XTS-512 + Argon2id + SHA-512 + ML-KEM-1024 key wrapping, encrypted swap, PQC-only SSH KEX (`mlkem768x25519-sha256`, `sntrup761x25519-sha512@openssh.com`), TLS 1.3 ML-KEM groups (`X25519MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM1024`), Rosenpass WireGuard PSKs, and `ML-DSA-87`/`SLH-DSA-SHA2-256s` signing (`policy`, `validate-config`, read-only `luks-plan`, `audit`). |
 | **Blockchain Forensics & DFIR** | [`bin/htp-chain`](bin/htp-chain) | Offline multi-chain forensics & auditing engine for Bitcoin, Ethereum EVM, XRPL, and Solana (`classify` with EIP-55/Base58Check/Bech32/XRPL checksums, `trace` fund-flow graph + peel/wash-loop/1-hop & 2-hop taint + Mermaid, `decode-calldata` drainer risk detector, `audit-contract` Solidity scanner, and `artifact-scan` redacted wallet/keystore/BIP-39 scanner). |
 | **IoT & Hardware Security** | [`bin/htp-iot`](bin/htp-iot) | Headless IoT & hardware security engine (`firmware-triage` static SquashFS/U-Boot/GZIP/XZ/ELF/JFFS2 + PEM/credential/daemon scanner, `bus-check` read-only UART/SPI/I2C/CAN/HCI enumerator, and `sensor-config` hardened `htp-iot-sensor.service` + `htp-iot-drop.nft` generator). |
@@ -58,10 +59,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INSTALLATION.md](docs/IN
 | **Offline AI Security Auditor** | [`bin/htp-audit`](bin/htp-audit) | Static `model-scan` (`.pkl`/`.pt`/`.bin` via `pickletools.genops`, `.safetensors` bounds, `.gguf` metadata/SSTI), live stdio `mcp-audit`, and `rag-audit` corpus scanner. |
 | **Engagement Manager** | [`bin/htp-eng`](bin/htp-eng) | Scaffolds scoped workspaces (`loot/`, `scans/`, `notes/`, `evidence/`, `reports/`), writes schema-validated `scope.yaml` (with optional `expires_at` / `--ttl-hours` ROE expiry & `limits.max_rate_pps`), and manages SHA-256 hash-chained `audit.jsonl`. |
 | **Automated Report Generator** | [`bin/htp-report`](bin/htp-report) | Generates Markdown (`<eng>-report.md`) and self-contained dark-mode HTML (`<eng>-report.html`) reports in `reports/` with SHA-256 `audit.jsonl` attestation, Nmap/Nuclei findings, and artifact inventory. |
-| **Scope-Guarded MCP Hub** | [`bin/htp-mcp`](bin/htp-mcp) | JSON-RPC 2.0 MCP stdio server exposing 17 tools: Nmap XML / Nuclei JSONL parsers, loot inventory, audit verification, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_pqc_audit`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`, and fail-closed `scope.yaml` expiry, `ai_policy.air_gap` loopback, `limits.max_rate_pps` rate-capped, and HITL/lab-guarded scan execution. |
+| **Scope-Guarded MCP Hub** | [`bin/htp-mcp`](bin/htp-mcp) | JSON-RPC 2.0 MCP stdio server exposing 19 tools: Nmap XML / Nuclei JSONL parsers, loot inventory, audit verification, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_pqc_audit`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`, `htp_tool_search`, `htp_tool_catalog_status`, and fail-closed `scope.yaml` expiry, `ai_policy.air_gap` loopback, `limits.max_rate_pps` rate-capped, and HITL/lab-guarded scan execution. |
 | **Offline Knowledge Base** | [`bin/htp-kb`](bin/htp-kb) | Zero-network SQLite FTS5 (`porter unicode61`) security playbook database seeded with 34 curated entries across 12 categories (Linux PrivEsc, Web/API, MITRE ATT&CK, OWASP Top 10, OWASP LLM & Agentic AI, `blue-dfir`, `blue-detection`, `blue-hardening`, `ai-defense`, `iot-hardware`, `blockchain-forensics`, `pqc-crypto`). |
 | **Offline AI Practice Labs** | [`bin/htp-lab`](bin/htp-lab) | Loopback/stdio vulnerable AI lab manager (`list`, `inspect`, `start --dry-run`, `stop --dry-run`) backing [`prompt-injection-lab`](labs/prompt-injection-lab/README.md), [`mcp-tool-audit-lab`](labs/mcp-tool-audit-lab/README.md), and [`rag-poison-lab`](labs/rag-poison-lab/README.md). |
-| **Multi-Arch Toolbox Manager** | [`bin/htp-toolbox`](bin/htp-toolbox) | Manages the 8 first-party `linux/amd64` + `linux/arm64` OCI toolboxes (`htp-box-net`, `htp-box-web`, `htp-box-ad`, `htp-box-re`, `htp-box-ai`, `htp-box-blue`, `htp-box-iot`, `htp-box-chain`) backed by [`manifests/blue-team.yaml`](manifests/blue-team.yaml), [`manifests/iot-nano.yaml`](manifests/iot-nano.yaml), [`manifests/blockchain-forensics.yaml`](manifests/blockchain-forensics.yaml), and [`containers/`](containers/htp-box-chain/Containerfile). |
+| **Multi-Arch Toolbox Manager** | [`bin/htp-toolbox`](bin/htp-toolbox) | Manages the **15 first-party `linux/amd64` + `linux/arm64` OCI toolboxes**—14 domain boxes (`net`, `web`, `ad`, `re`, `ai`, `blue`, `iot`, `chain`, `osint`, `vuln`, `exploit`, `crack`, `wireless`, `cloud` on Ubuntu 24.04 / Debian 12) plus the quarantined `htp-box-ext` (`debian:testing-slim`) extended sandbox—backed by [`manifests/toolboxes.yaml`](manifests/toolboxes.yaml), [`manifests/blue-team.yaml`](manifests/blue-team.yaml), [`manifests/iot-nano.yaml`](manifests/iot-nano.yaml), [`manifests/blockchain-forensics.yaml`](manifests/blockchain-forensics.yaml), and [`containers/`](containers/htp-box-chain/Containerfile). |
 | **COSMIC Cyber UX & Packaging** | [`cosmic/`](cosmic/applets/README.md) | `htp-dark.ron` theme, operator shell dotfiles (`cosmic/shell/starship.toml`, `cosmic/shell/htp.zsh`), System76 `/etc` hardware templates (`cosmic/system76/`: `modules-load.d`, `modprobe.d`, `udev`, `system76-scheduler`, `system76-profiles.yaml`), pure-Rust stdlib `cosmic-applet-htp-net` & `cosmic-applet-htp-status` telemetry applets, `.desktop` entries, `build-debs.sh`, `htp-anon.sh`, Plymouth splash, and COSMIC Greeter config. |
 | **Build, SBOM & Release Pipeline** | [`build/`](build/scripts/generate-sbom.py) | Pop!_OS 24.04 `live-build` hooks (incl. `0120-htp-pqc-crypto.hook.chroot` & `0150-htp-system76.hook.chroot`) & `--prepare-tree` staging (`build/iso/`, emitting `HTP_PQC_MANDATORY=true` & `HTP_ALLOW_DOWNGRADE=false`), sub-1 GB headless IoT builder (`build/iot/build-iot.sh`), deterministic CycloneDX 1.5 SBOM & `SHA256SUMS` (`generate-sbom.py`), UEFI `qemu-smoke-test.sh`, [`.github/workflows/ci.yml`](.github/workflows/ci.yml), and [`.github/workflows/release-artifacts.yml`](.github/workflows/release-artifacts.yml). |
 
@@ -69,23 +70,25 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/INSTALLATION.md](docs/IN
 
 All artifacts are generated from [`manifests/flavors.yaml`](manifests/flavors.yaml):
 
-| Flavor ID | Target | Arch | Format / Bootloader | Size Budget |
-| :--- | :--- | :--- | :--- | :--- |
-| `core-amd64` | Desktop / Laptop | `amd64` | ISO (`systemd-boot`) | ~4.5 GB |
-| `core-amd64-nvidia` | NVIDIA CUDA Workstation | `amd64` | ISO (`systemd-boot`) | ~5.0 GB |
-| `full-amd64` | Air-Gap Live/Install USB | `amd64` | ISO (`systemd-boot`) | ~11.0 GB |
-| `full-amd64-nvidia` | Air-Gap NVIDIA Workstation | `amd64` | ISO (`systemd-boot`) | ~11.5 GB |
-| `core-arm64` | Apple Silicon VMs / ARM64 UEFI | `arm64` | ISO (`systemd-boot`) | ~4.2 GB |
-| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | ISO (`systemd-boot`) | ~10.5 GB |
-| `vbox-ova-amd64` | VirtualBox Appliance | `amd64` | `.ova` (`systemd-boot`) | ~12.0 GB |
-| `qemu-qcow2-amd64` | QEMU / KVM VM | `amd64` | `.qcow2` (`systemd-boot`) | ~11.5 GB |
-| `rpi5-arm64` | Raspberry Pi 5 Drop-Box | `arm64` | `.img.xz` (`rpi-uboot`) | ~5.5 GB |
-| `jetson-arm64` | NVIDIA Jetson Edge AI | `arm64` | Overlay (`jetson-uefi`) | ~8.0 GB |
-| `iot-arm64` | Headless ARM64 IoT SBC / Sensor | `arm64` | `.img.xz` (`rpi-uboot`, headless) | ~850 MB (`0.85 GB`) |
-| `iot-amd64` | Headless x86_64 IoT Probe / Sensor | `amd64` | ISO (`systemd-boot`, headless) | ~900 MB (`0.90 GB`) |
-| `system76-amd64` | System76 (Lemur / Darter / Pangolin / Thelio) | `amd64` | ISO (`systemd-boot`) | ~11.2 GB |
-| `system76-amd64-nvidia` | System76 NVIDIA (Oryx / Adder / Serval / Thelio) | `amd64` | ISO (`systemd-boot`) | ~11.8 GB |
-| `system76-arm64` | System76 Thelio Astra Workstation | `arm64` | ISO (`systemd-boot`) | ~11.0 GB |
+| Flavor ID | Target | Arch | Format / Bootloader | Size Budget | Tool Profile & Wordlists |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `core-amd64` | Desktop / Laptop | `amd64` | ISO (`systemd-boot`) | ~4.5 GB | `default` (~150 tools) + lazy shims |
+| `core-amd64-nvidia` | NVIDIA CUDA Workstation | `amd64` | ISO (`systemd-boot`) | ~5.0 GB | `default` (~150 tools) + lazy shims |
+| `full-amd64` | Air-Gap Live/Install USB | `amd64` | ISO (`systemd-boot`) | ~11.0 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `full-amd64-nvidia` | Air-Gap NVIDIA Workstation | `amd64` | ISO (`systemd-boot`) | ~11.5 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `core-arm64` | Apple Silicon VMs / ARM64 UEFI | `arm64` | ISO (`systemd-boot`) | ~4.2 GB | `default` (~150 tools) + lazy shims |
+| `full-arm64` | Air-Gap ARM64 Workstation | `arm64` | ISO (`systemd-boot`) | ~10.5 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `vbox-ova-amd64` | VirtualBox Appliance | `amd64` | `.ova` (`systemd-boot`) | ~12.0 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `qemu-qcow2-amd64` | QEMU / KVM VM | `amd64` | `.qcow2` (`systemd-boot`) | ~12.0 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `rpi5-arm64` | Raspberry Pi 5 Drop-Box | `arm64` | `.img.xz` (`rpi-uboot`) | ~5.5 GB | `top25` + `net`/`web`/`blue`/`wireless` + lazy shims |
+| `jetson-arm64` | NVIDIA Jetson Edge AI | `arm64` | Overlay (`jetson-uefi`) | ~8.0 GB | `top25` + `ai`/`net`/`web` + lazy shims |
+| `iot-arm64` | Headless ARM64 IoT SBC / Sensor | `arm64` | `.img.xz` (`rpi-uboot`, headless) | ~850 MB (`0.85 GB`) | `top25` + `iot` + lazy shims |
+| `iot-amd64` | Headless x86_64 IoT Probe / Sensor | `amd64` | ISO (`systemd-boot`, headless) | ~900 MB (`0.90 GB`) | `top25` + `iot` + lazy shims |
+| `system76-amd64` | System76 (Lemur / Darter / Pangolin / Thelio) | `amd64` | ISO (`systemd-boot`) | ~11.2 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `system76-amd64-nvidia` | System76 NVIDIA (Oryx / Adder / Serval / Thelio) | `amd64` | ISO (`systemd-boot`) | ~11.8 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+| `system76-arm64` | System76 Thelio Astra Workstation | `arm64` | ISO (`systemd-boot`) | ~11.0 GB | `large` (~350+ tools, 14 boxes, `rockyou` + `exploitdb-index`) |
+
+> On-demand `seclists` (~1.2 GB) can be fetched separately via `./bin/htp-pkg wordlists fetch seclists`.
 
 ## Dual-Mode Scope Enforcer
 
@@ -175,6 +178,13 @@ python3 build/scripts/generate-sbom.py --output /tmp/htp-os-0.0.1-alpha.cdx.json
 ./bin/htp-pqc validate-config --format luks2 --cipher aes-xts-plain64 --key-size 512 --kdf argon2id --hash sha512
 ./bin/htp-pqc luks-plan --device /dev/nvme0n1p3 --profile workstation --dry-run
 ./bin/htp pqc audit --root / --json
+
+# 13. Search, plan & export the 600+ First-Party Tool Arsenal (htp-pkg) and render the operator ASCII banner
+./bin/htp-pkg status
+./bin/htp-pkg search kerberos
+./bin/htp-pkg install large --dry-run
+./bin/htp-pkg export-shims --lazy --dry-run
+./bin/htp banner --width 100
 ```
 
 ## Screenshots Showcase
@@ -182,7 +192,7 @@ python3 build/scripts/generate-sbom.py --output /tmp/htp-os-0.0.1-alpha.cdx.json
 | Showcase | Preview |
 | :--- | :--- |
 | **Pop!_OS 24.04 COSMIC Desktop & Live OpSec Applets**<br/>`htp-dark.ron` GUI, HTP Mission Control, Sigma telemetry & expanded `cosmic-applet-htp-net` popover | ![Pop!_OS 24.04 COSMIC Desktop GUI](docs/screenshots/cosmic-desktop-concept.png) |
-| **COSMIC Cyber App Library & Toolbox Launcher**<br/>`Super + A` launcher unifying native GUI tools & 8 multi-arch Distrobox GUI shims | ![COSMIC Cyber App Library Launcher](docs/screenshots/desktop-app-launcher.png) |
+| **COSMIC Cyber App Library & Toolbox Launcher**<br/>`Super + A` launcher unifying native GUI tools & 15 multi-arch OCI toolboxes & XDG app shims | ![COSMIC Cyber App Library Launcher](docs/screenshots/desktop-app-launcher.png) |
 | **Purple-Team AI Copilot, Chain Graph & COSMIC Settings**<br/>Air-gapped Local AI HITL approval UI, `htp-chain` taint graph & System76 Power settings | ![Purple-Team AI Studio and COSMIC Settings](docs/screenshots/desktop-purple-ai-studio.png) |
 | **COSMIC Greeter & Mandatory Quantum-First PQC Unlock**<br/>`htp-greeter.ron` login enforcing LUKS2 AES-256-XTS-512 + Argon2id + ML-KEM-1024 | ![COSMIC Greeter Quantum-First PQC Login](docs/screenshots/desktop-greeter-pqc.png) |
 | **Web Portal & 4-Layer Architecture**<br/>Zero-CDN Golden Pirate Owl / ANSI BBS GitHub Pages site (`site/index.html`) | ![Hack the Planet OS Web Showcase](docs/screenshots/hero-landing.png) |
@@ -193,9 +203,10 @@ python3 build/scripts/generate-sbom.py --output /tmp/htp-os-0.0.1-alpha.cdx.json
 
 A self-contained, zero-CDN interactive web showcase lives in [`site/`](site/index.html) and deploys live to **[https://petebiggam357.github.io/hack-the-planet-os/](https://petebiggam357.github.io/hack-the-planet-os/)** via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on pushes to `main` touching `site/**` (or manual `workflow_dispatch`):
 
-- **Interactive 4-Layer Architecture & Flavor Matrix**: Inspect `core-amd64`, `full-amd64-nvidia`, `core-arm64`, `vbox-ova-amd64`, `rpi5-arm64`, `jetson-arm64`, `iot-arm64`, `system76-amd64-nvidia`, and `system76-arm64` (Thelio Astra) build profiles with System76 DKMS/Power/Scheduler `/etc` optimization.
+- **Interactive 4-Layer Architecture & Flavor Matrix**: Inspect all **10 target cards**—`core-amd64`, `full-amd64-nvidia`, `core-arm64`, `vbox-ova-amd64`, `qemu-qcow2-amd64`, `rpi5-arm64`, `jetson-arm64`, `iot-arm64`, `system76-amd64-nvidia`, and `system76-arm64` (Thelio Astra)—with System76 DKMS/Power/Scheduler `/etc` optimization.
+- **Interactive Tool Arsenal Explorer (`#tool-arsenal`)**: Filter all 129 curated / 600+ arsenal entries across 15 categories and 4 profiles (`top25`, `default`, `large`, `arsenal`) with delivery/toolbox badges and live `htp-pkg` install commands.
 - **Dual-Mode Scope Enforcer Simulator**: Test `client` HITL approval tokens vs `lab` RFC1918 containment with an offline pure-JS SHA-256 `audit.jsonl` verifier.
-- **CLI Suite & Gallery**: Interactive tabs for `htp`, `htp-setup`, `htp-pqc`, `htp-eng`, `htp-mcp` (17 tools), `htp-kb`, `htp-lab`, `htp-ai`, `htp-audit`, `htp-blue`, `htp-chain`, `htp-iot`, `htp-report`, and `htp-toolbox` alongside local copies of the showcase captures in [`site/assets/screenshots/`](site/assets/screenshots/).
+- **CLI Suite & Gallery**: Interactive tabs for `htp`, `htp-setup`, `htp-pqc`, `htp-eng`, `htp-mcp` (19 tools), `htp-kb`, `htp-lab`, `htp-ai`, `htp-audit`, `htp-blue`, `htp-chain`, `htp-iot`, `htp-report`, `htp-pkg`, and `htp-toolbox` alongside local copies of the showcase captures in [`site/assets/screenshots/`](site/assets/screenshots/).
 
 ## Release Staging, Governance & Verification
 
@@ -210,9 +221,11 @@ PYTHONPATH=src pytest -v
 cargo test --manifest-path cosmic/applets/Cargo.toml
 cargo test --manifest-path cosmic/applets/Cargo.toml --features cosmic-gui
 ./bin/htp doctor
+./bin/htp banner --width 100 --plain
 ./bin/htp-setup validate
+./bin/htp-pkg status
 ./bin/htp-pqc policy
 python3 build/scripts/generate-sbom.py --output /tmp/htp-sbom-check.json
 ```
 
-- Test coverage: **161 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_blue.py`, `tests/test_build_pipeline.py`, `tests/test_chain.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_iot.py`, `tests/test_iot_build.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_pqc.py`, `tests/test_public_hygiene.py`, `tests/test_public_workflows.py`, `tests/test_release_staging.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, `tests/test_system76.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`) and **20 Rust applet unit tests** with `--features cosmic-gui` (`12` + `8`).
+- Test coverage: **185 Python tests** across `tests/test_ai.py`, `tests/test_audit.py`, `tests/test_blue.py`, `tests/test_build_pipeline.py`, `tests/test_chain.py`, `tests/test_cli.py`, `tests/test_eng.py`, `tests/test_iot.py`, `tests/test_iot_build.py`, `tests/test_kb.py`, `tests/test_lab.py`, `tests/test_manifests.py`, `tests/test_mcp_server.py`, `tests/test_pkg.py`, `tests/test_pqc.py`, `tests/test_public_hygiene.py`, `tests/test_public_workflows.py`, `tests/test_release_staging.py`, `tests/test_release_version.py`, `tests/test_report.py`, `tests/test_scope.py`, `tests/test_setup.py`, `tests/test_system76.py`, and `tests/test_toolbox.py`, plus **16 Rust applet unit tests** (`10` in `cosmic-applet-htp-net` + `6` in `cosmic-applet-htp-status` via `cargo test --manifest-path cosmic/applets/Cargo.toml`) and **20 Rust applet unit tests** with `--features cosmic-gui` (`12` + `8`).

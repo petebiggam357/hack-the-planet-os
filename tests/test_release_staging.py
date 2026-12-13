@@ -41,7 +41,7 @@ def _parse_env_file(path: Path) -> dict[str, str]:
         (
             "full",
             "arm64",
-            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain",
+            "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain,htp-box-osint,htp-box-vuln,htp-box-exploit,htp-box-crack,htp-box-wireless,htp-box-cloud",
             "cpu-lite",
         ),
     ],
@@ -132,6 +132,7 @@ def test_build_iso_prepare_tree(
     assert env_map["HTP_ALLOW_DOWNGRADE"] == "false"
     assert env_map["HTP_PREBAKED_TOOLBOXES"] == expected_boxes
     assert env_map["HTP_PREBAKED_AI_TIER"] == expected_ai_tier
+    assert env_map["HTP_TOOL_PROFILE"] == ("default" if flavor == "core" else "large")
     assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-{flavor}-{arch}.iso"
 
 
@@ -204,9 +205,10 @@ def test_build_iso_system76_prepare_tree(
     assert env_map["HTP_PQC_MANDATORY"] == "true"
     assert env_map["HTP_ALLOW_DOWNGRADE"] == "false"
     assert env_map["HTP_PREBAKED_TOOLBOXES"] == (
-        "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain"
+        "htp-box-net,htp-box-web,htp-box-ad,htp-box-re,htp-box-ai,htp-box-blue,htp-box-iot,htp-box-chain,htp-box-osint,htp-box-vuln,htp-box-exploit,htp-box-crack,htp-box-wireless,htp-box-cloud"
     )
     assert env_map["HTP_PREBAKED_AI_TIER"] == "gpu-mid"
+    assert env_map["HTP_TOOL_PROFILE"] == "large"
     assert env_map["HTP_ISO_NAME"] == f"htp-os-0.0.1-alpha-system76-{arch}.iso"
 
 
@@ -379,7 +381,7 @@ def test_site_cli_tables_and_layout_guardrails() -> None:
     tabs_block_match = re.search(r"const CLI_TABS = \{(.*?)\n  \};", js, re.S)
     assert tabs_block_match is not None, "Could not locate CLI_TABS in site/app.js"
     tabs = re.findall(r'"(htp-[^"]+)":\s*\{(.*?)\n    \},', tabs_block_match.group(1), re.S)
-    assert len(tabs) == 14, f"Expected 14 CLI_TABS entries, found {len(tabs)}"
+    assert len(tabs) == 15, f"Expected 15 CLI_TABS entries, found {len(tabs)}"
 
     box_prefixes = ("┏", "┃", "┡", "│", "└", "┌", "├")
     col_markers = set("┏┓┗┛┃│┳┻┬┴┡┩╇┼├┤┌┐└┘")
@@ -417,7 +419,9 @@ def test_site_cli_tables_and_layout_guardrails() -> None:
             _assert_table_aligned(tab_name, table_rows)
 
     # 3. Verify synced repository counts inside CLI_TABS
-    assert "11 YAML manifests + scope.schema.json valid" in js
-    assert "Exposed Tools (17)" in js
+    assert "12 YAML manifests + scope.schema.json valid" in js
+    assert "Exposed Tools (19)" in js
+    assert "htp_tool_search" in js and "htp_tool_catalog_status" in js
+    assert "TOOL_CATALOG" in js and "qemu-qcow2-amd64" in js
     assert "34 curated playbooks across 12 categories" in js
     assert "htp-box-iot, htp-box-chain" in js

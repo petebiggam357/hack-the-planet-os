@@ -1633,3 +1633,109 @@ pre,
     padding: 44px 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Tool Arsenal Explorer
+   --------------------------------------------------------------------------- */
+.arsenal-controls {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.arsenal-pill {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.arsenal-pill:hover,
+.arsenal-pill.is-active {
+  color: var(--bg-obsidian);
+  background: #d4a017;
+  border-color: #d4a017;
+}
+
+.arsenal-select,
+.arsenal-search {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.55);
+  color: inherit;
+  min-width: 0;
+}
+
+.arsenal-search {
+  flex: 1 1 220px;
+}
+
+.arsenal-count {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 14px 0 8px;
+}
+
+.arsenal-cmdbar {
+  margin-bottom: 16px;
+}
+
+.arsenal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  max-height: 640px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.arsenal-grid > * {
+  min-width: 0;
+}
+
+.arsenal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(10, 10, 10, 0.75);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.arsenal-card:hover {
+  border-color: #d4a017;
+}
+
+.arsenal-name {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #d4a017;
+}
+
+.arsenal-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.arsenal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.arsenal-empty {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}

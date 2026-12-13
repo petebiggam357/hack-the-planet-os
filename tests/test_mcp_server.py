@@ -83,8 +83,10 @@ def test_mcp_initialize_and_tools_list(tmp_path: Path) -> None:
         "htp_chain_trace",
         "htp_chain_decode_calldata",
         "htp_pqc_audit",
+        "htp_tool_search",
+        "htp_tool_catalog_status",
     }.issubset(names)
-    assert len(names) == 17
+    assert len(names) == 19
 
 
 def test_mcp_parsers_and_path_traversal_block(tmp_path: Path) -> None:
@@ -567,3 +569,21 @@ def test_mcp_max_rate_pps_and_expiry_surfacing(tmp_path: Path) -> None:
     assert expired_run["structuredContent"]["allowed"] is False
     assert expired_run["structuredContent"]["decision"] == "DENY"
     assert "expired" in expired_run["structuredContent"]["reason"].lower()
+
+
+def test_mcp_tool_catalog_read_only_tools(tmp_path: Path) -> None:
+    server = HtpMcpServer(engagements_root=tmp_path)
+
+    search_res = _call_tool(server, 100, "htp_tool_search", {"query": "nmap"})
+    assert search_res["isError"] is False
+    search_data = search_res["structuredContent"]
+    assert search_data["count"] >= 1
+    assert any(item["id"] == "nmap" for item in search_data["tools"])
+
+    status_res = _call_tool(server, 101, "htp_tool_catalog_status", {})
+    assert status_res["isError"] is False
+    st = status_res["structuredContent"]
+    assert st["category_count"] == 15
+    assert st["toolbox_count"] == 15
+    assert st["catalog_tool_count"] >= 100
+    assert st["arsenal_target_count"] >= 600

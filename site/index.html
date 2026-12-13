@@ -22,6 +22,7 @@
         <ul class="nav-links">
           <li><a href="#architecture">Architecture</a></li>
           <li><a href="#flavors">Flavors</a></li>
+          <li><a href="#tool-arsenal">Arsenal</a></li>
           <li><a href="#scope-enforcer">Scope Enforcer</a></li>
           <li><a href="#cli-showcase">CLI Suite</a></li>
           <li><a href="#gallery">Gallery</a></li>
@@ -169,7 +170,7 @@
         </div>
 
         <div class="filter-bar" role="group" aria-label="Filter flavors by target capability">
-          <button type="button" class="filter-pill is-active" data-filter="all">All Targets (9)</button>
+          <button type="button" class="filter-pill is-active" data-filter="all">All Targets (10)</button>
           <button type="button" class="filter-pill" data-filter="amd64">amd64</button>
           <button type="button" class="filter-pill" data-filter="arm64">arm64</button>
           <button type="button" class="filter-pill" data-filter="system76">System76 Hardware</button>
@@ -237,9 +238,39 @@
           </div>
           <div class="policy-card">
             <h4>Serval WS / Oryx / Thelio (amd64) &amp; Thelio Astra (arm64)</h4>
-            <p>Dedicated <code>system76-amd64-nvidia</code> (Serval WS, Oryx Pro, Adder WS, Thelio — AMD &amp; Intel x86_64) and <code>system76-arm64</code> (Thelio Astra — Ampere ARM64 only) ISOs pack all 8 OCI toolboxes with DMI auto-detection in <code>htp-setup</code>.</p>
+            <p>Dedicated <code>system76-amd64-nvidia</code> (Serval WS, Oryx Pro, Adder WS, Thelio — AMD &amp; Intel x86_64) and <code>system76-arm64</code> (Thelio Astra — Ampere ARM64 only) ISOs pack all 14 domain OCI toolboxes with DMI auto-detection in <code>htp-setup</code>.</p>
           </div>
         </div>
+      </div>
+    </section>
+    <!-- Tool Arsenal Explorer -->
+    <section id="tool-arsenal" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">First-Party Tool Arsenal</div>
+          <h2 class="section-title">600+ Tools. 15 Toolboxes. Zero Host Pollution.</h2>
+          <p class="section-desc">
+            Every tool resolves from <code>manifests/tool-catalog.yaml</code> to Pop!_OS noble APT, Go/Rust/uv, one of 14 multi-arch domain OCI toolboxes, or the quarantined <code>htp-box-ext</code> sandbox. Profiles: <code>top25</code> (edge), <code>default</code> (~150, core ISOs), <code>large</code> (~350+, full/System76/OVA/QCOW2 + rockyou &amp; exploitdb-index), and <code>arsenal</code> (600+). <code>seclists</code> is fetched on demand.
+          </p>
+        </div>
+
+        <div class="filter-bar arsenal-controls" role="group" aria-label="Filter tool arsenal by profile">
+          <button type="button" class="arsenal-pill is-active" data-profile="all">All</button>
+          <button type="button" class="arsenal-pill" data-profile="top25">top25</button>
+          <button type="button" class="arsenal-pill" data-profile="default">default</button>
+          <button type="button" class="arsenal-pill" data-profile="large">large</button>
+          <button type="button" class="arsenal-pill" data-profile="arsenal">arsenal</button>
+          <select id="arsenal-category" class="arsenal-select" aria-label="Filter by category">
+            <option value="all">All 15 categories</option>
+          </select>
+          <input id="arsenal-search" class="arsenal-search" type="search" placeholder="Search tools (e.g. kerberos, sdr, yara)…" aria-label="Search tools" />
+        </div>
+
+        <p class="arsenal-count" id="arsenal-count" aria-live="polite"></p>
+        <div class="cmd-box arsenal-cmdbar">
+          <code id="arsenal-cmd">./bin/htp-pkg install default --dry-run</code>
+        </div>
+        <div class="arsenal-grid" id="arsenal-grid"></div>
       </div>
     </section>
 
@@ -370,6 +401,7 @@
           <button type="button" class="cli-tab" data-cli="htp-audit" role="tab">htp-audit</button>
           <button type="button" class="cli-tab" data-cli="htp-report" role="tab">htp-report</button>
           <button type="button" class="cli-tab" data-cli="htp-toolbox" role="tab">htp-toolbox</button>
+          <button type="button" class="cli-tab" data-cli="htp-pkg" role="tab">htp-pkg</button>
         </div>
 
         <div class="cli-showcase-grid">

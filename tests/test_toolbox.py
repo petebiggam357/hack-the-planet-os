@@ -28,6 +28,13 @@ def test_toolbox_list_and_status() -> None:
         "htp-box-blue",
         "htp-box-iot",
         "htp-box-chain",
+        "htp-box-osint",
+        "htp-box-vuln",
+        "htp-box-exploit",
+        "htp-box-crack",
+        "htp-box-wireless",
+        "htp-box-cloud",
+        "htp-box-ext",
     } == names
 
     res_status = runner.invoke(cli, ["status", "--json"])

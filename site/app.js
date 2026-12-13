@@ -181,7 +181,7 @@
       toolboxes: [],
       aiTier: "On-demand (detect-hw)",
       defaultModel: "Pulled on first setup",
-      description: "Lean Live/Install ISO for amd64 systems; pulls OCI toolboxes and GGUF models on demand.",
+      description: "Lean Live/Install ISO for amd64 systems; default (~150 tool) profile + lazy arsenal shims; pulls OCI toolboxes and GGUF models on demand.",
       planCmd: "./bin/htp-setup apply --flavor core --arch amd64 --dry-run",
       buildCmd: "./build/iso/build-iso.sh --flavor core --arch amd64 --dry-run",
       tags: ["all", "amd64"],
@@ -195,10 +195,10 @@
       bootloader: "systemd-boot",
       sizeGb: 11.5,
       nvidia: true,
-      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain"],
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain", "htp-box-osint", "htp-box-vuln", "htp-box-exploit", "htp-box-crack", "htp-box-wireless", "htp-box-cloud"],
       aiTier: "gpu-mid (6–16 GB VRAM)",
       defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
-      description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 8 toolboxes (incl. Blue/DFIR & Blockchain Forensics), and 7B/8B Q4 model.",
+      description: "Air-gap ready NVIDIA Workstation ISO with CUDA drivers, all 14 domain toolboxes, the large (~350+ tool) profile with rockyou + exploitdb-index, and 7B/8B Q4 model.",
       planCmd: "./bin/htp-setup apply --flavor full --arch amd64 --ai-tier gpu-mid --dry-run",
       buildCmd: "./build/iso/build-iso.sh --flavor full --arch amd64-nvidia --dry-run",
       tags: ["all", "amd64", "nvidia", "airgap"],
@@ -215,7 +215,7 @@
       toolboxes: [],
       aiTier: "On-demand (cpu-lite)",
       defaultModel: "Pulled on first setup",
-      description: "Lean UEFI ARM64 ISO for Apple Silicon VMs (UTM/Parallels) and ARM64 workstations.",
+      description: "Lean UEFI ARM64 ISO for Apple Silicon VMs (UTM/Parallels) and ARM64 workstations (default tool profile + lazy arsenal shims).",
       planCmd: "./bin/htp-setup apply --flavor core --arch arm64 --dry-run",
       buildCmd: "./build/iso/build-iso.sh --flavor core --arch arm64 --dry-run",
       tags: ["all", "arm64"],
@@ -229,10 +229,10 @@
       bootloader: "systemd-boot",
       sizeGb: 12.0,
       nvidia: false,
-      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-chain"],
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain", "htp-box-osint", "htp-box-vuln", "htp-box-exploit", "htp-box-crack", "htp-box-wireless", "htp-box-cloud"],
       aiTier: "cpu-lite (<=4 GB VRAM)",
       defaultModel: "qwen2.5-coder:3b-instruct-q4_K_M",
-      description: "Pre-configured VirtualBox OVA appliance with guest additions and full Purple-Team & Blockchain Forensics stack.",
+      description: "Pre-configured VirtualBox OVA appliance with guest additions and all 14 domain toolboxes (large ~350+ tool profile).",
       planCmd: "./bin/htp-setup plan --flavor vbox-ova --arch amd64 --ai-tier cpu-lite",
       buildCmd: "packer build -var 'headless=true' build/ova/htp-vbox.pkr.hcl",
       tags: ["all", "amd64", "airgap"],
@@ -246,10 +246,10 @@
       bootloader: "rpi-uboot",
       sizeGb: 5.5,
       nvidia: false,
-      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-blue"],
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-blue", "htp-box-wireless"],
       aiTier: "cpu-lite (ARM64)",
       defaultModel: "qwen2.5-coder:3b-instruct-q4_K_M",
-      description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image with headless net, web, and blue DFIR toolboxes.",
+      description: "Raspberry Pi 5 SD-card drop-box & pocket cyberdeck image with the top25 tool profile plus net, web, blue DFIR & wireless toolboxes.",
       planCmd: "./bin/htp-setup plan --flavor rpi5 --arch arm64 --ai-tier cpu-lite",
       buildCmd: "./build/arm64/build-rpi5.sh --dry-run",
       tags: ["all", "arm64", "airgap"],
@@ -263,10 +263,10 @@
       bootloader: "jetson-uefi",
       sizeGb: 8.0,
       nvidia: true,
-      toolboxes: ["htp-box-ai"],
+      toolboxes: ["htp-box-ai", "htp-box-net", "htp-box-web"],
       aiTier: "jetson-cuda (8–64 GB)",
       defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
-      description: "NVIDIA Jetson Orin / JetPack CUDA edge AI red-teaming appliance overlay.",
+      description: "NVIDIA Jetson Orin / JetPack CUDA edge AI red-teaming appliance overlay with the top25 tool profile.",
       planCmd: "./bin/htp-setup plan --flavor jetson --arch arm64 --ai-tier jetson-cuda",
       buildCmd: "./build/arm64/setup-jetson.sh --dry-run",
       tags: ["all", "arm64", "nvidia", "airgap"],
@@ -280,10 +280,10 @@
       bootloader: "systemd-boot",
       sizeGb: 11.8,
       nvidia: true,
-      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain"],
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain", "htp-box-osint", "htp-box-vuln", "htp-box-exploit", "htp-box-crack", "htp-box-wireless", "htp-box-cloud"],
       aiTier: "gpu-mid (6–16 GB VRAM)",
       defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
-      description: "Dedicated System76 amd64 (x86_64) NVIDIA ISO for Serval WS (serw12 AMD Ryzen), Oryx Pro, Adder WS, and Thelio with CUDA, System76 DKMS/Power/Scheduler /etc tuning, and all 8 toolboxes.",
+      description: "Dedicated System76 amd64 (x86_64) NVIDIA ISO for Serval WS (serw12 AMD Ryzen), Oryx Pro, Adder WS, and Thelio with CUDA, System76 DKMS/Power/Scheduler /etc tuning, all 14 domain toolboxes, and the large (~350+ tool) profile.",
       planCmd: "./bin/htp-setup apply --flavor system76 --arch amd64-nvidia --dry-run",
       buildCmd: "./build/iso/build-iso.sh --flavor system76 --arch amd64-nvidia --dry-run",
       tags: ["all", "amd64", "nvidia", "airgap", "system76"],
@@ -297,10 +297,10 @@
       bootloader: "systemd-boot",
       sizeGb: 11.0,
       nvidia: false,
-      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain"],
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain", "htp-box-osint", "htp-box-vuln", "htp-box-exploit", "htp-box-crack", "htp-box-wireless", "htp-box-cloud"],
       aiTier: "gpu-mid (ARM64 Workstation)",
       defaultModel: "qwen2.5-coder:7b-instruct-q4_K_M",
-      description: "Dedicated System76 Thelio Astra (Ampere ARM64 only — not x86_64/amd64 laptops) workstation ISO with System76 IO/Power/Scheduler /etc optimization, all 8 toolboxes, and gpu-mid local AI.",
+      description: "Dedicated System76 Thelio Astra (Ampere ARM64 only — not x86_64/amd64 laptops) workstation ISO with System76 IO/Power/Scheduler /etc optimization, all 14 domain toolboxes, the large tool profile, and gpu-mid local AI.",
       planCmd: "./bin/htp-setup apply --flavor system76 --arch arm64 --dry-run",
       buildCmd: "./build/iso/build-iso.sh --flavor system76 --arch arm64 --dry-run",
       tags: ["all", "arm64", "airgap", "system76"],
@@ -317,10 +317,27 @@
       toolboxes: ["htp-box-iot"],
       aiTier: "edge-nano (<=1 GB RAM)",
       defaultModel: "qwen2.5:0.5b-instruct-q4_K_M / MCP-over-SSH",
-      description: "Sub-900 MB headless ARM64 IoT SBC drop-box & Blue Team edge sensor image (iot-nano manifest, zero desktop).",
+      description: "Sub-900 MB headless ARM64 IoT SBC drop-box & Blue Team edge sensor image (iot-nano manifest, top25 tool profile, zero desktop).",
       planCmd: "./bin/htp-setup apply --flavor iot --arch arm64 --ai-tier edge-nano --dry-run",
       buildCmd: "./build/iot/build-iot.sh --arch arm64 --dry-run",
       tags: ["all", "arm64", "airgap", "iot"],
+    },
+    {
+      id: "qemu-qcow2-amd64",
+      tier: "full",
+      arch: "amd64",
+      target: "QEMU / KVM / Proxmox VM",
+      format: "QCOW2",
+      bootloader: "systemd-boot",
+      sizeGb: 12.0,
+      nvidia: false,
+      toolboxes: ["htp-box-net", "htp-box-web", "htp-box-ad", "htp-box-re", "htp-box-ai", "htp-box-blue", "htp-box-iot", "htp-box-chain", "htp-box-osint", "htp-box-vuln", "htp-box-exploit", "htp-box-crack", "htp-box-wireless", "htp-box-cloud"],
+      aiTier: "cpu-lite (virtio)",
+      defaultModel: "qwen2.5-coder:3b-instruct-q4_K_M",
+      description: "Virtio-optimized QCOW2 disk image for QEMU/KVM, libvirt, and Proxmox labs with all 14 domain toolboxes and the large (~350+ tool) profile.",
+      planCmd: "./bin/htp-setup plan --flavor qemu-qcow2 --arch amd64 --ai-tier cpu-lite",
+      buildCmd: "./build/iso/build-iso.sh --flavor qemu-qcow2 --arch amd64 --dry-run",
+      tags: ["all", "amd64", "airgap"],
     },
   ];
 
@@ -714,12 +731,98 @@
   // ---------------------------------------------------------------------------
   // 4. Tabbed CLI Showcase (Full 14-Tab Purple-Team + Quantum-First PQC Suite)
   // ---------------------------------------------------------------------------
+
+  // ---------------------------------------------------------------------------
+  // Tool Arsenal Explorer (generated from manifests/tool-catalog.yaml)
+  // ---------------------------------------------------------------------------
+  const ARSENAL_CATEGORIES = {"osint-recon": "Information Gathering & OSINT", "network-pivoting": "Network Discovery, Sniffing & Pivoting", "web-api": "Web Application & API Auditing", "vuln-database": "Vulnerability & SBOM Assessment", "exploitation": "Exploitation & Payload Engineering", "active-directory": "Active Directory, SMB & Kerberos", "password-crypto": "Password Auditing & Cryptography", "wireless-sdr": "Wireless, Bluetooth, RFID & SDR", "reverse-engineering": "Reverse Engineering & Exploit Dev", "forensics-dfir": "Digital Forensics & Memory Triage", "blue-defense": "Blue Team Detection & Hardening", "cloud-containers": "Cloud, Kubernetes & Secret Scanning", "iot-hardware-automotive": "IoT, Embedded Hardware & CAN Bus", "ai-purple-team": "AI Red-Teaming & Runtime AI Defense", "blockchain-forensics": "Blockchain Forensics & Smart-Contract Audit"};
+  // [id, name, category, profiles(T=top25 D=default L=large A=arsenal), delivery, box, gui, airGap, description]
+  const TOOL_CATALOG = [["amass","OWASP Amass","osint-recon","DLA","toolbox","htp-box-osint",0,0,"In-depth attack surface mapping and external asset discovery"],["subfinder","Subfinder","osint-recon","TDLA","go","",0,0,"Fast passive subdomain discovery tool using curated sources"],["theharvester","theHarvester","osint-recon","DLA","toolbox","htp-box-osint",0,0,"Gather emails, subdomains, hosts, and open banners from public sources"],["dnsx","dnsx","osint-recon","DLA","toolbox","htp-box-osint",0,1,"Fast multi-purpose DNS toolkit for probing and record resolution"],["recon-ng","Recon-ng","osint-recon","LA","toolbox","htp-box-osint",0,0,"Modular web reconnaissance framework with structured workspaces"],["spiderfoot","SpiderFoot","osint-recon","LA","toolbox","htp-box-osint",1,1,"Automated OSINT correlation engine with local web dashboard"],["sherlock","Sherlock","osint-recon","DLA","toolbox","htp-box-osint",0,0,"Username lookup across public social and developer platforms"],["maigret","Maigret","osint-recon","LA","toolbox","htp-box-osint",0,0,"Collect detailed OSINT dossiers by username across public sites"],["gau","gau","osint-recon","DLA","toolbox","htp-box-osint",0,0,"Fetch known URLs from AlienVault OTX, Wayback, and URLScan"],["waybackurls","waybackurls","osint-recon","LA","toolbox","htp-box-osint",0,0,"Extract archived URLs from the Wayback Machine for scope targets"],["fierce","Fierce","osint-recon","LA","toolbox","htp-box-osint",0,1,"DNS reconnaissance utility for locating non-contiguous IP space"],["whois","whois & dig","osint-recon","TDLA","apt-noble","",0,0,"Standard WHOIS registration and DNS lookup utilities"],["dnsenum","dnsenum","osint-recon","A","ext-sandbox","htp-box-ext",0,1,"Multithreaded Perl DNS enumerator inside isolated sandbox"],["dnsrecon","dnsrecon","osint-recon","A","ext-sandbox","htp-box-ext",0,1,"DNS zone transfer, SRV brute-force, and cache snooping tool"],["nmap","Nmap","network-pivoting","TDLA","apt-noble","htp-box-net",0,1,"Industry-standard network discovery and NSE vulnerability scanner"],["masscan","Masscan","network-pivoting","TDLA","apt-noble","htp-box-net",0,1,"High-rate asynchronous TCP port scanner for authorized ranges"],["wireshark","Wireshark","network-pivoting","TDLA","apt-noble","",1,1,"Graphical deep packet analyzer and protocol dissector"],["tshark","TShark","network-pivoting","TDLA","apt-noble","htp-box-blue",0,1,"Terminal network protocol analyzer and PCAP extractor"],["tcpdump","tcpdump","network-pivoting","TDLA","apt-noble","htp-box-net",0,1,"Lightweight command-line packet capture engine"],["responder","Responder","network-pivoting","TDLA","toolbox","htp-box-net",0,1,"LLMNR, NBT-NS, and mDNS assessment responder inside htp-box-net"],["ligolo-ng","Ligolo-ng","network-pivoting","DLA","go","htp-box-exploit",0,1,"TUN-based high-throughput pivoting proxy for internal lab segments"],["chisel","Chisel","network-pivoting","DLA","go","htp-box-exploit",0,1,"Fast TCP/UDP tunnel transported over HTTP and SSH"],["socat","socat","network-pivoting","DLA","apt-noble","htp-box-net",0,1,"Bidirectional relay between sockets, files, pipes, and proxies"],["proxychains4","ProxyChains-NG","network-pivoting","DLA","apt-noble","htp-box-net",0,1,"Route TCP tools transparently through SOCKS4/5/HTTP pivots"],["rustscan","RustScan","network-pivoting","DLA","cargo","",0,1,"Modern ultra-fast Rust port scanner piping into Nmap"],["hping3","hping3","network-pivoting","A","ext-sandbox","htp-box-ext",0,1,"Custom TCP/IP packet crafter and firewall auditing utility"],["arp-scan","arp-scan","network-pivoting","A","ext-sandbox","htp-box-ext",0,1,"Layer-2 ARP host discovery scanner on local LAN segments"],["sqlmap","SQLMap","web-api","TDLA","apt-noble","htp-box-web",0,1,"Automated SQL injection detection and authorized verification engine"],["ffuf","ffuf","web-api","TDLA","go","",0,1,"High-speed Go web fuzzer for directories, vhosts, and parameters"],["httpx","httpx","web-api","TDLA","go","",0,1,"Multi-purpose HTTP probing and technology fingerprinting toolkit"],["katana","Katana","web-api","DLA","go","",0,1,"Next-generation crawling and JavaScript endpoint spider"],["feroxbuster","Feroxbuster","web-api","DLA","cargo","",0,1,"Recursive content discovery scanner written in Rust"],["mitmproxy","mitmproxy","web-api","TDLA","uv","",1,1,"Interactive HTTPS intercepting proxy with scriptable Python API"],["zaproxy","OWASP ZAP","web-api","DLA","flatpak","",1,1,"Full-featured graphical web application proxy and DAST scanner"],["wfuzz","wfuzz","web-api","DLA","toolbox","htp-box-web",0,1,"Flexible web application parameter brute-forcer and fuzzer"],["testssl","testssl.sh","web-api","DLA","toolbox","htp-box-web",0,1,"Comprehensive TLS cipher, PQC group, and certificate auditor"],["dalfox","Dalfox","web-api","LA","toolbox","htp-box-web",0,1,"Fast parameter analyzer and XSS vulnerability scanner"],["arjun","Arjun","web-api","LA","toolbox","htp-box-web",0,1,"HTTP query and JSON parameter discovery suite"],["gobuster","Gobuster","web-api","A","ext-sandbox","htp-box-ext",0,1,"URI, DNS, and VHost brute-forcer in isolated sandbox"],["wafw00f","wafw00f","web-api","A","ext-sandbox","htp-box-ext",0,1,"Web Application Firewall fingerprinting detector"],["whatweb","WhatWeb","web-api","A","ext-sandbox","htp-box-ext",0,1,"CMS, framework, and server signature identifier"],["sslyze","SSLyze","web-api","A","ext-sandbox","htp-box-ext",0,1,"Fast SSL/TLS server configuration and cipher suite scanner"],["nuclei","Nuclei","vuln-database","TDLA","go","htp-box-vuln",0,1,"Fast YAML template vulnerability scanner integrated with htp-mcp"],["nikto","Nikto","vuln-database","DLA","toolbox","htp-box-vuln",0,1,"Classic web server misconfiguration and dangerous-file scanner"],["wapiti","Wapiti","vuln-database","LA","toolbox","htp-box-vuln",0,1,"Black-box web vulnerability scanner auditing inputs for flaws"],["grype","Anchore Grype","vuln-database","DLA","toolbox","htp-box-vuln",0,1,"Container image and filesystem CVE vulnerability scanner"],["nosqlmap","NoSQLMap","vuln-database","LA","toolbox","htp-box-vuln",0,1,"Audit MongoDB/Redis/NoSQL backends for injection and defaults"],["metasploit-framework","Metasploit Framework","exploitation","TDLA","toolbox","htp-box-exploit",0,1,"Authorized exploitation, payload generation, and validation suite inside htp-box-exploit"],["searchsploit","SearchSploit (ExploitDB)","exploitation","TDLA","toolbox","htp-box-exploit",0,1,"Offline archive search across public advisories and PoCs"],["sliver-client","Sliver C2","exploitation","LA","toolbox","htp-box-exploit",0,1,"Cross-platform adversary emulation framework for authorized red teams"],["pwntools","Pwntools","exploitation","DLA","toolbox","htp-box-exploit",0,1,"CTF framework and Python exploit development library"],["ropgadget","ROPgadget","exploitation","DLA","toolbox","htp-box-exploit",0,1,"Search binaries for ROP/JOP/COP gadgets on x86_64 and ARM64"],["peass-ng","PEASS-ng (LinPEAS)","exploitation","LA","toolbox","htp-box-exploit",0,1,"Local privilege escalation enumeration checks for lab hardening"],["netexec","NetExec","active-directory","TDLA","toolbox","htp-box-ad",0,1,"Swiss army knife for auditing Active Directory, SMB, LDAP, and WinRM"],["impacket","Impacket Suite","active-directory","TDLA","toolbox","htp-box-ad",0,1,"Python network protocol implementations for SMB, MSRPC, and Kerberos"],["bloodhound-python","BloodHound Collector","active-directory","DLA","toolbox","htp-box-ad",0,1,"Collect Active Directory trust and ACL attack-path graphs"],["evil-winrm","Evil-WinRM","active-directory","DLA","toolbox","htp-box-ad",0,1,"Authorized WinRM interactive shell for Windows lab assessment"],["certipy","Certipy ADCS","active-directory","LA","toolbox","htp-box-ad",0,1,"Enumerate and audit Active Directory Certificate Services templates"],["kerbrute","Kerbrute","active-directory","LA","toolbox","htp-box-ad",0,1,"High-speed Kerberos pre-auth user validation tool"],["enum4linux-ng","enum4linux-ng","active-directory","A","ext-sandbox","htp-box-ext",0,1,"Next-generation SMB/RPC enumeration wrapper in isolated sandbox"],["nbtscan","nbtscan","active-directory","A","ext-sandbox","htp-box-ext",0,1,"Scan IP networks for NetBIOS name service information"],["hashcat","Hashcat","password-crypto","TDLA","apt-noble","htp-box-crack",0,1,"GPU-accelerated password auditing supporting CUDA RTX GPUs"],["john","John the Ripper","password-crypto","TDLA","apt-noble","htp-box-crack",0,1,"Fast multi-format offline hash auditor and rule cracker"],["hydra","THC Hydra","password-crypto","TDLA","apt-noble","htp-box-crack",0,1,"Parallelized network login auditor for SSH, HTTP, SMB, and LDAP"],["medusa","Medusa","password-crypto","LA","toolbox","htp-box-crack",0,1,"Speedy modular parallel login brute-forcing auditor"],["ncrack","Ncrack","password-crypto","LA","toolbox","htp-box-crack",0,1,"High-speed network authentication auditing tool paired with Nmap"],["cewl","CeWL","password-crypto","DLA","toolbox","htp-box-crack",0,1,"Spider target web pages to build custom domain wordlists"],["crunch","Crunch","password-crypto","DLA","toolbox","htp-box-crack",0,1,"Pattern-driven wordlist permutation generator"],["cupp","CUPP","password-crypto","LA","toolbox","htp-box-crack",0,1,"Interactive target-profile password list generator"],["name-that-hash","Name-That-Hash","password-crypto","DLA","toolbox","htp-box-crack",0,1,"Modern hash-type identifier outputting Hashcat & John mode IDs"],["aircrack-ng","Aircrack-ng Suite","wireless-sdr","TDLA","apt-noble","htp-box-wireless",0,1,"Complete 802.11 packet capture, replay, and key recovery suite"],["hcxdumptool","hcxdumptool & hcxtools","wireless-sdr","DLA","apt-noble","htp-box-wireless",0,1,"Capture PMKID/EAPOL frames cleanly for Hashcat auditing"],["kismet","Kismet","wireless-sdr","DLA","apt-noble","htp-box-wireless",1,1,"Wireless network detector, sniffer, BTLE/SDR monitor & web UI"],["wifite","Wifite2","wireless-sdr","DLA","toolbox","htp-box-wireless",0,1,"Automated wireless auditing orchestrator over Aircrack & hcxtools"],["bettercap","Bettercap","wireless-sdr","DLA","toolbox","htp-box-wireless",1,1,"Wi-Fi, BLE, 2.4 GHz HID, and LAN assessment swiss-army tool"],["rtl-sdr","RTL-SDR & rtl_433","wireless-sdr","LA","apt-noble","htp-box-wireless",0,1,"Sub-GHz ISM telemetry decoder and SDR receiver utilities"],["proxmark3","Proxmark3 Client","wireless-sdr","LA","toolbox","htp-box-wireless",0,1,"LF/HF RFID and NFC smart-card security research client"],["gqrx","Gqrx SDR","wireless-sdr","LA","flatpak","",1,1,"Graphical software-defined radio spectrum waterfall & demodulator"],["ghidra","Ghidra SRE","reverse-engineering","TDLA","flatpak","",1,1,"NSA Software Reverse Engineering suite and multi-arch decompiler"],["rizin","Rizin & Cutter","reverse-engineering","DLA","toolbox","htp-box-re",1,1,"Open-source reverse engineering framework with Cutter Qt GUI"],["radare2","radare2","reverse-engineering","DLA","apt-noble","",0,1,"UNIX-like reverse engineering commandline toolkit and disassembler"],["gdb","GDB Multi-Arch","reverse-engineering","DLA","apt-noble","",0,1,"GNU Debugger for userland ELF and QEMU kernel exploit analysis"],["checksec","checksec","reverse-engineering","DLA","toolbox","htp-box-re",0,1,"Verify RELRO, NX, stack canary, PIE, and FORTIFY protections"],["ropper","Ropper","reverse-engineering","LA","toolbox","htp-box-re",0,1,"Display binary sections and locate ROP/JOP/SYS chains"],["jadx","JADX Decompiler","reverse-engineering","LA","toolbox","htp-box-re",1,1,"Android DEX to Java decompiler for APK mobile security audits"],["volatility3","Volatility 3","forensics-dfir","TDLA","uv","htp-box-blue",0,1,"Next-generation memory forensics framework for RAM acquisitions"],["sleuthkit","The Sleuth Kit (fls)","forensics-dfir","DLA","apt-noble","htp-box-blue",0,1,"Volume and filesystem timeline forensics across NTFS/ext4/APFS"],["autopsy","Autopsy DFIR GUI","forensics-dfir","LA","flatpak","",1,1,"Graphical digital forensics platform built atop The Sleuth Kit"],["exiftool","ExifTool","forensics-dfir","DLA","apt-noble","",0,1,"Read, inspect, and scrub document and media metadata"],["binwalk","Binwalk","forensics-dfir","TDLA","apt-noble","htp-box-re",0,1,"Firmware signature analysis and embedded filesystem extractor"],["foremost","Foremost","forensics-dfir","A","ext-sandbox","htp-box-ext",0,1,"Header/footer file carver operating on raw disk images"],["scalpel","Scalpel","forensics-dfir","A","ext-sandbox","htp-box-ext",0,1,"High-speed forensic file carving utility in isolated sandbox"],["yara","YARA","blue-defense","TDLA","apt-noble","htp-box-blue",0,1,"Pattern matching engine for malware and DFIR indicator rules"],["suricata","Suricata IDS/IPS","blue-defense","DLA","toolbox","htp-box-blue",0,1,"Multi-threaded network threat detection and PCAP IDS engine"],["zeek","Zeek NSM","blue-defense","LA","toolbox","htp-box-blue",0,1,"Network security monitor turning PCAPs into structured JSON logs"],["sigma-cli","Sigma CLI","blue-defense","DLA","toolbox","htp-box-blue",0,1,"Convert generic Sigma detection rules into SIEM/log queries"],["osquery","osquery","blue-defense","DLA","toolbox","htp-box-blue",0,1,"SQL-driven endpoint visibility and incident response inspector"],["lynis","Lynis Auditor","blue-defense","DLA","toolbox","htp-box-blue",0,1,"Linux host security hardening and compliance auditing suite"],["htp-blue","HTP Blue & AI Guard","blue-defense","TDLA","apt-noble","",0,1,"First-party log hunter, IOC scanner, hardening check & AI prompt guard"],["trivy","Aqua Trivy","cloud-containers","TDLA","toolbox","htp-box-cloud",0,1,"Scan containers, IaC Terraform/K8s, SBOMs, and repos for CVEs"],["syft","Anchore Syft","cloud-containers","DLA","toolbox","htp-box-cloud",0,1,"Generate CycloneDX/SPDX software bills of materials from images"],["trufflehog","TruffleHog","cloud-containers","DLA","toolbox","htp-box-cloud",0,1,"Detect leaked API keys, tokens, and private keys in git/buckets"],["gitleaks","Gitleaks","cloud-containers","DLA","toolbox","htp-box-cloud",0,1,"Fast SAST secret scanner for git repositories and CI pipelines"],["scoutsuite","ScoutSuite","cloud-containers","LA","toolbox","htp-box-cloud",1,0,"Multi-cloud (AWS, GCP, Azure) configuration auditing with HTML report"],["prowler","Prowler","cloud-containers","LA","toolbox","htp-box-cloud",0,0,"Cloud security CIS benchmark, SOC2, and compliance assessment"],["kube-hunter","kube-hunter","cloud-containers","LA","toolbox","htp-box-cloud",0,1,"Hunt for Kubernetes cluster security weaknesses"],["kube-bench","kube-bench","cloud-containers","LA","toolbox","htp-box-cloud",0,1,"CIS Kubernetes Benchmark audit runner"],["pacu","Rhino Pacu","cloud-containers","A","toolbox","htp-box-cloud",0,0,"Modular AWS authorized security testing framework"],["cloudfox","CloudFox","cloud-containers","A","toolbox","htp-box-cloud",0,0,"Situational awareness and IAM privilege-path mapper for AWS"],["openocd","OpenOCD","iot-hardware-automotive","DLA","apt-noble","htp-box-iot",0,1,"On-chip JTAG/SWD hardware debugger for ARM & RISC-V MCUs"],["can-utils","SocketCAN Utilities","iot-hardware-automotive","DLA","apt-noble","htp-box-iot",0,1,"Linux automotive CAN bus capture, injection, and diagnostics"],["i2c-tools","I2C & SPI Bus Tools","iot-hardware-automotive","DLA","apt-noble","htp-box-iot",0,1,"Probe embedded EEPROMs, sensors, and I2C hardware buses"],["esptool","esptool.py","iot-hardware-automotive","DLA","uv","htp-box-iot",0,1,"ESP8266/ESP32 flash dumper and firmware analysis utility"],["mosquitto-clients","Mosquitto MQTT Clients","iot-hardware-automotive","DLA","apt-noble","htp-box-iot",0,1,"Subscribe and audit IoT MQTT telemetry brokers"],["picocom","picocom UART","iot-hardware-automotive","DLA","apt-noble","htp-box-iot",0,1,"Minimal serial UART terminal for router and SBC consoles"],["unsquashfs","SquashFS Tools","iot-hardware-automotive","DLA","apt-noble","htp-box-iot",0,1,"Unpack SquashFS root filesystems from router firmware dumps"],["htp-iot","HTP IoT Engine","iot-hardware-automotive","TDLA","apt-noble","",0,1,"First-party static firmware triage, bus check & edge sensor builder"],["garak","NVIDIA Garak","ai-purple-team","TDLA","uv","htp-box-ai",0,1,"LLM vulnerability scanner for jailbreaks, injections & data leakage"],["pyrit","Microsoft PyRIT","ai-purple-team","DLA","uv","htp-box-ai",0,1,"Multi-turn adversarial red-teaming and automated scoring pipeline"],["promptfoo","Promptfoo Red-Team","ai-purple-team","DLA","uv","",1,1,"Declarative LLM red-team assertions with local web review UI"],["deepteam","DeepTeam","ai-purple-team","DLA","uv","htp-box-ai",0,1,"Reproducible LLM safety, PII leak & bias evaluation metrics"],["inspect-ai","Inspect AI","ai-purple-team","LA","uv","htp-box-ai",1,1,"Agentic tool-use boundary evaluation harness with log viewer UI"],["htp-audit","HTP AI Model & MCP Audit","ai-purple-team","TDLA","apt-noble","",0,1,"First-party pickle/GGUF/safetensors scanner and stdio MCP auditor"],["ollama","Ollama Air-Gap Runtime","ai-purple-team","TDLA","apt-noble","",0,1,"Local GPU-accelerated LLM runtime locked to 127.0.0.1 loopback"],["htp-chain","HTP Chain Forensics","blockchain-forensics","TDLA","apt-noble","",0,1,"First-party offline BTC/EVM/XRPL/Solana classifier, taint & drainer auditor"],["slither","Slither Analyzer","blockchain-forensics","DLA","toolbox","htp-box-chain",0,1,"Static Solidity vulnerability & reentrancy detector"],["crytic-compile","Crytic Compile","blockchain-forensics","DLA","toolbox","htp-box-chain",0,1,"Smart-contract compilation bridge for Foundry, Hardhat & Truffle"],["graphviz","Graphviz DOT","blockchain-forensics","DLA","apt-noble","htp-box-chain",0,1,"Render offline transaction fund-flow & AD attack graphs to SVG/PNG"],["jq","jq & sqlite3 DFIR","blockchain-forensics","DLA","apt-noble","htp-box-chain",0,1,"Structured JSONL ledger queries and local blockchain artifact indexing"]];
+  const PROFILE_CODES = { top25: "T", default: "D", large: "L", arsenal: "A" };
+  const arsenalState = { profile: "all", category: "all", query: "" };
+  const arsenalGrid = document.getElementById("arsenal-grid");
+  const arsenalCount = document.getElementById("arsenal-count");
+  const arsenalCmd = document.getElementById("arsenal-cmd");
+  const arsenalSearch = document.getElementById("arsenal-search");
+  const arsenalCatSelect = document.getElementById("arsenal-category");
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  function renderArsenal() {
+    if (!arsenalGrid) return;
+    const q = arsenalState.query.trim().toLowerCase();
+    const code = PROFILE_CODES[arsenalState.profile];
+    const rows = TOOL_CATALOG.filter((t) => {
+      if (code && !t[3].includes(code)) return false;
+      if (arsenalState.category !== "all" && t[2] !== arsenalState.category) return false;
+      if (q && !(t[0] + " " + t[1] + " " + t[8] + " " + t[5]).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    arsenalGrid.innerHTML = rows.map((t) => {
+      const delivery = t[4] === "ext-sandbox" ? "badge-magenta" : t[4] === "toolbox" ? "badge-cyan" : "badge-emerald";
+      return `<button type="button" class="arsenal-card" data-tool="${escapeHtml(t[0])}">
+        <span class="arsenal-name">${escapeHtml(t[1])}</span>
+        <span class="arsenal-desc">${escapeHtml(t[8])}</span>
+        <span class="arsenal-badges">
+          <span class="badge ${delivery}">${escapeHtml(t[4])}</span>
+          ${t[5] ? `<span class="badge badge-amber">${escapeHtml(t[5])}</span>` : ""}
+          ${t[6] ? '<span class="badge badge-cyan">GUI</span>' : ""}
+          ${t[7] ? '<span class="badge badge-emerald">air-gap</span>' : ""}
+        </span>
+      </button>`;
+    }).join("") || '<p class="arsenal-empty">No catalog tools match — try another profile, category, or keyword.</p>';
+    if (arsenalCount) {
+      arsenalCount.textContent = `${rows.length} of ${TOOL_CATALOG.length} curated tools shown • 600+ total arsenal across 15 OCI toolboxes`;
+    }
+    let target = arsenalState.profile === "all" ? "default" : arsenalState.profile;
+    if (arsenalState.category !== "all") target = arsenalState.category;
+    if (arsenalCmd) arsenalCmd.textContent = `./bin/htp-pkg install ${target} --dry-run`;
+  }
+
+  if (arsenalCatSelect) {
+    Object.entries(ARSENAL_CATEGORIES).forEach(([key, name]) => {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = name;
+      arsenalCatSelect.appendChild(opt);
+    });
+    arsenalCatSelect.addEventListener("change", () => {
+      arsenalState.category = arsenalCatSelect.value;
+      renderArsenal();
+    });
+  }
+  document.querySelectorAll(".arsenal-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      document.querySelectorAll(".arsenal-pill").forEach((p) => p.classList.remove("is-active"));
+      pill.classList.add("is-active");
+      arsenalState.profile = pill.dataset.profile;
+      renderArsenal();
+    });
+  });
+  if (arsenalSearch) {
+    arsenalSearch.addEventListener("input", () => {
+      arsenalState.query = arsenalSearch.value;
+      renderArsenal();
+    });
+  }
+  if (arsenalGrid) {
+    arsenalGrid.addEventListener("click", (ev) => {
+      const card = ev.target.closest(".arsenal-card");
+      if (card && arsenalCmd) arsenalCmd.textContent = `./bin/htp-pkg install ${card.dataset.tool} --dry-run`;
+    });
+  }
+  renderArsenal();
+
   const CLI_TABS = {
     "htp-doctor": {
       title: "htp doctor — Unified Umbrella CLI & System Diagnostics",
-      summary: "Single umbrella entrypoint (`htp`) dispatching setup, pqc, eng, mcp, blue, chain, iot, kb, lab, ai, audit, report, and toolbox—plus `htp doctor` health diagnostics across manifests, hardware VRAM tier, toolchain binaries, and active engagement state.",
+      summary: "Single umbrella entrypoint (`htp`) dispatching setup, pqc, eng, mcp, blue, chain, iot, kb, lab, ai, audit, report, toolbox, tools/pkg, and banner—plus `htp doctor` health diagnostics across manifests, hardware VRAM tier, toolchain binaries, and active engagement state.",
       commands: [
         { cmd: "./bin/htp doctor", desc: "Run manifest validation, hardware detection, toolchain checks, and active engagement status" },
+        { cmd: "./bin/htp banner --width 100", desc: "Render the HACK THE PLANET OS operator ASCII art banner (auto-fit, --full, --plain)" },
+        { cmd: "./bin/htp tools status", desc: "Tool Arsenal coverage: 129 curated / 600+ tools across 15 toolboxes" },
         { cmd: "./bin/htp version", desc: "Display pinned Hack the Planet OS release version (0.0.1-alpha)" },
         { cmd: "./bin/htp pqc policy", desc: "Inspect immutable Mandatory Quantum-First PQC policy (zero downgrade)" },
       ],
@@ -729,15 +832,16 @@
 ┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Check               ┃ Status   ┃ Details                                     ┃
 ┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ Manifests &amp; Schemas │ <span class="t-emerald">PASS</span>     │ 11 YAML manifests + scope.schema.json valid │
+│ Manifests &amp; Schemas │ <span class="t-emerald">PASS</span>     │ 12 YAML manifests + scope.schema.json valid │
 │ Hardware &amp; AI Tier  │ <span class="t-emerald">PASS</span>     │ Pop!_OS 24.04 amd64 • RTX 2070 -&gt; gpu-mid   │
 │ Toolchain Binaries  │ <span class="t-emerald">PASS</span>     │ python3, git, cargo, podman, ollama         │
+│ Tool Arsenal        │ <span class="t-emerald">PASS</span>     │ 129 curated / 600+ arsenal, 15 toolboxes    │
 │ Active Engagement   │ <span class="t-cyan">READY</span>    │ acme-lab (mode=lab, sha256 chain intact)    │
 └─────────────────────┴──────────┴─────────────────────────────────────────────┘
 
 <span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp --help
-Commands: ai, audit, blue, chain, doctor, eng, iot, kb, lab, mcp, pqc,
-          report, setup, toolbox, version`,
+Commands: ai, audit, banner, blue, chain, doctor, eng, iot, kb, lab, mcp,
+          pkg, pqc, report, setup, toolbox, tools, version`,
     },
     "htp-setup": {
       title: "htp-setup — Pop!_OS 24.04 Transformer & Validator",
@@ -768,8 +872,8 @@ Commands: ai, audit, blue, chain, doctor, eng, iot, kb, lab, mcp, pqc,
   - 1. Pop!_OS 24.04 Base Policy: Verify pop-os-24.04 (noble), APT+Flatpak
        (snap=False), UEFI systemd-boot + kernelstub
   - 2. Native Security Core: 44 APT pkgs, 7 Go tools, 4 Rust crates, 3 uv tools
-  - 3. First-Party Multi-Arch Toolboxes: htp-box-net, htp-box-web, htp-box-ad,
-       htp-box-re, htp-box-ai, htp-box-blue, htp-box-iot, htp-box-chain
+  - 3. First-Party Multi-Arch Toolboxes (14): net, web, ad, re, ai, blue, iot,
+       chain, osint, vuln, exploit, crack, wireless, cloud + large profile
   - 4. Local-First AI Runtime: Tier 'gpu-mid' -&gt; Ollama
        (qwen2.5-coder:7b-instruct-q4_K_M) + air_gap=True
   - 5. AI Red-Team Suite (uv): garak, pyrit, promptfoo, deepteam, inspect_ai
@@ -833,7 +937,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
       title: "htp-mcp — Scope-Guarded JSON-RPC 2.0 MCP Hub",
       summary: "Stdio MCP server connecting local AI agents safely to security telemetry: read-only Nmap XML / Nuclei JSONL parsers, KB FTS5 search, model supply-chain auditing, Blue/IoT/Chain DFIR tools, report generation, and Dual-Mode HITL/lab-guarded scan execution.",
       commands: [
-        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05, 17 tools)" },
+        { cmd: "./bin/htp-mcp --version", desc: "Stdio JSON-RPC 2.0 MCP hub (protocol 2024-11-05, 19 tools)" },
         { cmd: "htp_plan_scan(tool='nmap_tcp_fast', target='10.10.10.42')", desc: "Validate scope, build safe argv, and issue HITL approval_token" },
         { cmd: "htp_run_scoped_probe(tool='garak_probe', dry_run=True)", desc: "Execute whitelisted probe profile with dry-run safety default" },
         { cmd: "htp_pqc_audit(root='/')", desc: "Read-only audit of /etc PQC configs and zero-downgrade compliance" },
@@ -861,7 +965,7 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
   }
 }
 
-<span class="t-muted">// 3. Exposed Tools (17)</span>
+<span class="t-muted">// 3. Exposed Tools (19)</span>
 <span class="t-emerald">✓</span> htp_engagement_status     <span class="t-emerald">✓</span> htp_scope_check
 <span class="t-emerald">✓</span> htp_parse_nmap_xml        <span class="t-emerald">✓</span> htp_parse_nuclei_jsonl
 <span class="t-emerald">✓</span> htp_list_loot             <span class="t-emerald">✓</span> htp_audit_verify
@@ -870,7 +974,8 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
 <span class="t-emerald">✓</span> htp_generate_report       <span class="t-emerald">✓</span> htp_blue_hunt_logs
 <span class="t-emerald">✓</span> htp_blue_ai_guard         <span class="t-emerald">✓</span> htp_iot_firmware_triage
 <span class="t-emerald">✓</span> htp_chain_trace           <span class="t-emerald">✓</span> htp_chain_decode_calldata
-<span class="t-emerald">✓</span> htp_pqc_audit`,
+<span class="t-emerald">✓</span> htp_pqc_audit             <span class="t-emerald">✓</span> htp_tool_search
+<span class="t-emerald">✓</span> htp_tool_catalog_status`,
     },
     "htp-blue": {
       title: "htp-blue — Blue Team, DFIR & Runtime AI Defense CLI",
@@ -1072,30 +1177,65 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
   <span class="t-emerald">[OK]</span> Wrote ~/.local/share/htp/engagements/acme-lab/reports/acme-lab-report.md
   <span class="t-emerald">[OK]</span> Wrote ~/.local/share/htp/engagements/acme-lab/reports/acme-lab-report.html`,
     },
+    "htp-pkg": {
+      title: "htp-pkg — First-Party 600+ Tool Arsenal Manager",
+      summary: "Searches, plans, and installs the curated tool catalog (manifests/tool-catalog.yaml) by profile (top25/default/large/arsenal), category, or single tool—routing each to Pop!_OS noble APT, Go/Rust/uv, a domain OCI toolbox, or the quarantined htp-box-ext sandbox with zero third-party host repos. Lazy shims fail closed under HTP_AIR_GAP.",
+      commands: [
+        { cmd: "./bin/htp-pkg search kerberos", desc: "Search the first-party tool catalog by name, binary, or description" },
+        { cmd: "./bin/htp-pkg install large --arch amd64 --dry-run", desc: "Preview the full 14-toolbox large profile install plan" },
+        { cmd: "./bin/htp-pkg export-shims --lazy --dry-run", desc: "Preview lazy arsenal host shims (pull-on-first-use, air-gap fail-closed)" },
+        { cmd: "./bin/htp-pkg wordlists fetch seclists --dry-run", desc: "Plan the on-demand ~1.2 GB seclists corpus fetch" },
+      ],
+      terminalTitle: "operator@htp-os: ./bin/htp-pkg",
+      terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-pkg status
+             <span class="t-cyan">Hack the Planet OS Tool Arsenal Status (v0.0.1-alpha)</span>
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Metric                           ┃ Value                                       ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ Catalog Entries / Arsenal Target │ 129 curated / 600+ total arsenal            │
+│ Security Categories              │ 15                                          │
+│ Multi-Arch OCI Toolboxes         │ 15 (14 domain + htp-box-ext sandbox)        │
+│ GUI Apps / Air-Gap Ready         │ 14 GUI / 116 air-gap ready                  │
+│ Profiles                         │ top25=32 default=87 large=115 arsenal=129   │
+└──────────────────────────────────┴─────────────────────────────────────────────┘
+
+<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-pkg install hashcat --dry-run
+<span class="t-amber">[DRY-RUN]</span> hashcat -> toolbox htp-box-crack (amd64, arm64)
+  - podman pull localhost/htp/htp-box-crack:0.0.1-alpha
+  - shim ~/.local/bin/hashcat -> htp-toolbox run htp-box-crack -- hashcat`,
+    },
     "htp-toolbox": {
       title: "htp-toolbox — Multi-Arch OCI Toolbox & Host Shim Manager",
-      summary: "Manages the 8 first-party multi-arch Podman/Distrobox toolboxes (htp-box-net, web, ad, re, ai, blue, iot, chain) from manifests/toolboxes.yaml—supporting status checks, --dry-run builds, host binary shim exports, and isolated command runs.",
+      summary: "Manages the 15 first-party multi-arch Podman/Distrobox toolboxes from manifests/toolboxes.yaml: 14 domain boxes (net, web, ad, re, ai, blue, iot, chain, osint, vuln, exploit, crack, wireless, cloud) plus the quarantined htp-box-ext extended sandbox—status checks, --dry-run builds, host shims, and isolated runs.",
       commands: [
-        { cmd: "./bin/htp-toolbox list", desc: "List all 8 first-party OCI toolboxes, architectures, and exported binaries" },
+        { cmd: "./bin/htp-toolbox list", desc: "List all 15 first-party OCI toolboxes, architectures, and exported binaries" },
         { cmd: "./bin/htp-toolbox status", desc: "Check podman, docker, and distrobox runtime availability" },
-        { cmd: "./bin/htp-toolbox build htp-box-chain --arch amd64 --dry-run", desc: "Preview multi-arch Blockchain Forensics Containerfile build command" },
+        { cmd: "./bin/htp-toolbox build htp-box-osint --arch arm64 --dry-run", desc: "Preview multi-arch OSINT Containerfile build command" },
         { cmd: "./bin/htp-toolbox export-shims htp-box-net --dry-run", desc: "Preview host wrapper shims for nmap, masscan, socat, tcpdump" },
       ],
       terminalTitle: "operator@htp-os: ./bin/htp-toolbox",
       terminalHtml: `<span class="t-emerald">operator@htp-os</span>:<span class="t-cyan">~</span>$ ./bin/htp-toolbox list
           <span class="t-cyan">First-Party Multi-Arch OCI Toolboxes (v0.0.1-alpha)</span>
-┏━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Toolbox       ┃ Platforms        ┃ Exported Binaries                        ┃
-┡━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ <span class="t-cyan">htp-box-net</span>   │ amd64, arm64     │ nmap, masscan, socat, responder, tcpdump │
-│ <span class="t-cyan">htp-box-web</span>   │ amd64, arm64     │ sqlmap, nikto, wfuzz, testssl.sh         │
-│ <span class="t-cyan">htp-box-ad</span>    │ amd64, arm64     │ netexec, impacket-*, bloodhound-python   │
-│ <span class="t-cyan">htp-box-re</span>    │ amd64, arm64     │ rizin, binwalk, checksec, ropper         │
-│ <span class="t-amber">htp-box-ai</span>    │ amd64, arm64     │ garak, deepteam, inspect                 │
-│ <span class="t-emerald">htp-box-blue</span>  │ amd64, arm64     │ yara, suricata, tshark, fls, lynis       │
-│ <span class="t-emerald">htp-box-iot</span>   │ amd64, arm64     │ binwalk, openocd, esptool, yara          │
-│ <span class="t-cyan">htp-box-chain</span> │ amd64, arm64     │ slither, crytic-compile, sqlite3, jq     │
-└───────────────┴──────────────────┴──────────────────────────────────────────┘`,
+┏━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Toolbox          ┃ Platforms    ┃ Exported Binaries                            ┃
+┡━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ htp-box-net      │ amd64, arm64 │ nmap, masscan, socat, responder              │
+│ htp-box-web      │ amd64, arm64 │ sqlmap, nikto, wfuzz, testssl.sh             │
+│ htp-box-ad       │ amd64, arm64 │ netexec, impacket-secretsdump, …             │
+│ htp-box-re       │ amd64, arm64 │ rizin, binwalk, checksec, ropper             │
+│ htp-box-ai       │ amd64, arm64 │ garak, deepteam, inspect                     │
+│ htp-box-blue     │ amd64, arm64 │ yara, suricata, tshark, fls                  │
+│ htp-box-iot      │ amd64, arm64 │ binwalk, unsquashfs, i2cdetect, …            │
+│ htp-box-chain    │ amd64, arm64 │ slither, crytic-compile, sqlite3, jq         │
+│ htp-box-osint    │ amd64, arm64 │ amass, theHarvester, sherlock, maigret       │
+│ htp-box-vuln     │ amd64, arm64 │ nuclei, nikto, wapiti, trivy                 │
+│ htp-box-exploit  │ amd64, arm64 │ msfconsole, msfvenom, searchsploit, …        │
+│ htp-box-crack    │ amd64, arm64 │ hashcat, john, hydra, medusa                 │
+│ htp-box-wireless │ amd64, arm64 │ aircrack-ng, wifite, bettercap, …            │
+│ htp-box-cloud    │ amd64, arm64 │ trivy, grype, syft, trufflehog               │
+│ htp-box-ext      │ amd64, arm64 │ htp-ext-run, hping3, arp-scan, dnsenum       │
+└──────────────────┴──────────────┴──────────────────────────────────────────────┘
+<span class="t-muted">// 14 domain boxes (incl. htp-box-iot, htp-box-chain) + htp-box-ext sandbox</span>`
     },
   };
 

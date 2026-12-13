@@ -1,0 +1,269 @@
+version: "0.0.1-alpha"
+arsenal_target_count: 600
+
+categories:
+  osint-recon:
+    name: "Information Gathering & OSINT"
+    description: "Subdomain enumeration, DNS footprinting, OSINT correlation, and passive attack-surface discovery"
+    default_box: "htp-box-osint"
+  network-pivoting:
+    name: "Network Discovery, Sniffing & Pivoting"
+    description: "Host/port scanning, packet inspection, MitM relay, SOCKS pivoting, and encrypted tunneling"
+    default_box: "htp-box-net"
+  web-api:
+    name: "Web Application & API Auditing"
+    description: "HTTP/HTTPS intercept proxies, content fuzzing, SQL/NoSQL injection, and CMS/API scanners"
+    default_box: "htp-box-web"
+  vuln-database:
+    name: "Vulnerability & SBOM Assessment"
+    description: "Template vulnerability scanners, SSL/TLS auditors, and host/container CVE analyzers"
+    default_box: "htp-box-vuln"
+  exploitation:
+    name: "Exploitation & Payload Engineering"
+    description: "Authorized exploit frameworks, C2 clients, binary ROP helpers, and privilege-escalation checks"
+    default_box: "htp-box-exploit"
+  active-directory:
+    name: "Active Directory, SMB & Kerberos"
+    description: "AD graph mapping, Kerberoasting, SMB/LDAP enumeration, and WinRM remote administration"
+    default_box: "htp-box-ad"
+  password-crypto:
+    name: "Password Auditing & Cryptography"
+    description: "GPU/CPU hash recovery, online brute-force clients, custom wordlist generators, and hash IDs"
+    default_box: "htp-box-crack"
+  wireless-sdr:
+    name: "Wireless, Bluetooth, RFID & SDR"
+    description: "802.11 PMKID/WPA auditing, BLE inspection, SDR spectrum capture, and smart-card/NFC research"
+    default_box: "htp-box-wireless"
+  reverse-engineering:
+    name: "Reverse Engineering & Exploit Dev"
+    description: "Disassemblers, decompilers, ELF/PE triage, debuggers, and binary hardening checkers"
+    default_box: "htp-box-re"
+  forensics-dfir:
+    name: "Digital Forensics & Memory Triage"
+    description: "Disk carving, filesystem timeline reconstruction, metadata inspection, and RAM forensics"
+    default_box: "htp-box-blue"
+  blue-defense:
+    name: "Blue Team Detection & Hardening"
+    description: "Sigma/YARA threat hunting, Suricata/Zeek IDS, osquery telemetry, and host kernel auditing"
+    default_box: "htp-box-blue"
+  cloud-containers:
+    name: "Cloud, Kubernetes & Secret Scanning"
+    description: "Multi-cloud CSPM auditing, Kubernetes posture checks, container SBOMs, and git secret leaks"
+    default_box: "htp-box-cloud"
+  iot-hardware-automotive:
+    name: "IoT, Embedded Hardware & CAN Bus"
+    description: "Firmware unpacking, UART/SPI/I2C/JTAG debugging, MQTT sniffing, and automotive CAN bus analysis"
+    default_box: "htp-box-iot"
+  ai-purple-team:
+    name: "AI Red-Teaming & Runtime AI Defense"
+    description: "LLM jailbreak scanning, multi-turn red-teaming, MCP/model supply-chain checks, and prompt guardrails"
+    default_box: "htp-box-ai"
+  blockchain-forensics:
+    name: "Blockchain Forensics & Smart-Contract Audit"
+    description: "BTC/EVM/XRPL/Solana taint tracing, Solidity static analysis, ABI calldata decoding, and wallet DFIR"
+    default_box: "htp-box-chain"
+
+profiles:
+  top25:
+    description: "Top 25 essential Purple Team tools; ships on compact edge targets (Raspberry Pi 5, Jetson, IoT Nano)"
+    target_tool_count: 25
+    size_budget_gb: 1.5
+    lazy_shims: true
+  default:
+    description: "Balanced workstation baseline (~150 native + core tools across core-* ISOs with lazy shims for the rest)"
+    target_tool_count: 150
+    size_budget_gb: 4.5
+    lazy_shims: true
+  large:
+    description: "Full 14-toolbox air-gap workstation bundle (~350+ tools pre-baked across full-*, system76-*, OVA & QCOW2)"
+    target_tool_count: 350
+    size_budget_gb: 12.0
+    lazy_shims: true
+  arsenal:
+    description: "Complete 600+ tool parity across all 14 domain OCI toolboxes plus isolated htp-box-ext extended sandbox"
+    target_tool_count: 600
+    size_budget_gb: 24.0
+    lazy_shims: true
+
+wordlists:
+  rockyou:
+    description: "Standard baseline credential wordlist pre-compressed for offline password auditing"
+    size_mb: 140
+    prebaked_in_profiles: ["large", "arsenal"]
+    install_path: "/usr/share/htp-os/wordlists/rockyou.txt"
+    source_url: "https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt"
+    sha256_mode: "release-checksum"
+  exploitdb-index:
+    description: "Offline vulnerability & public exploit archive index powering searchsploit inside htp-box-exploit"
+    size_mb: 45
+    prebaked_in_profiles: ["large", "arsenal"]
+    install_path: "/usr/share/htp-os/exploitdb"
+    source_url: "https://gitlab.com/exploit-database/exploitdb"
+    sha256_mode: "git-commit-verify"
+  seclists:
+    description: "Comprehensive fuzzing, discovery, username, and payload corpus fetched on demand"
+    size_mb: 1200
+    prebaked_in_profiles: []
+    install_path: "/usr/share/seclists"
+    source_url: "https://github.com/danielmiessler/SecLists"
+    sha256_mode: "git-commit-verify"
+
+tools:
+  # --- 1. osint-recon ---
+  - {id: amass, name: "OWASP Amass", category: osint-recon, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [amass], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "In-depth attack surface mapping and external asset discovery"}
+  - {id: subfinder, name: "Subfinder", category: osint-recon, profiles: [top25, default, large, arsenal], delivery: go, box: null, binaries: [subfinder], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Fast passive subdomain discovery tool using curated sources"}
+  - {id: theharvester, name: "theHarvester", category: osint-recon, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [theHarvester], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Gather emails, subdomains, hosts, and open banners from public sources"}
+  - {id: dnsx, name: "dnsx", category: osint-recon, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [dnsx], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast multi-purpose DNS toolkit for probing and record resolution"}
+  - {id: recon-ng, name: "Recon-ng", category: osint-recon, profiles: [large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [recon-ng], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Modular web reconnaissance framework with structured workspaces"}
+  - {id: spiderfoot, name: "SpiderFoot", category: osint-recon, profiles: [large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [spiderfoot], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Automated OSINT correlation engine with local web dashboard"}
+  - {id: sherlock, name: "Sherlock", category: osint-recon, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [sherlock], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Username lookup across public social and developer platforms"}
+  - {id: maigret, name: "Maigret", category: osint-recon, profiles: [large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [maigret], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Collect detailed OSINT dossiers by username across public sites"}
+  - {id: gau, name: "gau", category: osint-recon, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [gau], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Fetch known URLs from AlienVault OTX, Wayback, and URLScan"}
+  - {id: waybackurls, name: "waybackurls", category: osint-recon, profiles: [large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [waybackurls], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Extract archived URLs from the Wayback Machine for scope targets"}
+  - {id: fierce, name: "Fierce", category: osint-recon, profiles: [large, arsenal], delivery: toolbox, box: htp-box-osint, binaries: [fierce], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "DNS reconnaissance utility for locating non-contiguous IP space"}
+  - {id: whois, name: "whois & dig", category: osint-recon, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [whois, dig], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Standard WHOIS registration and DNS lookup utilities"}
+  - {id: dnsenum, name: "dnsenum", category: osint-recon, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [dnsenum], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Multithreaded Perl DNS enumerator inside isolated sandbox"}
+  - {id: dnsrecon, name: "dnsrecon", category: osint-recon, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [dnsrecon], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "DNS zone transfer, SRV brute-force, and cache snooping tool"}
+
+  # --- 2. network-pivoting ---
+  - {id: nmap, name: "Nmap", category: network-pivoting, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-net, binaries: [nmap, nping], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Industry-standard network discovery and NSE vulnerability scanner"}
+  - {id: masscan, name: "Masscan", category: network-pivoting, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-net, binaries: [masscan], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "High-rate asynchronous TCP port scanner for authorized ranges"}
+  - {id: wireshark, name: "Wireshark", category: network-pivoting, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [wireshark], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Graphical deep packet analyzer and protocol dissector"}
+  - {id: tshark, name: "TShark", category: network-pivoting, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-blue, binaries: [tshark], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Terminal network protocol analyzer and PCAP extractor"}
+  - {id: tcpdump, name: "tcpdump", category: network-pivoting, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-net, binaries: [tcpdump], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Lightweight command-line packet capture engine"}
+  - {id: responder, name: "Responder", category: network-pivoting, profiles: [top25, default, large, arsenal], delivery: toolbox, box: htp-box-net, binaries: [responder], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "LLMNR, NBT-NS, and mDNS assessment responder inside htp-box-net"}
+  - {id: ligolo-ng, name: "Ligolo-ng", category: network-pivoting, profiles: [default, large, arsenal], delivery: go, box: htp-box-exploit, binaries: [ligolo-proxy], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "TUN-based high-throughput pivoting proxy for internal lab segments"}
+  - {id: chisel, name: "Chisel", category: network-pivoting, profiles: [default, large, arsenal], delivery: go, box: htp-box-exploit, binaries: [chisel], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast TCP/UDP tunnel transported over HTTP and SSH"}
+  - {id: socat, name: "socat", category: network-pivoting, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-net, binaries: [socat], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Bidirectional relay between sockets, files, pipes, and proxies"}
+  - {id: proxychains4, name: "ProxyChains-NG", category: network-pivoting, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-net, binaries: [proxychains4], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Route TCP tools transparently through SOCKS4/5/HTTP pivots"}
+  - {id: rustscan, name: "RustScan", category: network-pivoting, profiles: [default, large, arsenal], delivery: cargo, box: null, binaries: [rustscan], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Modern ultra-fast Rust port scanner piping into Nmap"}
+  - {id: hping3, name: "hping3", category: network-pivoting, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [hping3], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Custom TCP/IP packet crafter and firewall auditing utility"}
+  - {id: arp-scan, name: "arp-scan", category: network-pivoting, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [arp-scan], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Layer-2 ARP host discovery scanner on local LAN segments"}
+
+  # --- 3. web-api ---
+  - {id: sqlmap, name: "SQLMap", category: web-api, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-web, binaries: [sqlmap], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Automated SQL injection detection and authorized verification engine"}
+  - {id: ffuf, name: "ffuf", category: web-api, profiles: [top25, default, large, arsenal], delivery: go, box: null, binaries: [ffuf], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "High-speed Go web fuzzer for directories, vhosts, and parameters"}
+  - {id: httpx, name: "httpx", category: web-api, profiles: [top25, default, large, arsenal], delivery: go, box: null, binaries: [httpx], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Multi-purpose HTTP probing and technology fingerprinting toolkit"}
+  - {id: katana, name: "Katana", category: web-api, profiles: [default, large, arsenal], delivery: go, box: null, binaries: [katana], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Next-generation crawling and JavaScript endpoint spider"}
+  - {id: feroxbuster, name: "Feroxbuster", category: web-api, profiles: [default, large, arsenal], delivery: cargo, box: null, binaries: [feroxbuster], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Recursive content discovery scanner written in Rust"}
+  - {id: mitmproxy, name: "mitmproxy", category: web-api, profiles: [top25, default, large, arsenal], delivery: uv, box: null, binaries: [mitmproxy, mitmweb, mitmdump], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Interactive HTTPS intercepting proxy with scriptable Python API"}
+  - {id: zaproxy, name: "OWASP ZAP", category: web-api, profiles: [default, large, arsenal], delivery: flatpak, box: null, binaries: [zaproxy], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Full-featured graphical web application proxy and DAST scanner"}
+  - {id: wfuzz, name: "wfuzz", category: web-api, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-web, binaries: [wfuzz], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Flexible web application parameter brute-forcer and fuzzer"}
+  - {id: testssl, name: "testssl.sh", category: web-api, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-web, binaries: [testssl.sh], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Comprehensive TLS cipher, PQC group, and certificate auditor"}
+  - {id: dalfox, name: "Dalfox", category: web-api, profiles: [large, arsenal], delivery: toolbox, box: htp-box-web, binaries: [dalfox], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast parameter analyzer and XSS vulnerability scanner"}
+  - {id: arjun, name: "Arjun", category: web-api, profiles: [large, arsenal], delivery: toolbox, box: htp-box-web, binaries: [arjun], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "HTTP query and JSON parameter discovery suite"}
+  - {id: gobuster, name: "Gobuster", category: web-api, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [gobuster], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "URI, DNS, and VHost brute-forcer in isolated sandbox"}
+  - {id: wafw00f, name: "wafw00f", category: web-api, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [wafw00f], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Web Application Firewall fingerprinting detector"}
+  - {id: whatweb, name: "WhatWeb", category: web-api, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [whatweb], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "CMS, framework, and server signature identifier"}
+  - {id: sslyze, name: "SSLyze", category: web-api, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [sslyze], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast SSL/TLS server configuration and cipher suite scanner"}
+
+  # --- 4. vuln-database ---
+  - {id: nuclei, name: "Nuclei", category: vuln-database, profiles: [top25, default, large, arsenal], delivery: go, box: htp-box-vuln, binaries: [nuclei], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast YAML template vulnerability scanner integrated with htp-mcp"}
+  - {id: nikto, name: "Nikto", category: vuln-database, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-vuln, binaries: [nikto], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Classic web server misconfiguration and dangerous-file scanner"}
+  - {id: wapiti, name: "Wapiti", category: vuln-database, profiles: [large, arsenal], delivery: toolbox, box: htp-box-vuln, binaries: [wapiti], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Black-box web vulnerability scanner auditing inputs for flaws"}
+  - {id: grype, name: "Anchore Grype", category: vuln-database, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-vuln, binaries: [grype], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Container image and filesystem CVE vulnerability scanner"}
+  - {id: nosqlmap, name: "NoSQLMap", category: vuln-database, profiles: [large, arsenal], delivery: toolbox, box: htp-box-vuln, binaries: [nosqlmap], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Audit MongoDB/Redis/NoSQL backends for injection and defaults"}
+
+  # --- 5. exploitation ---
+  - {id: metasploit-framework, name: "Metasploit Framework", category: exploitation, profiles: [top25, default, large, arsenal], delivery: toolbox, box: htp-box-exploit, binaries: [msfconsole, msfvenom], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Authorized exploitation, payload generation, and validation suite inside htp-box-exploit"}
+  - {id: searchsploit, name: "SearchSploit (ExploitDB)", category: exploitation, profiles: [top25, default, large, arsenal], delivery: toolbox, box: htp-box-exploit, binaries: [searchsploit], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Offline archive search across public advisories and PoCs"}
+  - {id: sliver-client, name: "Sliver C2", category: exploitation, profiles: [large, arsenal], delivery: toolbox, box: htp-box-exploit, binaries: [sliver-client], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Cross-platform adversary emulation framework for authorized red teams"}
+  - {id: pwntools, name: "Pwntools", category: exploitation, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-exploit, binaries: [pwn], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "CTF framework and Python exploit development library"}
+  - {id: ropgadget, name: "ROPgadget", category: exploitation, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-exploit, binaries: [ROPgadget], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Search binaries for ROP/JOP/COP gadgets on x86_64 and ARM64"}
+  - {id: peass-ng, name: "PEASS-ng (LinPEAS)", category: exploitation, profiles: [large, arsenal], delivery: toolbox, box: htp-box-exploit, binaries: [linpeas], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Local privilege escalation enumeration checks for lab hardening"}
+
+  # --- 6. active-directory ---
+  - {id: netexec, name: "NetExec", category: active-directory, profiles: [top25, default, large, arsenal], delivery: toolbox, box: htp-box-ad, binaries: [netexec, nxc], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Swiss army knife for auditing Active Directory, SMB, LDAP, and WinRM"}
+  - {id: impacket, name: "Impacket Suite", category: active-directory, profiles: [top25, default, large, arsenal], delivery: toolbox, box: htp-box-ad, binaries: [impacket-secretsdump, impacket-psexec, impacket-GetUserSPNs], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Python network protocol implementations for SMB, MSRPC, and Kerberos"}
+  - {id: bloodhound-python, name: "BloodHound Collector", category: active-directory, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-ad, binaries: [bloodhound-python], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Collect Active Directory trust and ACL attack-path graphs"}
+  - {id: evil-winrm, name: "Evil-WinRM", category: active-directory, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-ad, binaries: [evil-winrm], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Authorized WinRM interactive shell for Windows lab assessment"}
+  - {id: certipy, name: "Certipy ADCS", category: active-directory, profiles: [large, arsenal], delivery: toolbox, box: htp-box-ad, binaries: [certipy], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Enumerate and audit Active Directory Certificate Services templates"}
+  - {id: kerbrute, name: "Kerbrute", category: active-directory, profiles: [large, arsenal], delivery: toolbox, box: htp-box-ad, binaries: [kerbrute], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "High-speed Kerberos pre-auth user validation tool"}
+  - {id: enum4linux-ng, name: "enum4linux-ng", category: active-directory, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [enum4linux-ng], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Next-generation SMB/RPC enumeration wrapper in isolated sandbox"}
+  - {id: nbtscan, name: "nbtscan", category: active-directory, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [nbtscan], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Scan IP networks for NetBIOS name service information"}
+
+  # --- 7. password-crypto ---
+  - {id: hashcat, name: "Hashcat", category: password-crypto, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-crack, binaries: [hashcat], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "GPU-accelerated password auditing supporting CUDA RTX GPUs"}
+  - {id: john, name: "John the Ripper", category: password-crypto, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-crack, binaries: [john], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast multi-format offline hash auditor and rule cracker"}
+  - {id: hydra, name: "THC Hydra", category: password-crypto, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-crack, binaries: [hydra], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Parallelized network login auditor for SSH, HTTP, SMB, and LDAP"}
+  - {id: medusa, name: "Medusa", category: password-crypto, profiles: [large, arsenal], delivery: toolbox, box: htp-box-crack, binaries: [medusa], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Speedy modular parallel login brute-forcing auditor"}
+  - {id: ncrack, name: "Ncrack", category: password-crypto, profiles: [large, arsenal], delivery: toolbox, box: htp-box-crack, binaries: [ncrack], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "High-speed network authentication auditing tool paired with Nmap"}
+  - {id: cewl, name: "CeWL", category: password-crypto, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-crack, binaries: [cewl], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Spider target web pages to build custom domain wordlists"}
+  - {id: crunch, name: "Crunch", category: password-crypto, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-crack, binaries: [crunch], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Pattern-driven wordlist permutation generator"}
+  - {id: cupp, name: "CUPP", category: password-crypto, profiles: [large, arsenal], delivery: toolbox, box: htp-box-crack, binaries: [cupp], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Interactive target-profile password list generator"}
+  - {id: name-that-hash, name: "Name-That-Hash", category: password-crypto, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-crack, binaries: [nth], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Modern hash-type identifier outputting Hashcat & John mode IDs"}
+
+  # --- 8. wireless-sdr ---
+  - {id: aircrack-ng, name: "Aircrack-ng Suite", category: wireless-sdr, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-wireless, binaries: [aircrack-ng, airodump-ng, aireplay-ng], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Complete 802.11 packet capture, replay, and key recovery suite"}
+  - {id: hcxdumptool, name: "hcxdumptool & hcxtools", category: wireless-sdr, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-wireless, binaries: [hcxdumptool, hcxpcapngtool], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Capture PMKID/EAPOL frames cleanly for Hashcat auditing"}
+  - {id: kismet, name: "Kismet", category: wireless-sdr, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-wireless, binaries: [kismet], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Wireless network detector, sniffer, BTLE/SDR monitor & web UI"}
+  - {id: wifite, name: "Wifite2", category: wireless-sdr, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-wireless, binaries: [wifite], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Automated wireless auditing orchestrator over Aircrack & hcxtools"}
+  - {id: bettercap, name: "Bettercap", category: wireless-sdr, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-wireless, binaries: [bettercap], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Wi-Fi, BLE, 2.4 GHz HID, and LAN assessment swiss-army tool"}
+  - {id: rtl-sdr, name: "RTL-SDR & rtl_433", category: wireless-sdr, profiles: [large, arsenal], delivery: apt-noble, box: htp-box-wireless, binaries: [rtl_test, rtl_433], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Sub-GHz ISM telemetry decoder and SDR receiver utilities"}
+  - {id: proxmark3, name: "Proxmark3 Client", category: wireless-sdr, profiles: [large, arsenal], delivery: toolbox, box: htp-box-wireless, binaries: [proxmark3], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "LF/HF RFID and NFC smart-card security research client"}
+  - {id: gqrx, name: "Gqrx SDR", category: wireless-sdr, profiles: [large, arsenal], delivery: flatpak, box: null, binaries: [gqrx], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Graphical software-defined radio spectrum waterfall & demodulator"}
+
+  # --- 9. reverse-engineering ---
+  - {id: ghidra, name: "Ghidra SRE", category: reverse-engineering, profiles: [top25, default, large, arsenal], delivery: flatpak, box: null, binaries: [ghidraRun], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "NSA Software Reverse Engineering suite and multi-arch decompiler"}
+  - {id: rizin, name: "Rizin & Cutter", category: reverse-engineering, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-re, binaries: [rizin, rz-bin], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Open-source reverse engineering framework with Cutter Qt GUI"}
+  - {id: radare2, name: "radare2", category: reverse-engineering, profiles: [default, large, arsenal], delivery: apt-noble, box: null, binaries: [radare2, r2], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "UNIX-like reverse engineering commandline toolkit and disassembler"}
+  - {id: gdb, name: "GDB Multi-Arch", category: reverse-engineering, profiles: [default, large, arsenal], delivery: apt-noble, box: null, binaries: [gdb], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "GNU Debugger for userland ELF and QEMU kernel exploit analysis"}
+  - {id: checksec, name: "checksec", category: reverse-engineering, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-re, binaries: [checksec], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Verify RELRO, NX, stack canary, PIE, and FORTIFY protections"}
+  - {id: ropper, name: "Ropper", category: reverse-engineering, profiles: [large, arsenal], delivery: toolbox, box: htp-box-re, binaries: [ropper], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Display binary sections and locate ROP/JOP/SYS chains"}
+  - {id: jadx, name: "JADX Decompiler", category: reverse-engineering, profiles: [large, arsenal], delivery: toolbox, box: htp-box-re, binaries: [jadx, jadx-gui], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Android DEX to Java decompiler for APK mobile security audits"}
+
+  # --- 10. forensics-dfir ---
+  - {id: volatility3, name: "Volatility 3", category: forensics-dfir, profiles: [top25, default, large, arsenal], delivery: uv, box: htp-box-blue, binaries: [vol], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Next-generation memory forensics framework for RAM acquisitions"}
+  - {id: sleuthkit, name: "The Sleuth Kit (fls)", category: forensics-dfir, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-blue, binaries: [fls, mmls, icat], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Volume and filesystem timeline forensics across NTFS/ext4/APFS"}
+  - {id: autopsy, name: "Autopsy DFIR GUI", category: forensics-dfir, profiles: [large, arsenal], delivery: flatpak, box: null, binaries: [autopsy], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Graphical digital forensics platform built atop The Sleuth Kit"}
+  - {id: exiftool, name: "ExifTool", category: forensics-dfir, profiles: [default, large, arsenal], delivery: apt-noble, box: null, binaries: [exiftool], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Read, inspect, and scrub document and media metadata"}
+  - {id: binwalk, name: "Binwalk", category: forensics-dfir, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-re, binaries: [binwalk], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Firmware signature analysis and embedded filesystem extractor"}
+  - {id: foremost, name: "Foremost", category: forensics-dfir, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [foremost], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Header/footer file carver operating on raw disk images"}
+  - {id: scalpel, name: "Scalpel", category: forensics-dfir, profiles: [arsenal], delivery: ext-sandbox, box: htp-box-ext, binaries: [scalpel], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "High-speed forensic file carving utility in isolated sandbox"}
+
+  # --- 11. blue-defense ---
+  - {id: yara, name: "YARA", category: blue-defense, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: htp-box-blue, binaries: [yara, yarac], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Pattern matching engine for malware and DFIR indicator rules"}
+  - {id: suricata, name: "Suricata IDS/IPS", category: blue-defense, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-blue, binaries: [suricata], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Multi-threaded network threat detection and PCAP IDS engine"}
+  - {id: zeek, name: "Zeek NSM", category: blue-defense, profiles: [large, arsenal], delivery: toolbox, box: htp-box-blue, binaries: [zeek], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Network security monitor turning PCAPs into structured JSON logs"}
+  - {id: sigma-cli, name: "Sigma CLI", category: blue-defense, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-blue, binaries: [sigma], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Convert generic Sigma detection rules into SIEM/log queries"}
+  - {id: osquery, name: "osquery", category: blue-defense, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-blue, binaries: [osqueryi], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "SQL-driven endpoint visibility and incident response inspector"}
+  - {id: lynis, name: "Lynis Auditor", category: blue-defense, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-blue, binaries: [lynis], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Linux host security hardening and compliance auditing suite"}
+  - {id: htp-blue, name: "HTP Blue & AI Guard", category: blue-defense, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [htp-blue], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "First-party log hunter, IOC scanner, hardening check & AI prompt guard"}
+
+  # --- 12. cloud-containers ---
+  - {id: trivy, name: "Aqua Trivy", category: cloud-containers, profiles: [top25, default, large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [trivy], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Scan containers, IaC Terraform/K8s, SBOMs, and repos for CVEs"}
+  - {id: syft, name: "Anchore Syft", category: cloud-containers, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [syft], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Generate CycloneDX/SPDX software bills of materials from images"}
+  - {id: trufflehog, name: "TruffleHog", category: cloud-containers, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [trufflehog], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Detect leaked API keys, tokens, and private keys in git/buckets"}
+  - {id: gitleaks, name: "Gitleaks", category: cloud-containers, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [gitleaks], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Fast SAST secret scanner for git repositories and CI pipelines"}
+  - {id: scoutsuite, name: "ScoutSuite", category: cloud-containers, profiles: [large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [scout], gui: true, arches: [amd64, arm64], air_gap_ready: false, description: "Multi-cloud (AWS, GCP, Azure) configuration auditing with HTML report"}
+  - {id: prowler, name: "Prowler", category: cloud-containers, profiles: [large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [prowler], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Cloud security CIS benchmark, SOC2, and compliance assessment"}
+  - {id: kube-hunter, name: "kube-hunter", category: cloud-containers, profiles: [large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [kube-hunter], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Hunt for Kubernetes cluster security weaknesses"}
+  - {id: kube-bench, name: "kube-bench", category: cloud-containers, profiles: [large, arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [kube-bench], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "CIS Kubernetes Benchmark audit runner"}
+  - {id: pacu, name: "Rhino Pacu", category: cloud-containers, profiles: [arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [pacu], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Modular AWS authorized security testing framework"}
+  - {id: cloudfox, name: "CloudFox", category: cloud-containers, profiles: [arsenal], delivery: toolbox, box: htp-box-cloud, binaries: [cloudfox], gui: false, arches: [amd64, arm64], air_gap_ready: false, description: "Situational awareness and IAM privilege-path mapper for AWS"}
+
+  # --- 13. iot-hardware-automotive ---
+  - {id: openocd, name: "OpenOCD", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-iot, binaries: [openocd], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "On-chip JTAG/SWD hardware debugger for ARM & RISC-V MCUs"}
+  - {id: can-utils, name: "SocketCAN Utilities", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-iot, binaries: [candump, cansend, cansniffer], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Linux automotive CAN bus capture, injection, and diagnostics"}
+  - {id: i2c-tools, name: "I2C & SPI Bus Tools", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-iot, binaries: [i2cdetect, i2cdump], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Probe embedded EEPROMs, sensors, and I2C hardware buses"}
+  - {id: esptool, name: "esptool.py", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: uv, box: htp-box-iot, binaries: [esptool], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "ESP8266/ESP32 flash dumper and firmware analysis utility"}
+  - {id: mosquitto-clients, name: "Mosquitto MQTT Clients", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-iot, binaries: [mosquitto_sub, mosquitto_pub], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Subscribe and audit IoT MQTT telemetry brokers"}
+  - {id: picocom, name: "picocom UART", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-iot, binaries: [picocom], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Minimal serial UART terminal for router and SBC consoles"}
+  - {id: unsquashfs, name: "SquashFS Tools", category: iot-hardware-automotive, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-iot, binaries: [unsquashfs], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Unpack SquashFS root filesystems from router firmware dumps"}
+  - {id: htp-iot, name: "HTP IoT Engine", category: iot-hardware-automotive, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [htp-iot], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "First-party static firmware triage, bus check & edge sensor builder"}
+
+  # --- 14. ai-purple-team ---
+  - {id: garak, name: "NVIDIA Garak", category: ai-purple-team, profiles: [top25, default, large, arsenal], delivery: uv, box: htp-box-ai, binaries: [garak], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "LLM vulnerability scanner for jailbreaks, injections & data leakage"}
+  - {id: pyrit, name: "Microsoft PyRIT", category: ai-purple-team, profiles: [default, large, arsenal], delivery: uv, box: htp-box-ai, binaries: [pyrit], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Multi-turn adversarial red-teaming and automated scoring pipeline"}
+  - {id: promptfoo, name: "Promptfoo Red-Team", category: ai-purple-team, profiles: [default, large, arsenal], delivery: uv, box: null, binaries: [promptfoo], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Declarative LLM red-team assertions with local web review UI"}
+  - {id: deepteam, name: "DeepTeam", category: ai-purple-team, profiles: [default, large, arsenal], delivery: uv, box: htp-box-ai, binaries: [deepteam], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Reproducible LLM safety, PII leak & bias evaluation metrics"}
+  - {id: inspect-ai, name: "Inspect AI", category: ai-purple-team, profiles: [large, arsenal], delivery: uv, box: htp-box-ai, binaries: [inspect], gui: true, arches: [amd64, arm64], air_gap_ready: true, description: "Agentic tool-use boundary evaluation harness with log viewer UI"}
+  - {id: htp-audit, name: "HTP AI Model & MCP Audit", category: ai-purple-team, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [htp-audit], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "First-party pickle/GGUF/safetensors scanner and stdio MCP auditor"}
+  - {id: ollama, name: "Ollama Air-Gap Runtime", category: ai-purple-team, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [ollama], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Local GPU-accelerated LLM runtime locked to 127.0.0.1 loopback"}
+
+  # --- 15. blockchain-forensics ---
+  - {id: htp-chain, name: "HTP Chain Forensics", category: blockchain-forensics, profiles: [top25, default, large, arsenal], delivery: apt-noble, box: null, binaries: [htp-chain], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "First-party offline BTC/EVM/XRPL/Solana classifier, taint & drainer auditor"}
+  - {id: slither, name: "Slither Analyzer", category: blockchain-forensics, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-chain, binaries: [slither], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Static Solidity vulnerability & reentrancy detector"}
+  - {id: crytic-compile, name: "Crytic Compile", category: blockchain-forensics, profiles: [default, large, arsenal], delivery: toolbox, box: htp-box-chain, binaries: [crytic-compile], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Smart-contract compilation bridge for Foundry, Hardhat & Truffle"}
+  - {id: graphviz, name: "Graphviz DOT", category: blockchain-forensics, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-chain, binaries: [dot], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Render offline transaction fund-flow & AD attack graphs to SVG/PNG"}
+  - {id: jq, name: "jq & sqlite3 DFIR", category: blockchain-forensics, profiles: [default, large, arsenal], delivery: apt-noble, box: htp-box-chain, binaries: [jq, sqlite3], gui: false, arches: [amd64, arm64], air_gap_ready: true, description: "Structured JSONL ledger queries and local blockchain artifact indexing"}

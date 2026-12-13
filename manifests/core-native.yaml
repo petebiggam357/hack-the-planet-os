@@ -39,6 +39,8 @@ groups:
       - hcxdumptool
       - hcxtools
       - kismet
+      - rtl-sdr
+      - can-utils
       - bluez
       - rfkill
       - iw

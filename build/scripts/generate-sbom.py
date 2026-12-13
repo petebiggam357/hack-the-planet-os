@@ -523,6 +523,27 @@ def _collect_manifests(repo_root: Path, registry: dict[str, dict[str, Any]]) -> 
                     ],
                 )
 
+        elif stem == "tool-catalog":
+            for tool in sorted((data.get("tools") or []), key=lambda item: str(item.get("id", ""))):
+                tid = str(tool.get("id", ""))
+                delivery = str(tool.get("delivery", "toolbox"))
+                _add_component(
+                    registry,
+                    bom_ref=f"tool-catalog:{tid}",
+                    comp_type="application",
+                    name=tid,
+                    version=VERSION if delivery == "first-party" else "latest",
+                    group=f"tool-catalog:{tool.get('category', 'general')}",
+                    purl=f"pkg:generic/{tid}",
+                    description=str(tool.get("description", "")) or None,
+                    properties=[
+                        {"name": "htp:source", "value": rel_path},
+                        {"name": "htp:ecosystem", "value": delivery},
+                        {"name": "htp:box", "value": str(tool.get("box") or "native")},
+                        {"name": "htp:profiles", "value": ",".join(tool.get("profiles") or [])},
+                    ],
+                )
+
     return {
         "manifest_hashes": manifest_hashes,
         "flavor_ids": sorted(flavor_ids),

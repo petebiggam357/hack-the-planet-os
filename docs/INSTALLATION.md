@@ -106,7 +106,7 @@ See [`cosmic/applets/README.md`](../cosmic/applets/README.md) for Rust telemetry
 
 ## 3. `htp-mcp` Client Configuration (Antigravity, Claude, Codex, Local MCP)
 
-`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **17 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_pqc_audit`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`).
+`bin/htp-mcp` runs a JSON-RPC 2.0 stdio MCP server (`protocolVersion: 2024-11-05`) exposing **19 scope-guarded & read-only tools** (`htp_engagement_status`, `htp_scope_check`, `htp_plan_scan`, `htp_run_scoped_probe`, `htp_parse_nmap_xml`, `htp_parse_nuclei_jsonl`, `htp_list_loot`, `htp_audit_verify`, `htp_kb_search`, `htp_model_scan`, `htp_iot_firmware_triage`, `htp_chain_trace`, `htp_chain_decode_calldata`, `htp_pqc_audit`, `htp_generate_report`, `htp_blue_hunt_logs`, `htp_blue_ai_guard`, `htp_tool_search`, `htp_tool_catalog_status`).
 
 Replace `<repo-root>` with your checkout path (or use `"command": "htp-mcp"` if installed system-wide):
 
@@ -263,9 +263,9 @@ Target flavors `iot-arm64` (~850 MB, `.img.xz`, `rpi-uboot`) and `iot-amd64` (~9
 [`manifests/system76.yaml`](../manifests/system76.yaml), [`cosmic/system76/`](../cosmic/system76/system76-profiles.yaml), and [`build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot`](../build/iso/live-build-config/hooks/normal/0150-htp-system76.hook.chroot) provide first-party hardware tuning for System76 laptops and workstations while preserving UEFI `systemd-boot` + `kernelstub` (zero GRUB):
 
 - **Dedicated System76 ISO Flavors**:
-  - `system76-amd64` (~11.2 GB, `cpu-lite`): Lemur Pro, Darter Pro, Pangolin, and non-NVIDIA Thelio systems with all 8 toolboxes.
-  - `system76-amd64-nvidia` (~11.8 GB, `gpu-mid`): Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with `nvidia_graphics` (`system76-driver-nvidia`, `system76-oled`) and Wayland KMS (`nvidia-drm modeset=1`).
-  - `system76-arm64` (~11.0 GB, `gpu-mid`): System76 Thelio Astra ARM64 workstation with `thelio_arm64` (`system76-io-dkms`, `system76-power`, `system76-scheduler`) and all 8 ARM64 toolboxes.
+  - `system76-amd64` (~11.2 GB, `cpu-lite`, `large` profile): Lemur Pro, Darter Pro, Pangolin, and non-NVIDIA Thelio systems with all 14 domain toolboxes.
+  - `system76-amd64-nvidia` (~11.8 GB, `gpu-mid`, `large` profile): Oryx Pro, Adder WS, Serval WS, and Thelio NVIDIA with `nvidia_graphics` (`system76-driver-nvidia`, `system76-oled`), Wayland KMS (`nvidia-drm modeset=1`), and all 14 domain toolboxes.
+  - `system76-arm64` (~11.0 GB, `gpu-mid`, `large` profile): System76 Thelio Astra ARM64 workstation with `thelio_arm64` (`system76-io-dkms`, `system76-power`, `system76-scheduler`) and all 14 ARM64 domain toolboxes.
 - **Staged `/etc` Driver, Power & Scheduler Stack**:
   - `cosmic/system76/modules-load.d/system76.conf` -> `/etc/modules-load.d/system76.conf`
   - `cosmic/system76/modprobe.d/system76-htp.conf` -> `/etc/modprobe.d/system76-htp.conf`
@@ -318,4 +318,30 @@ All Hack the Planet OS installs and staged roots enforce Quantum-First Post-Quan
 
 # Audit staged target-root /etc PQC compliance (also exposed as htp_pqc_audit in htp-mcp)
 ./bin/htp pqc audit --root /tmp/htp-chroot-stage --json
+```
+
+---
+
+## 12. Tool Arsenal Profiles & Wordlists (`htp-pkg`, `htp banner`)
+
+[`manifests/tool-catalog.yaml`](../manifests/tool-catalog.yaml) and [`bin/htp-pkg`](../bin/htp-pkg) manage **129 curated entries / 600+ arsenal tools** across 15 categories and 15 multi-arch OCI toolboxes without polluting Pop!_OS `noble` APT:
+
+```bash
+# Inspect catalog coverage, profile counts (top25/default/large/arsenal), and detected binaries
+./bin/htp-pkg status
+
+# Search the catalog and preview an install plan (defaults to --dry-run)
+./bin/htp-pkg search kerberos
+./bin/htp-pkg install large --arch amd64 --dry-run
+
+# Export lazy air-gap-aware host shims (HTP_AIR_GAP fail-closed) and COSMIC .desktop entries
+./bin/htp-pkg export-shims --lazy --dry-run
+./bin/htp-pkg export-desktop --gui-only --dry-run
+
+# Pre-baked in large/arsenal: rockyou & exploitdb-index; fetch comprehensive seclists on demand (~1.2 GB)
+./bin/htp-pkg wordlists list
+./bin/htp-pkg wordlists fetch seclists --dry-run
+
+# Render the HACK THE PLANET OS operator ASCII art banner (auto-fits width, --full, --plain)
+./bin/htp banner --width 100
 ```
