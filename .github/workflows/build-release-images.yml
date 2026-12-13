@@ -1,0 +1,337 @@
+name: Hack the Planet OS Full Multi-Flavor Image & GHCR Builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_set:
+        description: "Image targets to compile"
+        required: false
+        default: "all-10"
+        type: choice
+        options:
+          - all-10
+          - core-and-vm
+          - iot-only
+          - iso-only
+          - single
+      single_target:
+        description: "Target when target_set is single"
+        required: false
+        default: "iot-arm64"
+        type: choice
+        options:
+          - core-amd64
+          - core-arm64
+          - full-amd64
+          - full-amd64-nvidia
+          - system76-amd64-nvidia
+          - system76-arm64
+          - qemu-qcow2-amd64
+          - vbox-ova-amd64
+          - rpi5-arm64
+          - iot-arm64
+          - iot-amd64
+      publish_toolboxes_ghcr:
+        description: "Build & push all 15 multi-arch OCI toolboxes to GHCR"
+        required: false
+        default: true
+        type: boolean
+      attach_to_release:
+        description: "Upload built images (direct or split <1.9 GB parts + checksums) to the GitHub Release"
+        required: false
+        default: true
+        type: boolean
+      version:
+        description: "Version without leading v (leave empty to use selected tag or pyproject.toml)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-release-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-version:
+    name: Resolve version & target matrix
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          ./build/scripts/resolve-release-version.sh \
+            --ref "${GITHUB_REF}" \
+            --input "${INPUT_VERSION}" \
+            --event-name "${GITHUB_EVENT_NAME}" \
+            --github-output
+
+      - name: Compute build matrix
+        id: matrix
+        env:
+          TARGET_SET: ${{ inputs.target_set || 'all-10' }}
+          SINGLE_TARGET: ${{ inputs.single_target || 'iot-arm64' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          catalog = {
+              "core-amd64": {"target": "core-amd64", "runner": "ubuntu-24.04", "kind": "iso", "flavor": "core", "arch": "amd64"},
+              "core-arm64": {"target": "core-arm64", "runner": "ubuntu-24.04-arm", "kind": "iso", "flavor": "core", "arch": "arm64"},
+              "full-amd64": {"target": "full-amd64", "runner": "ubuntu-24.04", "kind": "iso", "flavor": "full", "arch": "amd64"},
+              "full-amd64-nvidia": {"target": "full-amd64-nvidia", "runner": "ubuntu-24.04", "kind": "iso", "flavor": "full", "arch": "amd64-nvidia"},
+              "system76-amd64-nvidia": {"target": "system76-amd64-nvidia", "runner": "ubuntu-24.04", "kind": "iso", "flavor": "system76", "arch": "amd64-nvidia"},
+              "system76-arm64": {"target": "system76-arm64", "runner": "ubuntu-24.04-arm", "kind": "iso", "flavor": "system76", "arch": "arm64"},
+              "qemu-qcow2-amd64": {"target": "qemu-qcow2-amd64", "runner": "ubuntu-24.04", "kind": "vm", "format": "qcow2", "arch": "amd64"},
+              "vbox-ova-amd64": {"target": "vbox-ova-amd64", "runner": "ubuntu-24.04", "kind": "vm", "format": "ova", "arch": "amd64"},
+              "rpi5-arm64": {"target": "rpi5-arm64", "runner": "ubuntu-24.04-arm", "kind": "rpi5", "arch": "arm64"},
+              "iot-arm64": {"target": "iot-arm64", "runner": "ubuntu-24.04-arm", "kind": "iot", "arch": "arm64"},
+              "iot-amd64": {"target": "iot-amd64", "runner": "ubuntu-24.04", "kind": "iot", "arch": "amd64"},
+          }
+
+          sets = {
+              "all-10": [
+                  "core-amd64", "core-arm64", "full-amd64", "full-amd64-nvidia",
+                  "system76-amd64-nvidia", "system76-arm64", "qemu-qcow2-amd64",
+                  "vbox-ova-amd64", "rpi5-arm64", "iot-arm64",
+              ],
+              "core-and-vm": ["core-amd64", "qemu-qcow2-amd64", "vbox-ova-amd64", "iot-arm64"],
+              "iot-only": ["iot-arm64", "iot-amd64"],
+              "iso-only": ["core-amd64", "core-arm64", "full-amd64", "full-amd64-nvidia", "system76-amd64-nvidia", "system76-arm64"],
+              "single": [os.environ["SINGLE_TARGET"]],
+          }
+
+          selected = [catalog[name] for name in sets[os.environ["TARGET_SET"]]]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write("matrix=" + json.dumps(selected, separators=(",", ":")) + "\n")
+          PY
+
+  publish-oci-toolboxes:
+    name: Push Multi-Arch Toolbox to GHCR (${{ matrix.toolbox }})
+    needs: resolve-version
+    if: ${{ inputs.publish_toolboxes_ghcr != false }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        toolbox:
+          - htp-box-net
+          - htp-box-web
+          - htp-box-ad
+          - htp-box-re
+          - htp-box-ai
+          - htp-box-blue
+          - htp-box-iot
+          - htp-box-chain
+          - htp-box-osint
+          - htp-box-vuln
+          - htp-box-exploit
+          - htp-box-crack
+          - htp-box-wireless
+          - htp-box-cloud
+          - htp-box-ext
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up QEMU for multi-arch builds
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve lowercase GHCR namespace
+        id: ns
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build and push multi-arch OCI toolbox
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: containers/${{ matrix.toolbox }}/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ steps.ns.outputs.owner }}/${{ matrix.toolbox }}:${{ needs.resolve-version.outputs.version }}
+            ghcr.io/${{ steps.ns.outputs.owner }}/${{ matrix.toolbox }}:latest
+          cache-from: type=gha,scope=ghcr-${{ matrix.toolbox }}
+          cache-to: type=gha,mode=max,scope=ghcr-${{ matrix.toolbox }}
+
+  build-images:
+    name: Build ${{ matrix.target }}
+    needs: resolve-version
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.resolve-version.outputs.matrix) }}
+    env:
+      HTP_VERSION: ${{ needs.resolve-version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free runner disk space for OS assembly
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Install OS image assembly dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap squashfs-tools xorriso mtools dosfstools \
+            parted gdisk e2fsprogs qemu-utils xz-utils python3-yaml
+
+      - name: Compile bootable image (${{ matrix.target }})
+        run: |
+          set -euo pipefail
+          case "${{ matrix.kind }}" in
+            iso)
+              sudo ./build/iso/build-iso.sh \
+                --flavor "${{ matrix.flavor }}" \
+                --arch "${{ matrix.arch }}" \
+                --backend debootstrap \
+                --version "${HTP_VERSION}" \
+                --execute
+              ;;
+            vm)
+              sudo ./build/vm/build-vm-images.sh \
+                --format "${{ matrix.format }}" \
+                --arch "${{ matrix.arch }}" \
+                --version "${HTP_VERSION}" \
+                --execute
+              ;;
+            rpi5)
+              sudo ./build/arm64/build-rpi5.sh \
+                --version "${HTP_VERSION}" \
+                --execute
+              ;;
+            iot)
+              sudo ./build/iot/build-iot.sh \
+                --arch "${{ matrix.arch }}" \
+                --version "${HTP_VERSION}" \
+                --execute
+              ;;
+            *)
+              echo "Unknown build kind: ${{ matrix.kind }}" >&2
+              exit 2
+              ;;
+          esac
+          ls -lh build/out/
+
+      - name: Package asset for GitHub Release / optional Cloudflare R2
+        env:
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+        run: |
+          set -euo pipefail
+          ASSET="$(find build/out -maxdepth 1 -type f \( -name '*.iso' -o -name '*.qcow2' -o -name '*.ova' -o -name '*.img.xz' \) | sort | head -n 1)"
+          if [[ -z "${ASSET}" ]]; then
+            echo "No built image found under build/out" >&2
+            exit 1
+          fi
+          ./build/scripts/package-release-asset.sh \
+            --file "${ASSET}" \
+            --out-dir "build/release-pkg/${{ matrix.target }}" \
+            --max-chunk-mb 1900 \
+            --r2-public-url "${R2_PUBLIC_URL}"
+
+          if [[ -n "${R2_BUCKET}" && -n "${R2_ENDPOINT}" && -n "${AWS_ACCESS_KEY_ID}" && -n "${AWS_SECRET_ACCESS_KEY}" ]]; then
+            if command -v aws >/dev/null 2>&1 || (sudo apt-get install -y --no-install-recommends awscli); then
+              aws --endpoint-url "${R2_ENDPOINT}" s3 cp "${ASSET}" "s3://${R2_BUCKET}/v${HTP_VERSION}/$(basename "${ASSET}")"
+              aws --endpoint-url "${R2_ENDPOINT}" s3 cp "${ASSET}.sha256" "s3://${R2_BUCKET}/v${HTP_VERSION}/$(basename "${ASSET}").sha256"
+            fi
+          fi
+
+      - name: Upload packaged release artifact (${{ matrix.target }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: htp-os-${{ needs.resolve-version.outputs.version }}-image-${{ matrix.target }}
+          path: build/release-pkg/${{ matrix.target }}
+          if-no-files-found: error
+
+  publish-release-images:
+    name: Attach Built Images to GitHub Release
+    needs: [resolve-version, build-images]
+    if: ${{ inputs.attach_to_release != false && needs.resolve-version.result == 'success' && needs.build-images.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download compiled image artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: htp-os-*-image-*
+          path: dist
+          merge-multiple: true
+
+      - name: Upload images and checksums to GitHub Release
+        env:
+          HTP_VERSION: ${{ needs.resolve-version.outputs.version }}
+          HTP_PRERELEASE: ${{ needs.resolve-version.outputs.prerelease }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          REPO="${GITHUB_REPOSITORY}"
+          TAG="v${HTP_VERSION}"
+          OWNER_LC="${GITHUB_REPOSITORY_OWNER,,}"
+
+          mapfile -t upload_files < <(find dist -maxdepth 2 -type f ! -name 'SHA256SUMS-images.txt' | sort)
+          if [[ ${#upload_files[@]} -lt 1 ]]; then
+            echo "No packaged release assets found under dist/" >&2
+            exit 1
+          fi
+
+          (
+            cd dist
+            find . -maxdepth 2 -type f ! -name 'SHA256SUMS-images.txt' -printf '%P\n' | sort | xargs sha256sum > SHA256SUMS-images.txt
+          )
+          upload_files+=("dist/SHA256SUMS-images.txt")
+
+          if ! gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            flags=(--title "htp-os ${HTP_VERSION}" --notes "Automated multi-flavor build for ${TAG} (OCI toolboxes: ghcr.io/${OWNER_LC}/htp-box-*:${HTP_VERSION}).")
+            if [[ "${HTP_PRERELEASE}" == "true" ]]; then
+              flags+=(--prerelease --latest=false)
+            fi
+            gh release create "${TAG}" --repo "${REPO}" "${flags[@]}"
+          fi
+
+          gh release upload "${TAG}" --repo "${REPO}" "${upload_files[@]}" --clobber

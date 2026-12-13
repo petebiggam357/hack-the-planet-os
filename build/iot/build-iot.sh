@@ -298,5 +298,195 @@ if [[ "${EUID}" -ne 0 ]]; then
     exit 1
 fi
 
-echo "Error: Live ${FLAVOR_ID} image assembly requires target rootfs/bootloader tooling (debootstrap, parted/xorriso, qemu-aarch64-static)." >&2
-exit 1
+OUT_DIR="${REPO_ROOT}/build/out"
+mkdir -p "${OUT_DIR}"
+WORK_DIR="${PREPARE_TREE_DIR:-${OUT_DIR}/iot-work-${ARCH}}"
+if [[ -z "${PREPARE_TREE_DIR}" ]]; then
+    prepare_iot_tree "${WORK_DIR}"
+fi
+
+if [[ "${ARCH}" == "arm64" ]]; then
+    for cmd in parted losetup mkfs.vfat mkfs.ext4 blkid xz; do
+        if ! command -v "${cmd}" >/dev/null 2>&1; then
+            echo "Error: required tool '${cmd}' is not installed for iot-arm64 image assembly." >&2
+            exit 1
+        fi
+    done
+
+    RAW_IMG="${WORK_DIR}/htp-iot-arm64-raw.img"
+    MNT_DIR="${WORK_DIR}/mnt"
+    LOOP_DEV=""
+    cleanup_iot() {
+        set +e
+        if mountpoint -q "${MNT_DIR}/boot/efi" 2>/dev/null; then
+            umount -lf "${MNT_DIR}/boot/efi" 2>/dev/null || true
+        fi
+        if mountpoint -q "${MNT_DIR}" 2>/dev/null; then
+            umount -lf "${MNT_DIR}" 2>/dev/null || true
+        fi
+        if [[ -n "${LOOP_DEV}" ]]; then
+            losetup -d "${LOOP_DEV}" 2>/dev/null || true
+        fi
+    }
+    trap cleanup_iot EXIT
+
+    rm -f "${RAW_IMG}"
+    truncate -s 3G "${RAW_IMG}"
+    parted -s "${RAW_IMG}" \
+        mklabel gpt \
+        mkpart ESP fat32 1MiB 257MiB \
+        set 1 esp on \
+        mkpart root ext4 257MiB 100%
+
+    LOOP_DEV="$(losetup -fP --show "${RAW_IMG}")"
+    partprobe "${LOOP_DEV}" >/dev/null 2>&1 || true
+    sleep 1
+
+    BOOT_PART="${LOOP_DEV}p1"
+    ROOT_PART="${LOOP_DEV}p2"
+    mkfs.vfat -F 32 -n HTP_IOTBOOT "${BOOT_PART}" >/dev/null
+    mkfs.ext4 -F -L HTP_IOT_ROOT "${ROOT_PART}" >/dev/null
+
+    mkdir -p "${MNT_DIR}"
+    mount "${ROOT_PART}" "${MNT_DIR}"
+    mkdir -p "${MNT_DIR}/boot/efi"
+    mount "${BOOT_PART}" "${MNT_DIR}/boot/efi"
+
+    "${REPO_ROOT}/build/scripts/assemble-rootfs.sh" \
+        --rootfs "${MNT_DIR}" \
+        --arch arm64 \
+        --flavor "${FLAVOR_ID}" \
+        --version "${VERSION}" \
+        --staged-tree "${WORK_DIR}" \
+        --headless \
+        --execute
+
+    mkdir -p "${MNT_DIR}/etc/systemd/system/multi-user.target.wants"
+    ln -sf /etc/systemd/system/htp-iot-sensor.service \
+        "${MNT_DIR}/etc/systemd/system/multi-user.target.wants/htp-iot-sensor.service"
+
+    ROOT_UUID="$(blkid -s UUID -o value "${ROOT_PART}")"
+    BOOT_UUID="$(blkid -s UUID -o value "${BOOT_PART}")"
+    cat <<EOF > "${MNT_DIR}/etc/fstab"
+UUID=${ROOT_UUID} / ext4 errors=remount-ro 0 1
+UUID=${BOOT_UUID} /boot/efi vfat umask=0077 0 1
+EOF
+
+    VMLINUZ="$(ls -1t "${MNT_DIR}"/boot/vmlinuz* | head -n 1)"
+    INITRD="$(ls -1t "${MNT_DIR}"/boot/initrd.img* | head -n 1)"
+    EFI_SRC="${MNT_DIR}/usr/lib/systemd/boot/efi/systemd-bootaa64.efi"
+    if [[ ! -f "${EFI_SRC}" ]]; then
+        echo "Error: missing systemd-bootaa64.efi at ${EFI_SRC}" >&2
+        exit 1
+    fi
+
+    mkdir -p "${MNT_DIR}/boot/efi/EFI/BOOT" "${MNT_DIR}/boot/efi/loader/entries" "${MNT_DIR}/boot/efi/htp-os"
+    cp "${EFI_SRC}" "${MNT_DIR}/boot/efi/EFI/BOOT/BOOTAA64.EFI"
+    cp -L "${VMLINUZ}" "${MNT_DIR}/boot/efi/htp-os/vmlinuz"
+    cp -L "${INITRD}" "${MNT_DIR}/boot/efi/htp-os/initrd.img"
+    cp "${WORK_DIR}/boot/cmdline-headless.txt" "${MNT_DIR}/boot/efi/cmdline-headless.txt"
+
+    cat <<'EOF' > "${MNT_DIR}/boot/efi/loader/loader.conf"
+default htp-iot.conf
+timeout 2
+editor no
+EOF
+    cat <<EOF > "${MNT_DIR}/boot/efi/loader/entries/htp-iot.conf"
+title   Hack the Planet OS IoT Nano v${VERSION} (${FLAVOR_ID})
+linux   /htp-os/vmlinuz
+initrd  /htp-os/initrd.img
+options ${HEADLESS_CMDLINE}
+EOF
+
+    sync
+    umount "${MNT_DIR}/boot/efi"
+    umount "${MNT_DIR}"
+    losetup -d "${LOOP_DEV}"
+    LOOP_DEV=""
+    trap - EXIT
+
+    echo "[build-iot] Compressing ${RAW_IMG} -> ${OUT_PATH}..."
+    xz -T0 -6 -c "${RAW_IMG}" > "${OUT_PATH}"
+    rm -f "${RAW_IMG}"
+else
+    for cmd in mksquashfs xorriso mkfs.vfat mmd mcopy; do
+        if ! command -v "${cmd}" >/dev/null 2>&1; then
+            echo "Error: required tool '${cmd}' is not installed for iot-amd64 ISO assembly." >&2
+            exit 1
+        fi
+    done
+
+    ROOTFS_DIR="${WORK_DIR}/live-rootfs"
+    ISO_STAGE="${WORK_DIR}/iso"
+
+    "${REPO_ROOT}/build/scripts/assemble-rootfs.sh" \
+        --rootfs "${ROOTFS_DIR}" \
+        --arch amd64 \
+        --flavor "${FLAVOR_ID}" \
+        --version "${VERSION}" \
+        --staged-tree "${WORK_DIR}" \
+        --headless \
+        --live \
+        --execute
+
+    mkdir -p "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants"
+    ln -sf /etc/systemd/system/htp-iot-sensor.service \
+        "${ROOTFS_DIR}/etc/systemd/system/multi-user.target.wants/htp-iot-sensor.service"
+
+    rm -rf "${ISO_STAGE}"
+    mkdir -p "${ISO_STAGE}/casper" "${ISO_STAGE}/boot" "${ISO_STAGE}/EFI/BOOT" "${ISO_STAGE}/loader/entries"
+
+    VMLINUZ="$(ls -1t "${ROOTFS_DIR}"/boot/vmlinuz* | head -n 1)"
+    INITRD="$(ls -1t "${ROOTFS_DIR}"/boot/initrd.img* | head -n 1)"
+    cp -L "${VMLINUZ}" "${ISO_STAGE}/casper/vmlinuz"
+    cp -L "${INITRD}" "${ISO_STAGE}/casper/initrd"
+
+    mksquashfs "${ROOTFS_DIR}" "${ISO_STAGE}/casper/filesystem.squashfs" -comp xz -noappend -e boot
+    du -sx --block-size=1 "${ROOTFS_DIR}" | awk '{print $1}' > "${ISO_STAGE}/casper/filesystem.size"
+
+    EFI_SRC="${ROOTFS_DIR}/usr/lib/systemd/boot/efi/systemd-bootx64.efi"
+    if [[ ! -f "${EFI_SRC}" ]]; then
+        echo "Error: missing systemd-bootx64.efi at ${EFI_SRC}" >&2
+        exit 1
+    fi
+    cp "${EFI_SRC}" "${ISO_STAGE}/EFI/BOOT/BOOTX64.EFI"
+
+    cat <<'EOF' > "${ISO_STAGE}/loader/loader.conf"
+default htp-iot-live.conf
+timeout 3
+editor no
+EOF
+    cat <<EOF > "${ISO_STAGE}/loader/entries/htp-iot-live.conf"
+title   Hack the Planet OS IoT Nano v${VERSION} (${FLAVOR_ID})
+linux   /casper/vmlinuz
+initrd  /casper/initrd
+options boot=casper systemd.unit=multi-user.target net.ifnames=0 console=ttyS0,115200 console=tty0 quiet ---
+EOF
+
+    BOOT_MB="$(du -sm "${ISO_STAGE}/casper/vmlinuz" "${ISO_STAGE}/casper/initrd" | awk '{s+=$1} END {print s+64}')"
+    if [[ "${BOOT_MB}" -lt 256 ]]; then
+        BOOT_MB=256
+    fi
+    EFI_IMG="${ISO_STAGE}/boot/efiboot.img"
+    dd if=/dev/zero of="${EFI_IMG}" bs=1M count="${BOOT_MB}" status=none
+    mkfs.vfat -F 32 "${EFI_IMG}" >/dev/null
+    mmd -i "${EFI_IMG}" ::/EFI ::/EFI/BOOT ::/loader ::/loader/entries ::/casper
+    mcopy -i "${EFI_IMG}" "${ISO_STAGE}/EFI/BOOT/BOOTX64.EFI" ::/EFI/BOOT/BOOTX64.EFI
+    mcopy -i "${EFI_IMG}" "${ISO_STAGE}/loader/loader.conf" ::/loader/loader.conf
+    mcopy -i "${EFI_IMG}" "${ISO_STAGE}/loader/entries/htp-iot-live.conf" ::/loader/entries/htp-iot-live.conf
+    mcopy -i "${EFI_IMG}" "${ISO_STAGE}/casper/vmlinuz" ::/casper/vmlinuz
+    mcopy -i "${EFI_IMG}" "${ISO_STAGE}/casper/initrd" ::/casper/initrd
+
+    xorriso -as mkisofs \
+        -r \
+        -V "HTP-IOT-${VERSION}" \
+        -o "${OUT_PATH}" \
+        -J -joliet-long \
+        -e boot/efiboot.img \
+        -no-emul-boot \
+        -isohybrid-gpt-basdat \
+        "${ISO_STAGE}"
+fi
+
+(cd "${OUT_DIR}" && sha256sum "$(basename "${OUT_PATH}")" > "$(basename "${OUT_PATH}").sha256")
+echo "Built IoT Nano artifact: ${OUT_PATH}"

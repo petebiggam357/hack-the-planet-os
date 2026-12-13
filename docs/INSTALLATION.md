@@ -187,12 +187,19 @@ This populates `config/` (bootloaders, `0100-htp-policy`, `0120-htp-pqc-crypto`,
 Packer HCL2 templates live in [`build/ova/htp-vbox.pkr.hcl`](../build/ova/htp-vbox.pkr.hcl) (`virtualbox-iso` -> `.ova` with EFI/VMSVGA and `qemu` -> `.qcow2` with EFI/KVM):
 
 ```bash
+# Preview or build pure-Linux QCOW2 & OVF 1.0 OVA images (zero VirtualBox kernel module required)
+./build/vm/build-vm-images.sh --format both --dry-run
+# sudo ./build/vm/build-vm-images.sh --format both --execute
+
+# Optional: Packer VirtualBox/QEMU workflow
 packer init build/ova/htp-vbox.pkr.hcl
 packer validate build/ova/htp-vbox.pkr.hcl
 
-# Build both appliances from full-amd64 ISO
+# Build both appliances from full-amd64 ISO via Packer
 packer build build/ova/htp-vbox.pkr.hcl
 ```
+
+For automated cloud builds across all 10+ targets (`.iso`, `.qcow2`, `.ova`, `rpi5.img.xz`, `iot-*.img.xz`/`.iso`) and all 15 multi-arch GHCR OCI toolboxes, trigger `.github/workflows/build-release-images.yml` (`target_set`: `all-10`, `core-and-vm`, `iot-only`, `iso-only`, or `single`). Files above GitHub's 2 GiB release limit are automatically split into 1.9 GiB `.partXX` chunks with a generated `reassemble-*.sh` script (and optionally pushed intact to Cloudflare R2 if `R2_BUCKET` / `R2_ENDPOINT` secrets are set).
 
 Validate UEFI boot readiness for `.iso` or `.qcow2` images using OVMF (`amd64`) or AAVMF (`arm64`):
 

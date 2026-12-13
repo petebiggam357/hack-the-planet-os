@@ -199,5 +199,94 @@ if [[ "${EUID}" -ne 0 ]]; then
     exit 1
 fi
 
-echo "Error: Live RPi5 .img.xz assembly requires arm64 binfmt/chroot image tools (losetup, parted, qemu-aarch64-static)." >&2
-exit 1
+for cmd in parted losetup mkfs.vfat mkfs.ext4 blkid xz; do
+    if ! command -v "${cmd}" >/dev/null 2>&1; then
+        echo "Error: required tool '${cmd}' is not installed for RPi5 .img.xz assembly." >&2
+        exit 1
+    fi
+done
+
+OUT_DIR="${REPO_ROOT}/build/out"
+mkdir -p "${OUT_DIR}"
+WORK_DIR="${PREPARE_TREE_DIR:-${OUT_DIR}/rpi5-work-arm64}"
+if [[ -z "${PREPARE_TREE_DIR}" ]]; then
+    prepare_rpi5_tree "${WORK_DIR}"
+fi
+
+RAW_IMG="${WORK_DIR}/htp-rpi5-arm64-raw.img"
+MNT_DIR="${WORK_DIR}/mnt"
+LOOP_DEV=""
+cleanup_rpi5() {
+    set +e
+    if mountpoint -q "${MNT_DIR}/boot/firmware" 2>/dev/null; then
+        umount -lf "${MNT_DIR}/boot/firmware" 2>/dev/null || true
+    fi
+    if mountpoint -q "${MNT_DIR}" 2>/dev/null; then
+        umount -lf "${MNT_DIR}" 2>/dev/null || true
+    fi
+    if [[ -n "${LOOP_DEV}" ]]; then
+        losetup -d "${LOOP_DEV}" 2>/dev/null || true
+    fi
+}
+trap cleanup_rpi5 EXIT
+
+rm -f "${RAW_IMG}"
+truncate -s 6G "${RAW_IMG}"
+parted -s "${RAW_IMG}" \
+    mklabel gpt \
+    mkpart RPiBoot fat32 1MiB 513MiB \
+    set 1 boot on \
+    mkpart root ext4 513MiB 100%
+
+LOOP_DEV="$(losetup -fP --show "${RAW_IMG}")"
+partprobe "${LOOP_DEV}" >/dev/null 2>&1 || true
+sleep 1
+
+BOOT_PART="${LOOP_DEV}p1"
+ROOT_PART="${LOOP_DEV}p2"
+mkfs.vfat -F 32 -n HTP_BOOT "${BOOT_PART}" >/dev/null
+mkfs.ext4 -F -L HTP_RPI5_ROOT "${ROOT_PART}" >/dev/null
+
+mkdir -p "${MNT_DIR}"
+mount "${ROOT_PART}" "${MNT_DIR}"
+mkdir -p "${MNT_DIR}/boot/firmware"
+mount "${BOOT_PART}" "${MNT_DIR}/boot/firmware"
+
+"${REPO_ROOT}/build/scripts/assemble-rootfs.sh" \
+    --rootfs "${MNT_DIR}" \
+    --arch arm64 \
+    --flavor rpi5-arm64 \
+    --version "${VERSION}" \
+    --staged-tree "${WORK_DIR}" \
+    --headless \
+    --execute
+
+ROOT_UUID="$(blkid -s UUID -o value "${ROOT_PART}")"
+BOOT_UUID="$(blkid -s UUID -o value "${BOOT_PART}")"
+cat <<EOF > "${MNT_DIR}/etc/fstab"
+UUID=${ROOT_UUID} / ext4 errors=remount-ro 0 1
+UUID=${BOOT_UUID} /boot/firmware vfat defaults 0 2
+EOF
+
+mkdir -p "${MNT_DIR}/boot/firmware/extlinux"
+cp "${WORK_DIR}/boot/firmware/config.txt" "${MNT_DIR}/boot/firmware/config.txt"
+cp "${WORK_DIR}/boot/firmware/cmdline.txt" "${MNT_DIR}/boot/firmware/cmdline.txt"
+cp "${WORK_DIR}/boot/uboot/extlinux/extlinux.conf" "${MNT_DIR}/boot/firmware/extlinux/extlinux.conf"
+
+VMLINUZ="$(ls -1t "${MNT_DIR}"/boot/vmlinuz* | head -n 1)"
+INITRD="$(ls -1t "${MNT_DIR}"/boot/initrd.img* | head -n 1)"
+cp -L "${VMLINUZ}" "${MNT_DIR}/boot/firmware/Image"
+cp -L "${INITRD}" "${MNT_DIR}/boot/firmware/initrd.img"
+
+sync
+umount "${MNT_DIR}/boot/firmware"
+umount "${MNT_DIR}"
+losetup -d "${LOOP_DEV}"
+LOOP_DEV=""
+trap - EXIT
+
+echo "[build-rpi5] Compressing ${RAW_IMG} -> ${IMG_OUT}..."
+xz -T0 -6 -c "${RAW_IMG}" > "${IMG_OUT}"
+rm -f "${RAW_IMG}"
+(cd "${OUT_DIR}" && sha256sum "$(basename "${IMG_OUT}")" > "$(basename "${IMG_OUT}").sha256")
+echo "Built RPi5 image: ${IMG_OUT}"
