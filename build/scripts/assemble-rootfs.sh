@@ -147,7 +147,7 @@ echo "Staged Tree: ${STAGED_TREE:-none}"
 if [[ "${DRY_RUN}" == "true" ]]; then
     echo "[DRY-RUN] Step 1: debootstrap --variant=minbase --arch=${ARCH} noble ${ROOTFS_DIR} ${UBUNTU_MIRROR}"
     echo "[DRY-RUN] Step 2: Configure APT sources (main restricted universe multiverse) & nosnap.pref (Pin -10)"
-    echo "[DRY-RUN] Step 3: Install kernel, systemd-boot, systemd-boot-efi, network-manager, openssh-server, podman, and Python toolchain"
+    echo "[DRY-RUN] Step 3: Install kernel, systemd-boot-efi, network-manager, openssh-server, podman, and Python toolchain"
     if [[ "${ENABLE_LIVE}" == "true" ]]; then
         echo "[DRY-RUN] Step 3a: Install live-boot initramfs support (casper)"
     fi
@@ -247,7 +247,6 @@ BASE_PKGS=(
     zstd
     systemd
     systemd-sysv
-    systemd-boot
     systemd-boot-efi
     udev
     dbus
