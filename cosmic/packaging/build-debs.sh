@@ -118,9 +118,12 @@ if [[ "${DRY_RUN}" == "true" ]]; then
      - /usr/share/applications/com.htpos.CosmicAppletNet.desktop
      - /usr/share/applications/com.htpos.CosmicAppletStatus.desktop
      - /usr/share/htp-os/theme/htp-dark.ron
+     - /usr/share/htp-os/theme/htp-wallpaper.webp
      - /usr/share/htp-os/greeter/htp-greeter.ron
+     - /usr/share/htp-os/greeter/htp-greeter-bg.webp
      - /usr/share/plymouth/themes/htp-os/htp-os.plymouth
      - /usr/share/plymouth/themes/htp-os/htp-os.script
+     - /usr/share/plymouth/themes/htp-os/htp-owl-crest.png
   3. dpkg-deb --build <staging_dir> "${DEB_PATH}"
 EOF
     exit 0
@@ -168,9 +171,12 @@ install -m 0644 "${APPLETS_DIR}/desktop/com.htpos.CosmicAppletNet.desktop" "${ST
 install -m 0644 "${APPLETS_DIR}/desktop/com.htpos.CosmicAppletStatus.desktop" "${STAGING_DIR}/usr/share/applications/com.htpos.CosmicAppletStatus.desktop"
 
 install -m 0644 "${COSMIC_DIR}/theme/htp-dark.ron" "${STAGING_DIR}/usr/share/htp-os/theme/htp-dark.ron"
+install -m 0644 "${COSMIC_DIR}/theme/htp-wallpaper.webp" "${STAGING_DIR}/usr/share/htp-os/theme/htp-wallpaper.webp"
 install -m 0644 "${COSMIC_DIR}/greeter/htp-greeter.ron" "${STAGING_DIR}/usr/share/htp-os/greeter/htp-greeter.ron"
+install -m 0644 "${COSMIC_DIR}/greeter/htp-greeter-bg.webp" "${STAGING_DIR}/usr/share/htp-os/greeter/htp-greeter-bg.webp"
 install -m 0644 "${COSMIC_DIR}/plymouth/htp-os/htp-os.plymouth" "${STAGING_DIR}/usr/share/plymouth/themes/htp-os/htp-os.plymouth"
 install -m 0644 "${COSMIC_DIR}/plymouth/htp-os/htp-os.script" "${STAGING_DIR}/usr/share/plymouth/themes/htp-os/htp-os.script"
+install -m 0644 "${COSMIC_DIR}/plymouth/htp-os/htp-owl-crest.png" "${STAGING_DIR}/usr/share/plymouth/themes/htp-os/htp-owl-crest.png"
 
 INSTALLED_SIZE_KB="$(du -sk "${STAGING_DIR}/usr" | awk '{print $1}')"
 

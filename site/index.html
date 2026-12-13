@@ -42,6 +42,27 @@
   </header>
 
   <main id="top">
+    <!-- 2.5D Multi-Plane Parallax Cover Stage (Hero-First Showcase) -->
+    <section id="cover-stage" class="parallax-cover" aria-label="Hack the Planet OS Interactive Cover">
+      <div class="cover-viewport">
+        <img class="p-layer p-scene" src="./assets/parallax/hero-scene.webp" alt="" aria-hidden="true" width="1920" height="1080" decoding="async" fetchpriority="high" />
+        <h1 class="cover-title">HACK THE PLANET OS</h1>
+        <img class="p-layer p-mid" src="./assets/parallax/hero-owl-mid.webp" alt="Hack the Planet OS Golden Pirate Owl holding an olive branch" width="1920" height="1080" decoding="async" fetchpriority="high" />
+        <img class="p-layer p-near" src="./assets/parallax/hero-frame-near.webp" alt="" aria-hidden="true" width="1920" height="1080" decoding="async" fetchpriority="high" />
+      </div>
+      <div class="cover-scrim" aria-hidden="true"></div>
+      <div class="container cover-footer">
+        <p class="cover-subtitle">Pop!_OS 24.04 Purple-Team OS — 600+ sandboxed tools, local AI, PQC vault, fail-closed scope.</p>
+        <div class="cover-actions">
+          <a class="btn btn-primary" href="#flavors">Download Flavors</a>
+          <div class="cover-cmd">
+            <code id="cover-quickstart-cmd">./bin/htp-setup apply --flavor full --dry-run</code>
+            <button type="button" class="copy-btn" data-copy="#cover-quickstart-cmd" aria-label="Copy quickstart command">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Underground ANSI BBS Telemetry Strip -->
     <div class="bbs-strip" role="status" aria-label="Underground BBS Node Telemetry">
       <div class="container bbs-strip-inner">
@@ -69,14 +90,14 @@
             <div class="hero-owl-badge">
               <img src="./assets/logo-owl.svg" alt="Hack the Planet OS Golden Pirate Owl Crest" width="100" height="100" />
             </div>
-            <h1 class="hero-title" style="margin-bottom:0;">
+            <h2 class="hero-title" style="margin-bottom:0;">
               AI-Native Purple-Team OS.<br />
               <span class="gradient-text">Scope-Guarded by Design.</span>
-            </h1>
+            </h2>
           </div>
 
           <p class="hero-subtitle">
-            A first-party Pop!_OS 24.04 LTS (<code>noble</code>) <strong>Purple Team (Red Team + Blue Team + AI Offense &amp; AI Defense)</strong> security distribution built on the Rust-based COSMIC desktop—combining zero repo pollution, local-first GPU/VRAM AI inference, 8 multi-arch OCI toolboxes (incl. Blockchain Forensics), DFIR threat hunting, and fail-closed MCP scope enforcement.
+            A first-party Pop!_OS 24.04 LTS (<code>noble</code>) <strong>Purple Team (Red Team + Blue Team + AI Offense &amp; AI Defense)</strong> security distribution built on the Rust-based COSMIC desktop—combining zero repo pollution, local-first GPU/VRAM AI inference, 15 multi-arch OCI toolboxes (incl. Blockchain Forensics), DFIR threat hunting, and fail-closed MCP scope enforcement.
           </p>
 
           <div class="hero-pills">
@@ -162,7 +183,6 @@
     <section id="flavors" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Multi-Arch Build Matrix</div>
           <h2 class="section-title">Interactive Flavor &amp; Multi-Arch Selector</h2>
           <p class="section-desc">
             Every ISO (including dedicated System76 Serval WS / Oryx Pro / Thelio <code>amd64</code> &amp; Thelio Astra <code>arm64</code> hardware targets), VirtualBox OVA, Raspberry Pi 5 drop-box image, and Jetson Orin overlay compiles declaratively from <code>manifests/flavors.yaml</code> with UEFI <code>systemd-boot</code>, System76 DKMS/Power/Scheduler <code>/etc</code> optimization, or platform-native bootloaders.
@@ -247,7 +267,6 @@
     <section id="tool-arsenal" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">First-Party Tool Arsenal</div>
           <h2 class="section-title">600+ Tools. 15 Toolboxes. Zero Host Pollution.</h2>
           <p class="section-desc">
             Every tool resolves from <code>manifests/tool-catalog.yaml</code> to Pop!_OS noble APT, Go/Rust/uv, one of 14 multi-arch domain OCI toolboxes, or the quarantined <code>htp-box-ext</code> sandbox. Profiles: <code>top25</code> (edge), <code>default</code> (~150, core ISOs), <code>large</code> (~350+, full/System76/OVA/QCOW2 + rockyou &amp; exploitdb-index), and <code>arsenal</code> (600+). <code>seclists</code> is fetched on demand.
@@ -278,7 +297,6 @@
     <section id="scope-enforcer" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Fail-Closed Guardrails</div>
           <h2 class="section-title">Dual-Mode Scope Enforcer Simulator</h2>
           <p class="section-desc">
             Every active probe invoked through <code>htp-mcp</code> or <code>htp-eng</code> passes through a schema-validated <code>scope.yaml</code> evaluator—switching cleanly between strict <code>client</code> HITL approval and autonomous <code>lab</code> RFC1918 containment, logged to a SHA-256 hash-chained <code>audit.jsonl</code>.
@@ -379,7 +397,6 @@
     <section id="cli-showcase" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">First-Party Tooling</div>
           <h2 class="section-title">Tabbed CLI Showcase</h2>
           <p class="section-desc">
             The unified <code>htp</code> umbrella CLI (<code>htp doctor</code>) and specialized Rich entry points unify OS provisioning, mandatory Quantum-First PQC encryption (<code>htp-pqc</code>), engagement isolation, scope-guarded MCP tool calls, Blue Team DFIR &amp; AI Defense (<code>htp-blue</code>), offline FTS5 playbooks, vulnerable AI labs, local inference, supply-chain auditing, reporting, and multi-arch OCI toolboxes.
@@ -436,7 +453,6 @@
     <section id="gallery" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Desktop GUI &amp; Operator Tour</div>
           <h2 class="section-title">Pop!_OS 24.04 COSMIC Desktop GUI &amp; Operator Gallery</h2>
           <p class="section-desc">
             Inspect the native Pop!_OS 24.04 COSMIC desktop experience—Mission Control GUI, OpSec applet popover, Cyber App Library launcher, Purple-Team AI Copilot + Blockchain Graph + COSMIC Settings, Quantum-First PQC Greeter, and CLI verification captures. Click any card to inspect full-size.
@@ -474,7 +490,7 @@
                 <h3 class="gallery-title">COSMIC Cyber App Library &amp; Launcher</h3>
                 <span class="badge badge-cyan" style="padding:2px 8px;font-size:0.7rem;">App Library</span>
               </div>
-              <p class="gallery-caption">Quick launcher (<code>Super + A</code>) unifying native COSMIC apps with GUI shims across all 8 multi-arch OCI toolboxes (Ghidra, Wireshark, Caido, Chain Graph, DFIR, Garak).</p>
+              <p class="gallery-caption">Quick launcher (<code>Super + A</code>) unifying native COSMIC apps with GUI shims across all 15 multi-arch OCI toolboxes (Ghidra, Wireshark, Caido, Chain Graph, DFIR, Garak).</p>
             </div>
           </article>
 
@@ -553,7 +569,6 @@
     <section id="ai-redteam" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Purple Team • AI Offense &amp; AI Defense</div>
           <h2 class="section-title">Authorized Purple-Team: AI Red-Team &amp; Blue Team Defense</h2>
           <p class="section-desc">
             Engineered for full-spectrum Purple Team operations—combining authorized penetration testing &amp; AI red-teaming with Sigma/YARA threat hunting, DFIR evidence triage, host kernel hardening, and runtime AI defense.
@@ -576,7 +591,7 @@
           </div>
         </div>
 
-        <div class="eyebrow" style="margin-bottom:14px;">AI Red-Teaming &amp; Offensive Evaluation</div>
+        <h3 class="section-subtitle" style="margin-bottom:14px;">AI Red-Teaming &amp; Offensive Evaluation</h3>
         <div class="redteam-grid">
           <article class="rt-card">
             <div class="rt-card-top">
@@ -633,7 +648,7 @@
           </article>
         </div>
 
-        <div class="eyebrow" style="margin-top:28px;margin-bottom:14px;">Blue Team, DFIR &amp; AI Defense</div>
+        <h3 class="section-subtitle" style="margin-top:28px;margin-bottom:14px;">Blue Team, DFIR &amp; AI Defense</h3>
         <div class="redteam-grid">
           <article class="rt-card">
             <div class="rt-card-top">
@@ -690,7 +705,7 @@
           </article>
         </div>
 
-        <div class="eyebrow" style="margin-top:28px;margin-bottom:14px;">Blockchain Forensics &amp; Smart-Contract Auditing (BTC • EVM • XRPL • Solana)</div>
+        <h3 class="section-subtitle" style="margin-top:28px;margin-bottom:14px;">Blockchain Forensics &amp; Smart-Contract Auditing (BTC • EVM • XRPL • Solana)</h3>
         <div class="redteam-grid">
           <article class="rt-card">
             <div class="rt-card-top">

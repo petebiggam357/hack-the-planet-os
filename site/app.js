@@ -1325,4 +1325,102 @@ Decision: <span class="t-magenta">DENY</span>  | Target: 8.8.8.8
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeLightbox();
   });
+
+  // ---------------------------------------------------------------------------
+  // 6. 2.5D Parallax Cover Controller & Scroll-Revealed Site Header
+  // ---------------------------------------------------------------------------
+  const siteHeader = document.querySelector(".site-header");
+  const coverStage = document.getElementById("cover-stage");
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function syncHeaderVisibility() {
+    if (!siteHeader) return;
+    const threshold = coverStage ? Math.min(80, Math.max(40, coverStage.offsetHeight * 0.08)) : 40;
+    siteHeader.classList.toggle("is-revealed", window.scrollY > threshold);
+  }
+
+  window.addEventListener("scroll", syncHeaderVisibility, { passive: true });
+  syncHeaderVisibility();
+
+  if (coverStage) {
+    let targetMx = 0;
+    let targetMy = 0;
+    let targetSy = 0;
+    let currentMx = 0;
+    let currentMy = 0;
+    let currentSy = 0;
+    let rafId = null;
+
+    function applyCoverVars() {
+      rafId = null;
+      if (reducedMotionQuery.matches) {
+        coverStage.style.setProperty("--mx", "0px");
+        coverStage.style.setProperty("--my", "0px");
+        coverStage.style.setProperty("--sy", "0px");
+        return;
+      }
+
+      currentMx += (targetMx - currentMx) * 0.14;
+      currentMy += (targetMy - currentMy) * 0.14;
+      currentSy += (targetSy - currentSy) * 0.18;
+
+      coverStage.style.setProperty("--mx", `${currentMx.toFixed(2)}px`);
+      coverStage.style.setProperty("--my", `${currentMy.toFixed(2)}px`);
+      coverStage.style.setProperty("--sy", `${currentSy.toFixed(2)}px`);
+
+      if (
+        Math.abs(targetMx - currentMx) > 0.15 ||
+        Math.abs(targetMy - currentMy) > 0.15 ||
+        Math.abs(targetSy - currentSy) > 0.15
+      ) {
+        rafId = window.requestAnimationFrame(applyCoverVars);
+      }
+    }
+
+    function scheduleCoverFrame() {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyCoverVars);
+      }
+    }
+
+    coverStage.addEventListener("pointermove", (e) => {
+      if (reducedMotionQuery.matches || e.pointerType === "touch") return;
+      const rect = coverStage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      targetMx = Math.max(-12, Math.min(12, -nx * 24));
+      targetMy = Math.max(-8, Math.min(8, -ny * 16));
+      scheduleCoverFrame();
+    });
+
+    coverStage.addEventListener("pointerleave", () => {
+      targetMx = 0;
+      targetMy = 0;
+      scheduleCoverFrame();
+    });
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (reducedMotionQuery.matches) return;
+        const height = Math.max(coverStage.offsetHeight, 1);
+        const progress = Math.max(0, Math.min(1, window.scrollY / height));
+        targetSy = progress * 22;
+        scheduleCoverFrame();
+      },
+      { passive: true }
+    );
+
+    if (typeof reducedMotionQuery.addEventListener === "function") {
+      reducedMotionQuery.addEventListener("change", () => {
+        if (reducedMotionQuery.matches) {
+          targetMx = 0;
+          targetMy = 0;
+          targetSy = 0;
+        }
+        scheduleCoverFrame();
+      });
+    }
+  }
 })();
