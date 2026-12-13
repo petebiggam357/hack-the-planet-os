@@ -11,8 +11,9 @@ LABEL org.opencontainers.image.title="htp-box-wireless" \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl iw wireless-tools rfkill bluez \
-        aircrack-ng hcxdumptool hcxtools rtl-433 rtl-sdr \
+        hcxdumptool hcxtools rtl-433 rtl-sdr \
         python3 python3-pip python3-venv \
+    && (apt-get install -y --no-install-recommends aircrack-ng || true) \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/htp-wireless \
